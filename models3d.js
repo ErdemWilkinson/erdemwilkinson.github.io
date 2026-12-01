@@ -1377,6 +1377,13 @@ function initStylizedLab3D(container) {
     const texP4 = () => createBoardFaceTexture(maxAniso, { bg: '#15110e', trace: '#2b221a', border: '#ed670f' });
     const matPcbGreen = toonMat(0x15291e);
     const matBladeV2 = toonMat(0x8a827a); // koyu halka/gölge içinde okunsun diye sıcak gri (iki dronda aynı)
+    // v3 renk disiplini (spec §5): gövde koyu karbon, kol/kovan alüminyum, turuncu yalnız işlevsel vurgu
+    const mPlate = IS_V3 ? matCarbon : matDark;
+    const mPod = IS_V3 ? matSilver : matHot;
+    const mLeg = IS_V3 ? matDark : matHot;
+    const mMast = IS_V3 ? matDark : matHot;
+    const mTray = IS_V3 ? matDark : matHot;
+    const mGuard = IS_V3 ? toonMat(0x3a332d) : matDark; // Nano koruma halkaları: sıcak antrasit
     const PWR = 0xed670f; // site: güç = turuncu + koyu çift
     const GND = 0x15110e;
     const SIG = 0xd9d6cf;
@@ -1397,9 +1404,9 @@ function initStylizedLab3D(container) {
       const PROP_Z = 38.5;
 
       const frame = K.grp(R);
-      K.box(frame, -45, 45, -45, 45, 0, 3, matDark, true, 6);
+      K.box(frame, -45, 45, -45, 45, 0, 3, mPlate, true, 6);
       const topPlate = K.grp(R, [0, 0, 14.5]);
-      K.box(topPlate, -45, 45, -45, 45, 13, 16, matDark, true, 6);
+      K.box(topPlate, -45, 45, -45, 45, 13, 16, mPlate, true, 6);
       K.box(topPlate, -7, 7, -32, -18, 16, 16.2, matCarbon, false);
       registerExplode(droneExplodeParts, topPlate, ex([0, 0.2, 0], [0, 0.28, 0]));
 
@@ -1416,9 +1423,11 @@ function initStylizedLab3D(container) {
 
         const arm = K.grp(R);
         K.bar(arm, ux * 70.5, uy * 70.5, 8, 81, 10, 10, a, matSilver);
-        K.bar(arm, ux * 101.5, uy * 101.5, 8, 25, 15.4, 15, a, matHot); // motor yuvası kovanı
-        K.bar(arm, ux * 118, uy * 118, 16.25, 14, 15.4, 6.5, a, matHot);
-        K.cyl(arm, ux * r_m, uy * r_m, 13, 30, 6.5, matHot);
+        K.bar(arm, ux * 101.5, uy * 101.5, 8, 25, 15.4, 15, a, mPod); // motor yuvası kovanı
+        // v3: yön LED'i kovanın üstünde — ön kollar kemik beyazı, arka kollar turuncu
+        if (IS_V3) K.bar(arm, ux * 101.5, uy * 101.5, 16, 14, 4, 1, a, front ? matBoneLed : matHotLed, false);
+        K.bar(arm, ux * 118, uy * 118, 16.25, 14, 15.4, 6.5, a, mPod);
+        K.cyl(arm, ux * r_m, uy * r_m, 13, 30, 6.5, mPod);
         K.cyl(arm, ux * 96, uy * 96, 15.5, 5.5, 2, matSilver, false, 6);
         // kelepçe: kolu ve yanındaki 3 teli birlikte sarar
         [70, 82].forEach((r) => K.bar(arm, ux * r + px * 3.3, uy * r + py * 3.3, 8, 2.6, 18.4, 13.4, a, matDark));
@@ -1430,7 +1439,7 @@ function initStylizedLab3D(container) {
           K.cable(arm, [P(19, (i - 1) * 1.1, 8.3), P(27, L, 8), P(60, L, 8), P(88, L, 8.5), P(106, L, 10), P(111.5, L, 17), P(113.5, L, 21)], GND, 1.1);
         });
         const legGroup = K.grp(arm, [ux * 103, uy * 103, -20]);
-        K.cyl(legGroup, ux * 103, uy * 103, -45.5, 6, 46, matHot, true, 10, 9);
+        K.cyl(legGroup, ux * 103, uy * 103, -45.5, 6, 46, mLeg, true, 10, 9);
         K.sphere(legGroup, [ux * 103, uy * 103, -45.5], 7, matHot);
         registerExplode(droneExplodeParts, legGroup, [0, -0.34, 0]);
 
@@ -1494,7 +1503,7 @@ function initStylizedLab3D(container) {
 
       // P4 tepsisi + Waveshare ESP32-P4-NANO (50×50, RJ45 + USB-A)
       const p4 = K.grp(R, [0, 0, 34]);
-      K.box(p4, -28, 28, -28, 28, 30, 32.5, matHot, true, 5);
+      K.box(p4, -28, 28, -28, 28, 30, 32.5, mTray, true, 5);
       const pz = 34.4;
       K.board(p4, -25, 25, -25, 25, 32.8, pz, 0x15110e, texP4());
       K.box(p4, -5, 5, -1, 9, pz, pz + 0.9, matDark);
@@ -1520,9 +1529,9 @@ function initStylizedLab3D(container) {
 
       // GPS direği + pusulalı M10 (kablo direkten FC'ye)
       const gps = K.grp(R, [0, -38, 45]);
-      K.box(gps, -14, 14, -43, -33, 16, 19, matHot);
-      K.cyl(gps, 0, -38, 16, 8, 55, matHot, true, 12);
-      K.box(gps, -13, 13, -51, -25, 71, 73.5, matHot, true, 3);
+      K.box(gps, -14, 14, -43, -33, 16, 19, mMast);
+      K.cyl(gps, 0, -38, 16, 8, 55, mMast, true, 12);
+      K.box(gps, -13, 13, -51, -25, 71, 73.5, mMast, true, 3);
       const GZ = 73.5;
       K.box(gps, -12.5, 12.5, -50.5, -25.5, GZ, GZ + 4, matDark, true, 3);
       K.box(gps, -9, 9, -47, -29, GZ + 4, GZ + 8, matBone, true, 0.6);
@@ -1577,14 +1586,15 @@ function initStylizedLab3D(container) {
       K.ribbon(W, [[47, -7], [49.3, -6], [49.3, 13], [48.2, 16.6], [38, 16.8], [30.5, 17.1], [29.9, 24], [29.9, 31.5], [27, 37.3], [20.4, 37]], 18, 6, matCopper);
 
       /* v3 · KAMERA 1 (üst-ön, ufuk): Flâneur navigasyon kamerası, tam karşı (0°), ±30° dikey.
-         Üst plakanın ön kenarındaki braket (x ±12, y 34…48, z 16…18,8); lens (0, 55,5, 24,8).
-         Pervane iç uçları (±24,9; 88,4) yatay ±36° görüşün dışında kalır. */
-      const camSky = K.grp(R, [0, 46, 24.8]);
-      K.box(camSky, -12, 12, 34, 48, 16, 18.8, matDark, true, 0.8);
+         Şartnamedeki lens yeri (y 55,5) ön pervane disklerini görüşün üst köşelerine alıyordu
+         (yalnız orta çizgi kontrol edilmişti). ±36°/±30° görüşte pervane görünmemesi için lens
+         y 76'ya, üst plakadan uzanan karbon buruna alındı (burun x ±12, y 34…72, z 16…18,8). */
+      const camSky = K.grp(R, [0, 66.5, 23]);
+      K.box(camSky, -12, 12, 34, 72, 16, 18.8, matCarbon, true, 0.8);
       const skyPiv = new THREE.Group();
       camSky.add(skyPiv); // menteşe = grup kökü, eğim 0°
       skyPiv.userData.o = [0, 0, 0];
-      K.box(skyPiv, -11, 11, -4, 3, -6, 6, matDark, true, 1); // y 42…49, z 18,8…30,8
+      K.box(skyPiv, -11, 11, -4, 3, -4.2, 4.2, matDark, true, 1); // y 62,5…69,5, z 18,8…27,2
       K.geo(skyPiv, new THREE.CylinderGeometry(4.5, 4.5, 5, 16).translate(0, 5.5, 0), matDark);
       K.geo(skyPiv, new THREE.CylinderGeometry(5, 5, 1, 16).translate(0, 8.5, 0), matBoneLed, false);
       K.geo(skyPiv, new THREE.CylinderGeometry(3, 3, 0.4, 16).translate(0, 9.3, 0), matGlass, false);
@@ -1593,7 +1603,7 @@ function initStylizedLab3D(container) {
       skyPiv.add(skyFov);
       registerExplode(droneExplodeParts, camSky, [0, 0.38, 0.55]);
       // kamera 1 şeridi: modülün arkasından tepsinin önüne, P4'ün ikinci CSI girişine
-      K.ribbon(W, [[42, 26], [36, 29], [31, 33.5], [27, 37.3], [20.4, 37]], -8, 6, matCopper);
+      K.ribbon(W, [[62.3, 23], [56, 19.6], [38, 19.6], [33, 26], [30, 33.5], [27, 37.3], [20.4, 37]], -8, 6, matCopper);
       V2.scout = { bat, p4, fc, gps, rx, esc, camSky };
       } else {
       // OV5647 kamera: 80° aşağı, TPU taban. gimbalGroup kökü lensin 0.25 üstünde (arama konisi için)
@@ -1660,7 +1670,9 @@ function initStylizedLab3D(container) {
         const inward = a + Math.PI;
         let dl = 0;
         while (dl < Math.PI && inClip(mx + 31.1 * Math.cos(inward + dl), my + 31.1 * Math.sin(inward + dl))) dl += 0.01;
-        K.arcBand(duct, mx, my, 13, 8, 30.5, 31.7, inward + dl, inward + 2 * Math.PI - dl, matDark);
+        K.arcBand(duct, mx, my, 13, 8, 30.5, 31.7, inward + dl, inward + 2 * Math.PI - dl, mGuard);
+        // v3: yön LED'i halkanın dış yayında — ön halkalar kemik beyazı, arka halkalar turuncu
+        if (IS_V3) K.arcBand(duct, mx, my, 21, 0.6, 30.7, 31.5, a - 0.6, a + 0.6, front ? matBoneLed : matHotLed);
         [60, 180, 300].forEach((sd) => {
           const sr = a + (sd * Math.PI) / 180;
           let L = 31.1;
@@ -1671,7 +1683,7 @@ function initStylizedLab3D(container) {
             }
           }
           const d0 = 5.45; // kovan yarıçapı: kaburga motor gövdesine girmez
-          if (L > d0 + 2) K.bar(duct, mx + (Math.cos(sr) * (L + d0)) / 2, my + (Math.sin(sr) * (L + d0)) / 2, 14, L - d0, 1.6, 2, sr, matDark);
+          if (L > d0 + 2) K.bar(duct, mx + (Math.cos(sr) * (L + d0)) / 2, my + (Math.sin(sr) * (L + d0)) / 2, 14, L - d0, 1.6, 2, sr, mGuard);
         });
         const motor = K.grp(duct, [mx, my, 8]);
         K.cyl(motor, mx, my, -2, 8.5, 20, matSilver, true, 14);
@@ -1756,13 +1768,15 @@ function initStylizedLab3D(container) {
            y 12…17; pervane diski ve halkalar burada kesik) + halka üstünün 1 mm üstünde köprü
            (x ±7,5, y 16…32, z 22…24). Lens (0, 34,5, 28). Alt köşelerde ön halkalar görünür;
            tüm kanal korumalı mikro dronlarda olduğu gibi, ortası açık. */
-        nanoCamSky = K.grp(R, [0, 28.5, 28]);
+        // Şartnamedeki lens yeri (y 34,5) ön halkaları ve pervaneleri görüşe alıyordu; lens y ≥ 43'te
+        // hiçbiri görünmüyor → köprü öne uzatıldı, lens (0, 44, 28).
+        nanoCamSky = K.grp(R, [0, 38, 28]);
         K.box(nanoCamSky, -2.5, 2.5, 12, 17, 13.7, 22, matDark, true, 0.4); // direk
-        K.box(nanoCamSky, -7.5, 7.5, 16, 32, 22, 24, matDark, true, 0.6); // köprü
+        K.box(nanoCamSky, -7.5, 7.5, 16, 42, 22, 24, matCarbon, true, 0.6); // köprü
         const nSkyPiv = new THREE.Group();
         nanoCamSky.add(nSkyPiv);
         nSkyPiv.userData.o = [0, 0, 0];
-        K.box(nSkyPiv, -6, 6, -4, 2, -4, 4, matDark, true, 0.6); // y 24,5…30,5, z 24…32
+        K.box(nSkyPiv, -6, 6, -4, 2, -4, 4, matDark, true, 0.6); // y 34…40, z 24…32
         K.geo(nSkyPiv, new THREE.CylinderGeometry(3.4, 3.4, 3, 14).translate(0, 3.5, 0), matDark);
         K.geo(nSkyPiv, new THREE.CylinderGeometry(3.8, 3.8, 0.7, 14).translate(0, 5.35, 0), matBoneLed, false);
         K.geo(nSkyPiv, new THREE.CylinderGeometry(2.4, 2.4, 0.3, 14).translate(0, 5.85, 0), matGlass, false);
@@ -1771,7 +1785,7 @@ function initStylizedLab3D(container) {
         nSkyPiv.add(nSkyFov);
         registerExplode(nanoExplodeParts, nanoCamSky, [0, 0.68, 0.38]);
         // kamera 1 FPC'si: köprünün üstünden direğin arkasına, taşıyıcı karttaki S3'ün DVP girişine
-        K.ribbon(W, [[24.3, 26.5], [17, 24.8], [15, 24.8], [11.4, 22], [11.4, 14.3]], 0, 4, matCopper);
+        K.ribbon(W, [[33.8, 26.5], [27, 24.8], [15, 24.8], [11.4, 22], [11.4, 14.3]], 0, 4, matCopper);
       } else {
       // OV2640 kamera (40° öne-aşağı). nanoCamGroup kökü lensin 0.21 üstünde (koni için)
       const LENS = [0, 29.17, -16.36]; // menteşe (0,28,-9.5) + 50° dönüş
@@ -1971,7 +1985,7 @@ function initStylizedLab3D(container) {
     v3LockRing.visible = false;
     // v3: hedef halkası yarım-hücre örneklemesiyle (kenar başına 2 hücre × 2 = 4 dilim) çizilir,
     // böylece dış köşeleri ve kenar noktaları ızgara çizgileriyle aynı arazi noktalarına düşer.
-    const INSET = IS_V3 ? 0.2 : 0.3;
+    const INSET = IS_V3 ? 0.16 : 0.3; // spec: çerçeve kalınlığı = hücre × 0,16
     if (IS_V3) {
       [v3TargetCell, targetCell].forEach((m) => {
         m.userData.perSide = 2 * SUB_PER_CELL;
