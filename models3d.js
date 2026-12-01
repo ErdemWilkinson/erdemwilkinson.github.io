@@ -1367,8 +1367,10 @@ function initStylizedLab3D(container) {
 
       const frame = K.grp(R);
       K.box(frame, -45, 45, -45, 45, 0, 3, matDark, true, 6);
-      K.box(frame, -45, 45, -45, 45, 13, 16, matDark, true, 6);
-      K.box(frame, -7, 7, -32, -18, 16, 16.2, matCarbon, false);
+      const topPlate = K.grp(R, [0, 0, 14.5]);
+      K.box(topPlate, -45, 45, -45, 45, 13, 16, matDark, true, 6);
+      K.box(topPlate, -7, 7, -32, -18, 16, 16.2, matCarbon, false);
+      registerExplode(droneExplodeParts, topPlate, [0, 0.2, 0]);
 
       [45, 135, 225, 315].forEach((deg) => {
         const a = (deg * Math.PI) / 180;
@@ -1379,7 +1381,7 @@ function initStylizedLab3D(container) {
         const front = uy > 0;
         const dir = deg === 45 || deg === 225 ? 1 : -1;
         K.bar(frame, ux * 42.8, uy * 42.8, 6.5, 29.6, 15.4, 12.8, a, matDark);
-        [37, 54].forEach((r) => K.cyl(frame, ux * r, uy * r, 16, 5.5, 2, matSilver, false, 6));
+        [37, 54].forEach((r) => K.cyl(topPlate, ux * r, uy * r, 16, 5.5, 2, matSilver, false, 6));
 
         const arm = K.grp(R);
         K.bar(arm, ux * 70.5, uy * 70.5, 8, 81, 10, 10, a, matSilver);
@@ -1387,22 +1389,14 @@ function initStylizedLab3D(container) {
         K.bar(arm, ux * 118, uy * 118, 16.25, 14, 15.4, 6.5, a, matHot);
         K.cyl(arm, ux * r_m, uy * r_m, 13, 30, 6.5, matHot);
         K.cyl(arm, ux * 96, uy * 96, 15.5, 5.5, 2, matSilver, false, 6);
-        [70, 82].forEach((r) => K.bar(arm, ux * r, uy * r, 7.4, 2.6, 11.4, 13.4, a, matDark)); // kelepçe
-        // 3 faz teli: eşit koyu, kolun altından, yuva altından motora
-        [-1.25, 0, 1.25].forEach((off) => {
-          K.cable(
-            arm,
-            [
-              [ux * 19 + px * off, uy * 19 + py * off, 7.5],
-              [ux * 62 + px * off, uy * 62 + py * off, 1.6],
-              [ux * 86 + px * off, uy * 86 + py * off, 1.6],
-              [ux * 112 + px * off, uy * 112 + py * off, -0.2],
-              [ux * 117 + px * (9 + off), uy * 117 + py * (9 + off), 9],
-              [ux * 119 + px * (9 + off), uy * 119 + py * (9 + off), MOTOR_Z + 1],
-            ],
-            GND,
-            1.1
-          );
+        // kelepçe: kolu ve yanındaki 3 teli birlikte sarar
+        [70, 82].forEach((r) => K.bar(arm, ux * r + px * 3.3, uy * r + py * 3.3, 8, 2.6, 18.4, 13.4, a, matDark));
+        // 3 faz teli: eşit koyu. Göbekte kol kanalının yanından (plakalar arası), dışarıda
+        // tüpün ve yuva kovanının YANINDAN (içinden değil), diskin dışından motor tabanına.
+        [0, 1, 2].forEach((i) => {
+          const L = 8.8 + i * 1.1;
+          const P = (r, lat, z) => [ux * r + px * lat, uy * r + py * lat, z];
+          K.cable(arm, [P(19, (i - 1) * 1.1, 8.3), P(27, L, 8), P(60, L, 8), P(88, L, 8.5), P(106, L, 10), P(111.5, L, 17), P(113.5, L, 21)], GND, 1.1);
         });
         const legGroup = K.grp(arm, [ux * 103, uy * 103, -20]);
         K.cyl(legGroup, ux * 103, uy * 103, -45.5, 6, 46, matHot, true, 10, 9);
@@ -1451,20 +1445,21 @@ function initStylizedLab3D(container) {
 
       // ELRS 900 MHz + P4 BEC
       const rx = K.grp(R, [30, 10, 17]);
-      K.board(rx, 23, 37, -9, 9, 16.2, 17.2, 0x1c1814, texDark());
-      K.box(rx, 26, 34, -5, 3, 17.2, 18.8, matSilver);
-      K.board(rx, 21, 43, 15, 32, 16.2, 17.2, 0x15291e, texGreen());
-      K.box(rx, 24, 31, 20, 27, 17.2, 20.4, matDark);
-      K.box(rx, 35, 41, 18, 23, 17.2, 19.2, matBone);
+      K.board(rx, 23, 37, -22, -4, 16.2, 17.2, 0x1c1814, texDark());
+      K.box(rx, 26, 34, -18, -10, 17.2, 18.8, matSilver);
+      K.board(rx, 21, 43, 5, 22, 16.2, 17.2, 0x15291e, texGreen());
+      K.box(rx, 24, 31, 10, 17, 17.2, 20.4, matDark);
+      K.box(rx, 35, 41, 8, 13, 17.2, 19.2, matBone);
+      K.cable(R, [[23.5, -13, 17.4], [19.5, -6, 22.6], [18.2, 0, 22.8]], SIG, 0.9); // ELRS → FC JST
       registerExplode(droneExplodeParts, rx, [0, 0.3, 0]);
       const ax = Math.cos(-Math.PI / 4);
       const ay = Math.sin(-Math.PI / 4);
       const A = [ax * 75 - ay * 7.5, ay * 75 + ax * 7.5];
-      K.cable(R, [[36, -6, 17.4], [44, -24, 16.8], [A[0] - 2, A[1] + 3, 12], [A[0], A[1], 4]], GND, 1.0);
+      K.cable(R, [[36, -19, 17.4], [44, -26, 16.8], [A[0] - 2, A[1] + 3, 12], [A[0], A[1], 4]], GND, 1.0);
       K.cyl(R, A[0], A[1], -22, 2.6, 26, matDark, true, 8);
       K.cyl(R, A[0], A[1], -24, 2, 2, matBone, false, 8);
-      K.cable(R, [[33, 16, 17.3], [44, 8, 9], [19, 8, 8]], PWR, 1.0);
-      K.cable(R, [[34.3, 16, 17.3], [45.3, 8, 9], [20.3, 8, 8]], GND, 1.0);
+      K.cable(R, [[33, 6, 17.3], [44, 4, 9], [19, 8, 8]], PWR, 1.0);
+      K.cable(R, [[34.3, 6, 17.3], [45.3, 4, 9], [20.3, 8, 8]], GND, 1.0);
 
       // P4 tepsisi + Waveshare ESP32-P4-NANO (50×50, RJ45 + USB-A)
       const p4 = K.grp(R, [0, 0, 34]);
@@ -1489,8 +1484,8 @@ function initStylizedLab3D(container) {
       // FC → P4 UART demeti ve BEC → P4 5V (tepsinin dışından)
       K.cable(R, [[-1, 18, 24.1], [-1, 24, 26.6], [-25, 30, 28], [-28.5, 22, 35.4], [-22.5, 12, 43.4]], SIG, 0.9);
       K.cable(R, [[0.1, 18, 24.1], [0.1, 24, 26.6], [-26.1, 30, 28], [-29.6, 22, 35.4], [-22.9, 12, 43.4]], 0xf6f5f1, 0.9);
-      K.cable(R, [[39, 30, 17.3], [34, 30, 29], [28.5, 18, 36.4], [22, 12, 43.4]], PWR, 0.8);
-      K.cable(R, [[40, 30, 17.3], [35, 30, 29], [29.5, 18, 36.4], [22.5, 12, 43.4]], GND, 0.8);
+      K.cable(R, [[39, 21, 17.3], [34, 27, 29], [28.5, 18, 36.4], [22, 12, 43.4]], PWR, 0.8);
+      K.cable(R, [[40, 21, 17.3], [35, 27, 29], [29.5, 18, 36.4], [22.5, 12, 43.4]], GND, 0.8);
 
       // GPS direği + pusulalı M10 (kablo direkten FC'ye)
       const gps = K.grp(R, [0, -38, 45]);
@@ -1507,20 +1502,22 @@ function initStylizedLab3D(container) {
 
       // 4S 1300 mAh LiPo (75×35×33) altta kayışla; XT60 arkada kelepçeli
       const bat = K.grp(R, [0, 0, -17]);
-      const batMat = toonMat(0xffffff, { map: createBatteryTexture(maxAniso) });
+      // pil: koyu kılıf + turuncu kayış (doku yuvarlatılmış kutuda turuncu blok gibi görünüyordu)
+      const batMat = toonMat(0x2a2420);
       K.box(bat, -37.5, 37.5, -17.5, 17.5, -34, -1, batMat, true, 2);
       K.box(bat, -12, 12, -18.6, 18.6, -35.2, -34, matHot);
       [-1, 1].forEach((s) => K.box(bat, -12, 12, s * 18.6 - 0.6, s * 18.6 + 0.6, -35.2, 0.5, matHot, false));
-      K.cable(bat, [[5.5, -17.6, -12], [5.5, -22, -9], [5.5, -27, -5.5]], PWR, 2.4);
-      K.cable(bat, [[10.5, -17.6, -12], [10.5, -22, -9], [10.5, -27, -5.5]], GND, 2.4);
+      K.cable(bat, [[7, -17.6, -12], [7, -22, -9], [7, -27, -5.5]], PWR, 2.4);
+      K.cable(bat, [[11, -17.6, -12], [11, -22, -9], [11, -27, -5.5]], GND, 2.4);
       K.box(bat, 3.5, 12.5, -41, -27, -8.5, -1.5, matGold, true, 0.8);
       K.box(bat, 2.5, 13.5, -35, -33, -9.2, -0.3, matDark, false);
       registerExplode(droneExplodeParts, bat, [0, -0.6, 0]);
-      K.cable(R, [[5.5, -41, -4.5], [5.5, -47, -2], [5.5, -47.5, 6], [5.5, -40, 8.2], [5.5, -19, 8]], PWR, 2.4);
-      K.cable(R, [[10.5, -41, -4.5], [10.5, -47, -2], [10.5, -47.5, 6], [10.5, -40, 8.2], [10.5, -19, 8]], GND, 2.4);
+      // XT60 → ESC: 1000 µF kondansatörün (x ±5) yanından
+      K.cable(R, [[7, -41, -4.5], [7, -47, -2], [7, -47.5, 6], [7, -40, 8.2], [7, -19, 8]], PWR, 2.4);
+      K.cable(R, [[11, -41, -4.5], [11, -47, -2], [11, -47.5, 6], [11, -40, 8.2], [11, -19, 8]], GND, 2.4);
 
       // OV5647 kamera: 80° aşağı, TPU taban. gimbalGroup kökü lensin 0.25 üstünde (arama konisi için)
-      const LENS = [0, 36.04, -12.77];
+      const LENS = [0, 36.04, -15.77]; // menteşe (0,48,-3) + 80° dönüş
       gimbalGroup.userData.o = [LENS[0], LENS[1], LENS[2] + 0.25 / K.k];
       gimbalGroup.position.copy(K.V(...gimbalGroup.userData.o));
       R.add(gimbalGroup);
@@ -1528,7 +1525,7 @@ function initStylizedLab3D(container) {
       const piv = new THREE.Group();
       piv.userData.o = [0, 0, 0];
       const go = gimbalGroup.userData.o;
-      piv.position.copy(K.V(0 - go[0], 48 - go[1], 0 - go[2]));
+      piv.position.copy(K.V(0 - go[0], 48 - go[1], -3 - go[2]));
       piv.rotation.x = (80 * Math.PI) / 180;
       gimbalGroup.add(piv);
       K.box(piv, -15, 15, 0, 2.5, -28, 0, matHot, true, 0.5);
@@ -1538,7 +1535,8 @@ function initStylizedLab3D(container) {
       K.geo(piv, new THREE.CylinderGeometry(2.3, 2.3, 0.5, 16).translate(0, 10.5, -14), matGlass, false);
       registerExplode(droneExplodeParts, gimbalGroup, [0, -0.3, 0.3]);
       // CSI şeridi gövdenin ön kenarına sarılı, tepsinin önünden P4 CAM'e
-      K.ribbon(R, [[46.6, -3.2], [47.6, 1], [47.6, 13], [46.4, 16.4], [38, 16.7], [30.5, 17], [29.8, 24], [29.8, 31.5], [27, 37.3], [20.4, 37]], -8, 8, matCopper);
+      // (TPU tabanın önünden dolanır, tabanı delmez)
+      K.ribbon(R, [[46.6, -6.3], [48.9, -6], [49.3, -3.4], [49.3, 13], [48.2, 16.6], [38, 16.8], [30.5, 17.1], [29.9, 24], [29.9, 31.5], [27, 37.3], [20.4, 37]], -8, 8, matCopper);
 
       V2.scout = { bat, p4, fc, gps, rx, esc };
       enableShadows(droneRoot);
@@ -1572,14 +1570,14 @@ function initStylizedLab3D(container) {
         const my = uy * r_m;
         const duct = K.grp(R);
         if (!firstDuct) firstDuct = duct;
-        K.bar(duct, ux * 22.5, uy * 22.5, 0.8, 45, 5, 1.6, a, matDark);
-        K.bar(duct, ux * 30.5, uy * 30.5, 2, 29, 1.6, 4, a, matDark);
-        K.cyl(duct, mx, my, -27, 10.9, 39, matDark, true, 16);
+        K.bar(duct, ux * 31.5, uy * 31.5, 0.8, 27, 5, 1.6, a, matDark);
+        K.bar(duct, ux * 31.5, uy * 31.5, 2, 27, 1.6, 4, a, matDark);
+        K.cyl(duct, mx, my, -31.5, 10.9, 43.5, matDark, true, 16); // kovan/ayak: lens yerden ~15 mm
         // koruma halkası: merkez plakaya bakan yay kesik (scad'deki gibi)
         const inward = a + Math.PI;
         let dl = 0;
         while (dl < Math.PI && inClip(mx + 31.1 * Math.cos(inward + dl), my + 31.1 * Math.sin(inward + dl))) dl += 0.01;
-        K.arcBand(duct, mx, my, 10, 8, 30.5, 31.7, inward + dl, inward + 2 * Math.PI - dl, matDark);
+        K.arcBand(duct, mx, my, 13, 8, 30.5, 31.7, inward + dl, inward + 2 * Math.PI - dl, matDark);
         [60, 180, 300].forEach((sd) => {
           const sr = a + (sd * Math.PI) / 180;
           let L = 31.1;
@@ -1589,7 +1587,8 @@ function initStylizedLab3D(container) {
               break;
             }
           }
-          if (L > 2) K.bar(duct, mx + (Math.cos(sr) * L) / 2, my + (Math.sin(sr) * L) / 2, 11, L, 1.6, 2, sr, matDark);
+          const d0 = 5.45; // kovan yarıçapı: kaburga motor gövdesine girmez
+          if (L > d0 + 2) K.bar(duct, mx + (Math.cos(sr) * (L + d0)) / 2, my + (Math.sin(sr) * (L + d0)) / 2, 14, L - d0, 1.6, 2, sr, matDark);
         });
         const motor = K.grp(duct, [mx, my, 8]);
         K.cyl(motor, mx, my, -2, 8.5, 20, matSilver, true, 14);
@@ -1597,11 +1596,13 @@ function initStylizedLab3D(container) {
         K.cyl(motor, mx, my, 18, 1, 3, matSilver, false, 8);
         registerExplode(nanoExplodeParts, motor, [0, 0.24, 0]);
         K.prop(duct, [mx, my, 19.6], 27.5, 2, dir, nanoProps, nanoExplodeParts);
-        // fırçalı motor: 2 tel (güç + koyu), kaburga boyunca taşıyıcı kart pedine
-        [[-0.55, PWR], [0.55, GND]].forEach(([off, hex]) => {
-          const qx = -uy * off;
-          const qy = ux * off;
-          K.cable(duct, [[mx - ux * 5.5 + qx, my - uy * 5.5 + qy, 12.5], [mx * 0.62 + qx, my * 0.62 + qy, 4.8], [ux * 19 + qx, uy * 19 + qy, 8.5], [ux * 16.5 + qx, uy * 16.5 + qy, 10.3]], hex, 0.9);
+        // fırçalı motor: 2 tel (güç + koyu). Kat direğinin (r 21,2) ve halka kaburgasının yanından,
+        // kart kenarındaki pede; taraf, üstteki DRV/MT3608 başlıklarından uzak olacak şekilde seçilir.
+        const side = -Math.sign(ux * uy);
+        [[3.4, PWR], [4.5, GND]].forEach(([lat, hex]) => {
+          const L = side * lat;
+          const P = (r, z) => [ux * r - uy * L, uy * r + ux * L, z];
+          K.cable(duct, [P(40.5, 12.5), P(30, 11), P(22, 10.65), P(19.5, 10.4)], hex, 0.9);
         });
         registerExplode(nanoExplodeParts, duct, dirOut(ux, uy, 0.45));
       });
@@ -1610,7 +1611,7 @@ function initStylizedLab3D(container) {
       const car = K.grp(R, [0, 0, 10]);
       K.board(car, -18.5, 18.5, -18.5, 18.5, 9, 10.2, 0x15291e, texGreen());
       K.board(car, -18.5, -0.5, -11.25, 11.25, 2.8, 3.8, 0x1c1814, texDark());
-      K.box(car, -16.5, -3.5, -8, 3, 1.2, 2.8, matSilver);
+      K.box(car, -16.5, -3.5, -8, 3, 1.7, 2.8, matSilver);
       [-11.25, 8.75].forEach((yy) => K.box(car, -18, -1, yy, yy + 2.5, 3.8, 9, matDark, false));
       K.board(car, 1, 17, -10.5, 10.5, 2.8, 3.8, 0x15291e, texGreen());
       K.box(car, 1.5, 16.5, 8, 10.5, 3.8, 9, matDark, false);
@@ -1624,7 +1625,8 @@ function initStylizedLab3D(container) {
       K.board(car, -18, 18, 1.5, 18.5, 12.7, 13.7, 0x15291e, texGreen());
       K.box(car, -15, -8, 5, 12, 13.7, 16.7, matDark, true, 0.8);
       K.box(car, 6, 15.5, 4, 8.5, 13.7, 17.7, matBone);
-      K.cyl(car, 0, 1, 10.2, 7, 6, matDark, true, 14);
+      // 470 µF: MT3608 kartının içinden geçiyordu → kartın alt yüzüne, IMU'nun önündeki boşluğa
+      K.cyl(car, 4, 15, 3, 7, 6, matDark, true, 14);
       registerExplode(nanoExplodeParts, car, [0, 0.3, 0]);
 
       // XIAO ESP32S3 Sense (göz) burnun altında + 40° kamera kaması
@@ -1637,28 +1639,30 @@ function initStylizedLab3D(container) {
       K.box(xiao, -6, 6, 15, 29, -9.5, -7.5, matDark);
       registerExplode(nanoExplodeParts, xiao, [0, -0.15, 0.3]);
       // XIAO ↔ S3: 2 telli UART
-      K.cable(R, [[-12, 11.3, 3.3], [-11, 15, 2.3], [-10, 22, 0.8], [-9.4, 27, -1.6], [-7.6, 26.5, -2.6]], 0xe6b84c, 0.6);
-      K.cable(R, [[-11, 11.3, 3.3], [-10, 15, 2.3], [-9, 22, 0.8], [-8.4, 27, -1.6], [-6.6, 26.5, -2.6]], 0xf6f5f1, 0.6);
+      // (plakanın sol kenarından, kat direğinin dışından ve kaburganın üstünden; burun dilini delmez)
+      [[0, 0xe6b84c], [1, 0xf6f5f1]].forEach(([o, hex]) => {
+        K.cable(R, [[-12 + o, 11.3, 3.3], [-19, 11.5 + o, 3.6], [-19.5, 17 + o, 4.6], [-19.5, 21.5 + o, 4.6], [-16, 23 + o, -0.4], [-9.4, 23 + o, -0.5]], hex, 0.6);
+      });
 
       // OV2640 kamera (40° öne-aşağı). nanoCamGroup kökü lensin 0.21 üstünde (koni için)
-      const LENS = [0, 26.06, -12.91];
+      const LENS = [0, 29.17, -16.36]; // menteşe (0,28,-9.5) + 50° dönüş
       nanoCamGroup.userData.o = [LENS[0], LENS[1], LENS[2] + 0.21 / K.k];
       nanoCamGroup.position.copy(K.V(...nanoCamGroup.userData.o));
       R.add(nanoCamGroup);
       const piv = new THREE.Group();
       piv.userData.o = [0, 0, 0];
       const no = nanoCamGroup.userData.o;
-      piv.position.copy(K.V(0 - no[0], 22 - no[1], -9.5 - no[2]));
+      piv.position.copy(K.V(0 - no[0], 28 - no[1], -9.5 - no[2]));
       piv.rotation.x = (-50 * Math.PI) / 180;
       nanoCamGroup.add(piv);
-      K.box(piv, -4.5, 4.5, -4.5, 4.5, -3, 0, matDark, true, 0.3);
-      K.cyl(piv, 0, 0, -4.6, 6.5, 1.6, matDark, true, 14);
-      K.cyl(piv, 0, 0, -5.0, 4.2, 0.6, matGlass, false, 14);
+      K.box(piv, -4.5, 4.5, -9, 0, -3, 0, matDark, true, 0.3);
+      K.cyl(piv, 0, -4.5, -4.6, 6.5, 1.6, matDark, true, 14);
+      K.cyl(piv, 0, -4.5, -5.0, 4.2, 0.6, matGlass, false, 14);
       registerExplode(nanoExplodeParts, nanoCamGroup, [0, -0.3, 0.3]);
 
       // 1S 400 mAh LiPo plakanın altında + BT2.0 (PH2.0 yerine)
       const bat = K.grp(R, [0, -8, -3.5]);
-      const nBatMat = toonMat(0xffffff, { map: createBatteryTexture(maxAniso) });
+      const nBatMat = toonMat(0x2a2420); // koyu kılıf; turuncu kayışla
       K.box(bat, -20, 20, -18, 2, -7, 0, nBatMat, true, 1.2);
       K.box(bat, -7, 7, -20.4, -19.2, -7.6, 1.8, matHot, false);
       K.cable(bat, [[3, -18.2, -4.5], [3, -21.5, -4.5], [3.2, -23.5, -3]], PWR, 1.2);
@@ -1671,6 +1675,128 @@ function initStylizedLab3D(container) {
       V2.nano = { bat, car, xiao, duct: firstDuct };
       enableShadows(nanoRoot);
     }
+
+    /* ---------- v2 arama ayak izi: kameranın gerçek eksenine ve görüş açısına göre ----------
+       v1'de koni her zaman dronun tam altına, eksene hizalı bir kareye düşüyordu. v2'de
+       ayak izi, lensin yerden yüksekliği + kameranın nadirden açısı + yatay/dikey FOV ile
+       hesaplanan yamuktur (yakın kenar → uzak kenar). Sahnede +Z = burun. */
+    const bil = (C, u, v) => {
+      const [a, b, c, d] = C; // yakın-sol, yakın-sağ, uzak-sağ, uzak-sol
+      const l = [a[0] + (d[0] - a[0]) * v, a[1] + (d[1] - a[1]) * v];
+      const r = [b[0] + (c[0] - b[0]) * v, b[1] + (c[1] - b[1]) * v];
+      return [l[0] + (r[0] - l[0]) * u, l[1] + (r[1] - l[1]) * u];
+    };
+    const camFootprint = (lens, nadirDeg, hFov, vFov, lim = 2.5) => {
+      const D = Math.PI / 180;
+      const h = Math.max(0.3, lens.y - terrainHeight(lens.x, lens.z));
+      const pt = (ang, side) => {
+        const a = Math.max(-80, Math.min(78, ang)) * D;
+        let z = lens.z + h * Math.tan(a);
+        let x = lens.x + side * (h / Math.cos(a)) * Math.tan((hFov / 2) * D);
+        if (z > lim) z = lim;
+        x = Math.max(-lim, Math.min(lim, x));
+        return [x, z];
+      };
+      const n = nadirDeg - vFov / 2;
+      const f = nadirDeg + vFov / 2;
+      return [pt(n, -1), pt(n, 1), pt(f, 1), pt(f, -1)];
+    };
+    const quadGridGeo = (C, div, yOff = 0.025) => {
+      const verts = [];
+      const cols = [];
+      const cM = new THREE.Color(0xf6f5f1);
+      const cS = new THREE.Color(0xed670f);
+      const S = 20;
+      const seg = (p, q, c) => {
+        verts.push(p[0], terrainHeight(p[0], p[1]) + yOff, p[1], q[0], terrainHeight(q[0], q[1]) + yOff, q[1]);
+        cols.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      };
+      for (let i = 0; i <= div; i++) {
+        const t = i / div;
+        const c = i === 0 || i === div ? cM : cS;
+        for (let s = 0; s < S; s++) {
+          seg(bil(C, s / S, t), bil(C, (s + 1) / S, t), c);
+          seg(bil(C, t, s / S), bil(C, t, (s + 1) / S), c);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+      return g;
+    };
+    // createDrapedCone ile aynı yapı (tepe noktası animate() içinde lense taşınır); taban = ayak izi
+    const reshapeCone = (coneGroup, C, yOff = 0.025) => {
+      const segs = 16;
+      const faceVerts = [];
+      const wireVerts = [];
+      const faceApexIdx = [];
+      const wireApexIdx = [];
+      for (let e = 0; e < 4; e++) {
+        const p0 = C[e];
+        const p1 = C[(e + 1) % 4];
+        wireApexIdx.push(wireVerts.length / 3);
+        wireVerts.push(0, 0, 0, p0[0], terrainHeight(p0[0], p0[1]) + yOff, p0[1]);
+        for (let s = 0; s < segs; s++) {
+          const ax = p0[0] + ((p1[0] - p0[0]) * s) / segs;
+          const az = p0[1] + ((p1[1] - p0[1]) * s) / segs;
+          const bx = p0[0] + ((p1[0] - p0[0]) * (s + 1)) / segs;
+          const bz = p0[1] + ((p1[1] - p0[1]) * (s + 1)) / segs;
+          const ay = terrainHeight(ax, az) + yOff;
+          const by = terrainHeight(bx, bz) + yOff;
+          faceApexIdx.push(faceVerts.length / 3);
+          faceVerts.push(0, 0, 0, ax, ay, az, bx, by, bz);
+          wireVerts.push(ax, ay, az, bx, by, bz);
+        }
+      }
+      const ud = coneGroup.userData;
+      ud.fGeo.setAttribute('position', new THREE.Float32BufferAttribute(faceVerts, 3));
+      ud.wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wireVerts, 3));
+      ud.faceApexIdx = faceApexIdx;
+      ud.wireApexIdx = wireApexIdx;
+      coneGroup.traverse((o) => {
+        o.frustumCulled = false;
+      });
+    };
+    const sweepStrip = (mesh, C, v, th = 0.012) => {
+      const pos = mesh.geometry.attributes.position;
+      const segs = mesh.userData.segs;
+      for (let i = 0; i <= segs; i++) {
+        const u = i / segs;
+        const p0 = bil(C, u, Math.max(0, v - th));
+        const p1 = bil(C, u, Math.min(1, v + th));
+        pos.setXYZ(i * 2, p0[0], terrainHeight(p0[0], p0[1]) + 0.04, p0[1]);
+        pos.setXYZ(i * 2 + 1, p1[0], terrainHeight(p1[0], p1[1]) + 0.04, p1[1]);
+      }
+      pos.needsUpdate = true;
+      mesh.frustumCulled = false;
+    };
+
+    // Scout: OV5647 (53,5° × 41,4°), yatayın 80° altı = nadirden 10° öne
+    const lensS = gimbalGroup.position.clone().add(new THREE.Vector3(0, -0.25, 0));
+    const fpS = camFootprint(lensS, 10, 53.5, 41.4);
+    v3HoloGrid.geometry.dispose();
+    v3HoloGrid.geometry = quadGridGeo(fpS, 12);
+    v3HoloGrid.frustumCulled = false;
+    reshapeCone(v3Cone, fpS);
+    // Nano: OV2640 (~56° × 43°), yatayın 40° altı = nadirden 50° öne → ileri uzanan yamuk
+    const lensN = nanoCamGroup.position.clone().add(new THREE.Vector3(0, -0.21, 0));
+    const fpN = camFootprint(lensN, 50, 56, 43);
+    holoGrid.geometry.dispose();
+    holoGrid.geometry = quadGridGeo(fpN, 10);
+    holoGrid.frustumCulled = false;
+    reshapeCone(nanoCone, fpN);
+
+    const step = (x) => 0.5 + Math.round(x * 3) / 8; // 0.125..0.875 arası ızgara hücresi
+    V2.tickScout = (t) => {
+      sweepStrip(v3ScanBar, fpS, 0.5 + 0.5 * Math.sin(t * 1.8));
+      const [tx, tz] = bil(fpS, step(Math.sin(t * 0.95)), step(Math.cos(t * 0.75)));
+      updateDrapedBoxRing(v3TargetCell, tx, tz, 1, 0.045);
+      updateDrapedCircleRing(v3LockRing, tx, tz, 1 + Math.sin(t * 6) * 0.12, 0.05);
+    };
+    V2.tickNano = (t) => {
+      const [nx, nz] = bil(fpN, step(Math.sin(t * 1.1)), step(Math.cos(t * 0.85)));
+      updateDrapedBoxRing(targetCell, nx, nz, 1, 0.045);
+    };
   }
 
   /* ==========================================================
@@ -2140,6 +2266,89 @@ function initStylizedLab3D(container) {
   overlayEl.appendChild(svgEl);
   container.appendChild(overlayEl);
 
+  // v2: dronlar için "Dron Bilgisi" paneli (oklarla tek tek değil, tüm dronu ve boyutlarını anlatır)
+  const INFO_V2 = {
+    drone: {
+      title: 'VoxScout · Tüm Dron',
+      rows: [
+        ['Dingil açıklığı', '250 mm (X düzeni, motorlar ±88,4 mm)'],
+        ['Dış ölçü (pervaneli)', '303,8 × 303,8 × 130,5 mm'],
+        ['Pervane', '5″ (127 mm) · 3 kanat · uçlar arası ~50 mm'],
+        ['Kollar ve motorlar', '10×10 mm alüminyum, 81 mm · 4× 2205'],
+        ['Pil', '4S 1300 mAh · 75×35×33 mm · altta kayışla'],
+        ['Uçuş elektroniği', 'F405 + 4in1 ESC yığını (30,5 mm) · ELRS 900 MHz'],
+        ['Yapay zekâ kartı', 'ESP32-P4-NANO · 50×50 mm · RJ45 + USB-A'],
+        ['Kamera', 'OV5647 · yatayın 80° altı · TPU sönümleyici'],
+        ['GPS', 'M10 + pusula · 55 mm direk, kablosu uçuş kartına'],
+        ['Kütle (hesap)', '≈480 g · 500 g sınırının altında'],
+        ['Uçuş süresi (hesap)', '≈6–7 dk'],
+      ],
+      flow: 'Akış: kamera → P4 (VoxHOD tarar, VoxScout doğrular) → Flâneur sıradaki arama noktasını seçer → UART → F405 uçar.',
+      note: 'Ölçüler tasarım dosyalarından; kütle ve süre hesaptır, tartılmadı.',
+    },
+    nano: {
+      title: 'VoxHOD Nano · Tüm Dron',
+      rows: [
+        ['Dingil açıklığı', '90 mm (X düzeni, motorlar ±31,8 mm)'],
+        ['Dış ölçü (halkalı)', '127 × 127 × 52,5 mm'],
+        ['Pervane', '55 mm · 2 kanat · koruma halkalı'],
+        ['Motorlar', '4× 8520 fırçalı · 2× DRV8833'],
+        ['Pil', '1S 400 mAh · BT2.0 · plakanın altında'],
+        ['Elektronik', 'Tek taşıyıcı kart: ESP32-S3 uçuş + IMU + MT3608'],
+        ['Göz', 'XIAO ESP32S3 Sense · OV2640, 40° öne-aşağı'],
+        ['Lens yüksekliği', 'yerden ~15 mm'],
+        ['Kütle (hesap)', '≈58 g · itki/ağırlık 1,59'],
+        ['Uçuş süresi (hesap)', '≈4–5 dk'],
+      ],
+      flow: 'Akış: OV2640 → XIAO (VoxHOD Nano, 75 KB) → tespit → UART → S3 uçuş kartı.',
+      note: 'Ölçüler tasarım dosyalarından; kütle ve süre hesaptır, tartılmadı.',
+    },
+  };
+  const infoEl = document.createElement('div');
+  infoEl.className = 'lab3d-info';
+  infoEl.hidden = true;
+  infoEl.style.cssText =
+    'position:absolute;left:10px;top:38px;bottom:10px;width:min(290px,64%);overflow:auto;z-index:4;' +
+    'padding:.8rem .9rem;background:rgba(21,17,14,.94);border:1px solid rgba(246,245,241,.24);' +
+    'font-family:var(--mono);font-size:.7rem;line-height:1.4;color:var(--ink-2);cursor:auto;';
+  infoEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+  infoEl.addEventListener('wheel', (e) => e.stopPropagation());
+  container.appendChild(infoEl);
+  function renderInfo(key, show) {
+    const d = INFO_V2[key];
+    if (!d || !show) {
+      infoEl.hidden = true;
+      return;
+    }
+    infoEl.innerHTML = '';
+    const h = document.createElement('p');
+    h.className = 'tag';
+    h.style.margin = '0 0 .55rem';
+    h.textContent = d.title;
+    infoEl.appendChild(h);
+    const dl = document.createElement('dl');
+    dl.style.cssText = 'margin:0;display:grid;gap:.4rem;';
+    d.rows.forEach(([k, v]) => {
+      const w = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = k;
+      dt.style.cssText = 'color:var(--mute);font-size:.62rem;';
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      dd.style.cssText = 'margin:0;color:var(--ink);';
+      w.append(dt, dd);
+      dl.appendChild(w);
+    });
+    infoEl.appendChild(dl);
+    [[d.flow, 'var(--ink-2)'], [d.note, 'var(--mute)']].forEach(([txt, col]) => {
+      const p = document.createElement('p');
+      p.textContent = txt;
+      p.style.cssText = `margin:.6rem 0 0;color:${col};`;
+      infoEl.appendChild(p);
+    });
+    infoEl.hidden = false;
+  }
+
   const CALLOUT_DEFS = {
     drone: [
       { obj: batteryGroup, offset: new THREE.Vector3(0, 0.08, 0), side: 'left', title: '4S LiPo Batarya', sub: '1850 mAh · XT60 Güç', hot: false },
@@ -2197,23 +2406,9 @@ function initStylizedLab3D(container) {
       actionLabelOn: '◎ Arama Konisi: AÇIK',
       actionLabelOff: '◎ Arama Konisi: KAPALI',
     });
-    const S = V2.scout;
-    const N = V2.nano;
-    CALLOUT_DEFS.drone = [
-      { obj: S.bat, offset: new THREE.Vector3(0, -0.25, 0), side: 'left', title: '4S LiPo Batarya', sub: '1300 mAh · XT60 arkada', hot: false },
-      { obj: S.p4, offset: new THREE.Vector3(0, 0.05, 0), side: 'right', title: 'ESP32-P4-NANO', sub: 'VoxHOD → VoxScout · Flâneur', hot: true },
-      { obj: S.fc, offset: new THREE.Vector3(0.2, -0.1, 0), side: 'left', title: 'F405 Uçuş Kartı + 4in1 ESC', sub: 'INAV · konum tut / eve dön', hot: false },
-      { obj: S.gps, offset: new THREE.Vector3(0, 0.45, -0.58), side: 'right', title: 'M10 GPS + Pusula', sub: 'Direkten uçuş kartına kablo', hot: false },
-      { obj: S.rx, offset: new THREE.Vector3(-0.45, 0, 0), side: 'right', title: 'ELRS 900 MHz Alıcı', sub: 'Anten Wi-Fi’dan uzak, dik', hot: false },
-      { obj: gimbalGroup, offset: new THREE.Vector3(0, -0.25, 0), side: 'left', title: 'OV5647 Kamera (80° aşağı)', sub: 'MIPI-CSI · TPU sönümleyici', hot: true },
-    ];
-    CALLOUT_DEFS.nano = [
-      { obj: N.bat, offset: new THREE.Vector3(0, -0.1, 0), side: 'left', title: '1S LiPo + BT2.0', sub: '400 mAh · hover ~4,9 A', hot: false },
-      { obj: N.car, offset: new THREE.Vector3(0, 0.1, 0), side: 'right', title: 'Tek Taşıyıcı Kart', sub: 'S3 uçuş + 2×DRV8833 + boost', hot: false },
-      { obj: N.xiao, offset: new THREE.Vector3(0, -0.05, 0.55), side: 'left', title: 'XIAO ESP32S3 Sense', sub: 'VoxHOD Nano · 75 KB', hot: true },
-      { obj: N.duct, offset: new THREE.Vector3(-0.95, 0.5, 0.95), side: 'right', title: 'Koruma Halkaları', sub: '55 mm pervane · 8520 motor', hot: false },
-      { obj: nanoCamGroup, offset: new THREE.Vector3(0, -0.21, 0), side: 'right', title: 'OV2640 Kamera (40°)', sub: 'Lens yerden 15 mm', hot: true },
-    ];
+    // v2 dronlarda ok yok: "Dron Bilgisi" düğmesi tüm dronu anlatan paneli açar (aşağıda renderInfo)
+    CALLOUT_DEFS.drone = [];
+    CALLOUT_DEFS.nano = [];
     tabBtns.forEach((b) => {
       if (b.dataset.model === 'drone') b.innerHTML = '<span class="pix">01</span> VoxScout SAR Drone';
       if (b.dataset.model === 'nano') b.innerHTML = '<span class="pix">02</span> VoxHOD Nano';
@@ -2266,7 +2461,11 @@ function initStylizedLab3D(container) {
   function refreshCalloutButton() {
     if (!calloutBtn) return;
     calloutBtn.classList.toggle('on', showCallouts);
-    calloutBtn.textContent = trText(showCallouts ? '↗ Oklar: AÇIK' : '↗ Oklar: KAPALI');
+    if (V2 && activeModel !== 'flipper') {
+      calloutBtn.textContent = trText(showCallouts ? '▤ Dron Bilgisi: AÇIK' : '▤ Dron Bilgisi: KAPALI');
+    } else {
+      calloutBtn.textContent = trText(showCallouts ? '↗ Oklar: AÇIK' : '↗ Oklar: KAPALI');
+    }
   }
 
   function updateCallouts() {
@@ -2397,6 +2596,10 @@ function initStylizedLab3D(container) {
     }
     applyMeta(key);
     rebuildCallouts(key);
+    if (V2) {
+      renderInfo(key, showCallouts);
+      refreshCalloutButton();
+    }
   }
 
   tabBtns.forEach((btn) => {
@@ -2415,6 +2618,7 @@ function initStylizedLab3D(container) {
     calloutBtn.addEventListener('click', () => {
       showCallouts = !showCallouts;
       overlayEl.classList.toggle('is-hidden', !showCallouts);
+      if (V2) renderInfo(activeModel, showCallouts);
       refreshCalloutButton();
     });
   }
@@ -2554,12 +2758,16 @@ function initStylizedLab3D(container) {
         lensWorld.set(0, -0.25, 0);
         gimbalGroup.localToWorld(lensWorld);
         updateDrapedConeApex(v3Cone, lensWorld.x, lensWorld.y, lensWorld.z);
-        updateDrapedStrip(v3ScanBar, Math.sin(t * 1.8) * 0.96, 0.04);
-        const tx = Math.round(Math.sin(t * 0.95) * 3) * 0.2;
-        const tz = Math.round(Math.cos(t * 0.75) * 3) * 0.2;
-        updateDrapedBoxRing(v3TargetCell, tx, tz, 1, 0.045);
-        const pulse = 1 + Math.sin(t * 6) * 0.12;
-        updateDrapedCircleRing(v3LockRing, tx, tz, pulse, 0.05);
+        if (V2) {
+          V2.tickScout(t);
+        } else {
+          updateDrapedStrip(v3ScanBar, Math.sin(t * 1.8) * 0.96, 0.04);
+          const tx = Math.round(Math.sin(t * 0.95) * 3) * 0.2;
+          const tz = Math.round(Math.cos(t * 0.75) * 3) * 0.2;
+          updateDrapedBoxRing(v3TargetCell, tx, tz, 1, 0.045);
+          const pulse = 1 + Math.sin(t * 6) * 0.12;
+          updateDrapedCircleRing(v3LockRing, tx, tz, pulse, 0.05);
+        }
       }
     } else if (activeModel === 'nano') {
       nanoRoot.position.y = Math.sin(t * 2.8) * 0.06;
@@ -2573,9 +2781,13 @@ function initStylizedLab3D(container) {
         lensWorld.set(0, -0.21, 0);
         nanoCamGroup.localToWorld(lensWorld);
         updateDrapedConeApex(nanoCone, lensWorld.x, lensWorld.y, lensWorld.z);
-        const nx = Math.round(Math.sin(t * 1.1) * 3) * 0.16;
-        const nz = Math.round(Math.cos(t * 0.85) * 3) * 0.16;
-        updateDrapedBoxRing(targetCell, nx, nz, 1, 0.045);
+        if (V2) {
+          V2.tickNano(t);
+        } else {
+          const nx = Math.round(Math.sin(t * 1.1) * 3) * 0.16;
+          const nz = Math.round(Math.cos(t * 0.85) * 3) * 0.16;
+          updateDrapedBoxRing(targetCell, nx, nz, 1, 0.045);
+        }
       }
     } else {
       flipperRoot.position.y = Math.sin(t * 1.8) * 0.05;
