@@ -47,8 +47,8 @@
     '⊟ Birleştir': '⊟ Assemble',
     '◎ Arama Konisi: AÇIK': '◎ Search Cone: ON',
     '◎ Arama Konisi: KAPALI': '◎ Search Cone: OFF',
-    '◎ Posibrain Oto-Rota: AÇIK': '◎ Posibrain Auto-Route: ON',
-    '◎ Posibrain Oto-Rota: KAPALI': '◎ Posibrain Auto-Route: OFF',
+    '◎ Flâneur Oto-Rota: AÇIK': '◎ Flâneur Auto-Route: ON',
+    '◎ Flâneur Oto-Rota: KAPALI': '◎ Flâneur Auto-Route: OFF',
     '▶ LCD Ekran Değiştir': '▶ Switch LCD Screen',
     '↗ Oklar: AÇIK': '↗ Arrows: ON',
     '↗ Oklar: KAPALI': '↗ Arrows: OFF',
@@ -67,7 +67,7 @@
     'Aşağı Tarama · MIPI-CSI': 'Downward Scan · MIPI-CSI',
     '2S Mikro LiPo + Kanopi': '2S Micro LiPo + Canopy',
     'Hafif Güç Paketi': 'Lightweight Power Pack',
-    'Posibrain RL Kartı': 'Posibrain RL Board',
+    'Flâneur RL Kartı': 'Flâneur RL Board',
     '60,8 KB · PPO Arama Politikası': '60.8 KB · PPO Search Policy',
     'VoxHOD Nano Kartı': 'VoxHOD Nano Board',
     '75 KB · 151 ms · 218 KB Arena': '75 KB · 151 ms · 218 KB Arena',
@@ -75,7 +75,7 @@
     '4× Dar Alan Pervane Koruması': '4× Tight-Space Prop Shrouds',
     'Ön Seyir Kamerası (+Z)': 'Front Nav Camera (+Z)',
     'ToF Engel Algılama': 'ToF Obstacle Sensing',
-    '15×15 Posibrain Tarama': '15×15 Posibrain Scan',
+    '15×15 Flâneur Tarama': '15×15 Flâneur Scan',
     'Pico-LCD-1.3 Ekran': 'Pico-LCD-1.3 Display',
     '240×240 IPS · Joystick + 4 Tuş': '240×240 IPS · Joystick + 4 Keys',
     'ESP32-C6-DEV-KIT-N8': 'ESP32-C6-DEV-KIT-N8',
@@ -89,8 +89,8 @@
     'RDM6300 + 125 kHz Bobin': 'RDM6300 + 125 kHz Coil',
     'Bobin İçi RFID · Karton/LiPo': 'In-Coil RFID · Cardboard/LiPo',
     'HAVA ARACI · TINYML PAYLOAD': 'AIRCRAFT · TINYML PAYLOAD',
-    'ESP32-P4 üzerinde 197 KB tam int8 kişi tespit modeli (VoxHOD v3) ve 60,8 KB arama politikası (Posibrain) taşımak üzere kurgulanmış dört pervaneli arama-kurtarma drone konsepti.':
-      'A four-propeller search-and-rescue drone concept built to carry a 197 KB full-int8 person detector (VoxHOD v3) and a 60.8 KB search policy (Posibrain) on an ESP32-P4.',
+    'ESP32-P4 üzerinde 197 KB tam int8 kişi tespit modeli (VoxHOD v3) ve 60,8 KB arama politikası (Flâneur) taşımak üzere kurgulanmış dört pervaneli arama-kurtarma drone konsepti.':
+      'A four-propeller search-and-rescue drone concept built to carry a 197 KB full-int8 person detector (VoxHOD v3) and a 60.8 KB search policy (Flâneur) on an ESP32-P4.',
     '1. NESİL SAHA ARACI · AÇIK X-ŞASİ': '1ST-GEN FIELD VEHICLE · OPEN X-FRAME',
     '4S 1850 mAh LiPo, 4-in-1 45A ESC (3-faz kablolu), STM32 uçuş kontrolcüsü, M10 GPS direği ve MIPI-CSI şerit kablosuyla alt nadir kameraya bağlı ESP32-P4 v1.3 kartı. Ön FPV kamera ileri (+Z), alt gimbal tam aşağı (-Y) bakar.':
       '4S 1850 mAh LiPo, 4-in-1 45A ESC (3-phase wired), STM32 flight controller, M10 GPS mast, and an ESP32-P4 v1.3 board linked to the downward nadir camera by a MIPI-CSI ribbon cable. The front FPV camera looks forward (+Z); the lower gimbal looks straight down (-Y).',
@@ -254,8 +254,8 @@
       'VoxHOD v3 takes 197 KB as full int8 (136,547 parameters) and, thanks to QAT, trails the float model by at most half a point.',
     'Önceden Konmuş Eşik Kapısı': 'Pre-Set Threshold Gate',
     'Her fikir önceden belirlenmiş bir eşiği geçerse yayımlanıyor; geçemeyen denemeler repoda açıkça başarısız olarak yazılıyor.': 'Each idea ships only if it passes a threshold set beforehand; experiments that fail are written up in the repo as failures.',
-    'VoxHOD’da büyük öğretmenden damıtma (8’e karşı 8 koşu) ve SARD verisi eşiği geçemedi; Posibrain’de çoklu dron ve budama denemeleri başarısız çıktı.':
-      "In VoxHOD, distillation from a large teacher (8-vs-8 runs) and the SARD data didn't pass the threshold; in Posibrain, the multi-drone and pruning experiments failed.",
+    'VoxHOD’da büyük öğretmenden damıtma (8’e karşı 8 koşu) ve SARD verisi eşiği geçemedi; Flâneur’de çoklu dron ve budama denemeleri başarısız çıktı.':
+      "In VoxHOD, distillation from a large teacher (8-vs-8 runs) and the SARD data didn't pass the threshold; in Flâneur, the multi-drone and pruning experiments failed.",
     'Gerçek Kartta Hız ve Sınırlar': 'Speed and Limits on a Real Board',
     'Yayımlanan TFLite dosyasını ESP32-P4 veya ESP32-C6 kartına yükleyip milisaniye ve doğruluk farkını birebir ölçüyorum.': 'I load the published TFLite file onto an ESP32-P4 or ESP32-C6 and measure the milliseconds and the accuracy gap one-to-one.',
     'ESP32-P4’te VoxHOD karo başına 321 ms (nano 151 ms), InviolusOCR Nano ~420 ms. Henüz uçuşta veya monte donanımda denenmeyenler README’de açıkça yazılı.':
@@ -268,10 +268,10 @@
     'int8 dosya boyutları': 'int8 file sizes',
     '0 model': '0 models',
     'Soldan en az bir model seç.': 'Pick at least one model on the left.',
-    'Posibrain (yarım genişlik)': 'Posibrain (half width)',
+    'Flâneur (yarım genişlik)': 'Flâneur (half width)',
     'int8 · 13,7 bin parametre · simülasyon': 'int8 · 13.7k parameters · simulation',
     'simülasyon (kuralla başa baş)': 'simulation (on par with the rule)',
-    'Posibrain (tam)': 'Posibrain (full)',
+    'Flâneur (tam)': 'Flâneur (full)',
     'int8 · 52 bin parametre · simülasyon': 'int8 · 52k parameters · simulation',
     'simülasyon (1 km’de kuralı geçti)': 'simulation (beat the rule at 1 km)',
     'int8 · arama-kurtarma kişi tespiti': 'int8 · search-and-rescue person detection',
@@ -334,8 +334,8 @@
     'Kısaca bilmen gerekenler': 'What you should know, briefly',
     'Bir başlığa tıkla, kısa notu oku.': 'Click a heading to read the short note.',
     'Başarısız denemeleri de yazıyorum': 'I write up the failed attempts too',
-    "Gömülü ML'de iyi görünen bir model int8'e inince ya da kamera değişince çökebilir. Her sürüm önceden belirlediğim bir eşiği geçerse yayımlanıyor. VoxHOD'da damıtma ve SARD verisi geçemedi; Posibrain'de çoklu dron ve budama kötü çıktı. Bunları README'ye yazmak, modeli kullanacak kişinin haftalarını kurtarır.":
-      "In embedded ML, a model that looks good can fall apart when it goes to int8 or the camera changes. Each release ships only if it passes a threshold I set beforehand. In VoxHOD, distillation and the SARD data didn't pass; in Posibrain, multi-drone and pruning came out poor. Writing that in the README saves whoever uses the model weeks.",
+    "Gömülü ML'de iyi görünen bir model int8'e inince ya da kamera değişince çökebilir. Her sürüm önceden belirlediğim bir eşiği geçerse yayımlanıyor. VoxHOD'da damıtma ve SARD verisi geçemedi; Flâneur'de çoklu dron ve budama kötü çıktı. Bunları README'ye yazmak, modeli kullanacak kişinin haftalarını kurtarır.":
+      "In embedded ML, a model that looks good can fall apart when it goes to int8 or the camera changes. Each release ships only if it passes a threshold I set beforehand. In VoxHOD, distillation and the SARD data didn't pass; in Flâneur, multi-drone and pruning came out poor. Writing that in the README saves whoever uses the model weeks.",
     "200 KB'ın altına böyle sığıyor": "That's how it fits under 200 KB",
     "İlk günden kartın desteklediği işlemlere göre tasarlayarak: çapasız başlık, yalnızca TFLite Micro işlemleri, eğitim sırasında nicemleme (QAT) ve yapısal kanal budama. OCR'da BiLSTM'i evrişimli bir çıkışla değiştirmek, int8 kaybını 26–48 puandan yaklaşık 1 puana indirdi.":
       'By designing for the operations the board supports from day one: anchor-free head, only TFLite Micro ops, quantization-aware training (QAT) and structured channel pruning. In the OCR model, replacing the BiLSTM with a convolutional output cut the int8 loss from 26–48 points to about 1 point.',

@@ -8,7 +8,7 @@
      · 4S LiPo XT60 → ESC güç kablosu
      · ESP32-P4 → Alt Nadir Kameraya inen MIPI-CSI şerit kablosu
      · 01 VoxHOD v3 (Uzun menzil saha quadcopter + GPS direği + 3 eksen gimbal)
-       → 02 VoxHOD Nano + Posibrain (Kompakt orman-içi kanallı mikro keşif İHA)
+       → 02 VoxHOD Nano + Flâneur (Kompakt orman-içi kanallı mikro keşif İHA)
        arasında net mühendislik ve boyut/mimari ilerlemesi
      · 03 makeshift-flipper (26 parçalı gerçek bare perfboard stack)
    ========================================================== */
@@ -1127,7 +1127,7 @@ function initStylizedLab3D(container) {
   nanoRoot.add(nanoVisionBoard);
   registerExplode(nanoExplodeParts, nanoVisionBoard, [0, 0.28, 0]);
 
-  // Katman 2: Posibrain RL (60.8 KB · PPO · <2 ms) — Kart üzerinde net okunur!
+  // Katman 2: Flâneur RL (60.8 KB · PPO · <2 ms) — Kart üzerinde net okunur!
   const posiBoardGroup = new THREE.Group();
   posiBoardGroup.position.y = 0.22;
   const posiBoardTex = createBoardFaceTexture(maxAniso, {
@@ -1183,7 +1183,7 @@ function initStylizedLab3D(container) {
   nanoRoot.add(nanoFrontCam);
   registerExplode(nanoExplodeParts, nanoFrontCam, [0, 0.12, 0.7]);
 
-  // Nano Alt Kamera (-Y Nadir) + 15x15 Posibrain Izgarası
+  // Nano Alt Kamera (-Y Nadir) + 15x15 Flâneur Izgarası
   const nanoCamGroup = new THREE.Group();
   nanoCamGroup.position.set(0, -0.14, 0);
   nanoCamGroup.add(addCadEdge(new THREE.Mesh(createRoundedBox(0.34, 0.22, 0.34, 2, 0.03), matDark)));
@@ -1616,7 +1616,7 @@ function initStylizedLab3D(container) {
     nano: {
       badge: 'NANO (75 KB) + POSIBRAIN (60.8 KB) // MİKRO-SAR',
       kicker: '2. NESİL MİKRO KEŞİF · KANALLI (DUCTED)',
-      title: 'VoxHOD Nano + Posibrain',
+      title: 'VoxHOD Nano + Flâneur',
       desc: 'Ağır gimbal ve açık pervaneler yerine orman-içi/dar alan taraması için 4 kanallı koruma halkası, 2S mikro LiPo, gömülü alt kamera ve üst üste VOXHOD NANO (75 KB) + POSIBRAIN RL (60,8 KB) çift kart mimarisi.',
       specs: [
         ['Toplam Flash (2 Model)', '135,8 KB (Yarım Posi ile 96,8 KB)'],
@@ -1625,8 +1625,8 @@ function initStylizedLab3D(container) {
         ['ESP32-S3 (350 KB boş)', '✅ %62–66 SRAM (Wi-Fi açıkken %87)'],
       ],
       note: 'Sonuç: KALDIRIYOR. İki model birlikte tek bir VoxHOD v3’ten (197 KB) bile hafiftir; Patlatılmış Görünüm ve Oklar ile iki kartı yakından inceleyebilirsin.',
-      actionLabelOn: '◎ Posibrain Oto-Rota: AÇIK',
-      actionLabelOff: '◎ Posibrain Oto-Rota: KAPALI',
+      actionLabelOn: '◎ Flâneur Oto-Rota: AÇIK',
+      actionLabelOff: '◎ Flâneur Oto-Rota: KAPALI',
     },
     flipper: {
       badge: '118×46×32.1 MM // BARE PERFBOARD STACK',
@@ -1695,11 +1695,11 @@ function initStylizedLab3D(container) {
     ],
     nano: [
       { obj: canopyGroup, offset: new THREE.Vector3(0, 0.12, 0), side: 'left', title: '2S Mikro LiPo + Kanopi', sub: 'Hafif Güç Paketi', hot: false },
-      { obj: posiBoardGroup, offset: new THREE.Vector3(0.3, 0.04, 0), side: 'right', title: 'Posibrain RL Kartı', sub: '60,8 KB · PPO Arama Politikası', hot: true },
+      { obj: posiBoardGroup, offset: new THREE.Vector3(0.3, 0.04, 0), side: 'right', title: 'Flâneur RL Kartı', sub: '60,8 KB · PPO Arama Politikası', hot: true },
       { obj: nanoVisionBoard, offset: new THREE.Vector3(-0.3, 0.02, 0), side: 'left', title: 'VoxHOD Nano Kartı', sub: '75 KB · 151 ms · 218 KB Arena', hot: true },
       { obj: nanoRoot, offset: new THREE.Vector3(0.95, 0.12, 0.95), side: 'right', title: 'Kanallı Koruma (Ducted)', sub: '4× Dar Alan Pervane Koruması', hot: false },
       { obj: nanoFrontCam, offset: new THREE.Vector3(0, 0, 0.14), side: 'left', title: 'Ön Seyir Kamerası (+Z)', sub: 'ToF Engel Algılama', hot: false },
-      { obj: nanoCamGroup, offset: new THREE.Vector3(0, -0.16, 0), side: 'right', title: 'Alt Nadir Kamera (-Y)', sub: '15×15 Posibrain Tarama', hot: true },
+      { obj: nanoCamGroup, offset: new THREE.Vector3(0, -0.16, 0), side: 'right', title: 'Alt Nadir Kamera (-Y)', sub: '15×15 Flâneur Tarama', hot: true },
     ],
     flipper: [
       { obj: barePartGroups.lcd, offset: new THREE.Vector3(0, 4, 0), side: 'left', title: 'Pico-LCD-1.3 Ekran', sub: '240×240 IPS · Joystick + 4 Tuş', hot: true },

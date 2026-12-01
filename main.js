@@ -550,7 +550,7 @@
       short: 'ELE',
       title: 'Önceden Konmuş Eşik Kapısı',
       desc: 'Her fikir önceden belirlenmiş bir eşiği geçerse yayımlanıyor; geçemeyen denemeler repoda açıkça başarısız olarak yazılıyor.',
-      ex: 'VoxHOD’da büyük öğretmenden damıtma (8’e karşı 8 koşu) ve SARD verisi eşiği geçemedi; Posibrain’de çoklu dron ve budama denemeleri başarısız çıktı.',
+      ex: 'VoxHOD’da büyük öğretmenden damıtma (8’e karşı 8 koşu) ve SARD verisi eşiği geçemedi; Flâneur’de çoklu dron ve budama denemeleri başarısız çıktı.',
     },
     {
       num: '06',
@@ -698,7 +698,7 @@
   const MODELS = [
     {
       id: 'pos-half',
-      name: 'Posibrain (yarım genişlik)',
+      name: 'Flâneur (yarım genişlik)',
       sub: 'int8 · 13,7 bin parametre · simülasyon',
       kb: 21.8,
       lat: 'simülasyon (kuralla başa baş)',
@@ -706,7 +706,7 @@
     },
     {
       id: 'pos-full',
-      name: 'Posibrain (tam)',
+      name: 'Flâneur (tam)',
       sub: 'int8 · 52 bin parametre · simülasyon',
       kb: 60.8,
       lat: 'simülasyon (1 km’de kuralı geçti)',
