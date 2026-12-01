@@ -1686,16 +1686,17 @@ function initStylizedLab3D(container) {
       const r = [b[0] + (c[0] - b[0]) * v, b[1] + (c[1] - b[1]) * v];
       return [l[0] + (r[0] - l[0]) * u, l[1] + (r[1] - l[1]) * u];
     };
-    const camFootprint = (lens, nadirDeg, hFov, vFov, lim = 2.5) => {
+    // maxRange: lensin önünde algılamanın anlamlı kaldığı en uzak mesafe (sahne birimi).
+    // Uzak kenar bu mesafeye çekilirse genişlik de o mesafedeki gerçek perspektife göre alınır.
+    const camFootprint = (lens, nadirDeg, hFov, vFov, maxRange = 2.5) => {
       const D = Math.PI / 180;
       const h = Math.max(0.3, lens.y - terrainHeight(lens.x, lens.z));
       const pt = (ang, side) => {
-        const a = Math.max(-80, Math.min(78, ang)) * D;
-        let z = lens.z + h * Math.tan(a);
-        let x = lens.x + side * (h / Math.cos(a)) * Math.tan((hFov / 2) * D);
-        if (z > lim) z = lim;
-        x = Math.max(-lim, Math.min(lim, x));
-        return [x, z];
+        let a = Math.max(-80, Math.min(80, ang)) * D;
+        if (h * Math.tan(a) > maxRange) a = Math.atan(maxRange / h);
+        const z = lens.z + h * Math.tan(a);
+        const x = lens.x + side * (h / Math.cos(a)) * Math.tan((hFov / 2) * D);
+        return [Math.max(-2.6, Math.min(2.6, x)), Math.min(2.6, z)];
       };
       const n = nadirDeg - vFov / 2;
       const f = nadirDeg + vFov / 2;
@@ -1757,7 +1758,10 @@ function initStylizedLab3D(container) {
         o.frustumCulled = false;
       });
     };
-    const sweepStrip = (mesh, C, v, th = 0.012) => {
+    const sweepStrip = (mesh, C, v, thWorld = 0.035) => {
+      const L = Math.hypot(bil(C, 0.5, 1)[0] - bil(C, 0.5, 0)[0], bil(C, 0.5, 1)[1] - bil(C, 0.5, 0)[1]);
+      const th = thWorld / Math.max(0.1, L);
+      v = Math.max(th, Math.min(1 - th, v));
       const pos = mesh.geometry.attributes.position;
       const segs = mesh.userData.segs;
       for (let i = 0; i <= segs; i++) {
@@ -1780,35 +1784,54 @@ function initStylizedLab3D(container) {
     reshapeCone(v3Cone, fpS);
     // Nano: OV2640 (~56° × 43°), yatayın 40° altı = nadirden 50° öne → ileri uzanan yamuk
     const lensN = nanoCamGroup.position.clone().add(new THREE.Vector3(0, -0.21, 0));
-    const fpN = camFootprint(lensN, 50, 56, 43);
+    const fpN = camFootprint(lensN, 50, 56, 43, 1.7); // uzak kenar algılama menziliyle sınırlı
     holoGrid.geometry.dispose();
     holoGrid.geometry = quadGridGeo(fpN, 10); // = GRID_N
     holoGrid.frustumCulled = false;
     reshapeCone(nanoCone, fpN);
 
-    // Hedef her zaman bir ızgara HÜCRESİNİN merkezine oturur (kenar hücrelere gitmez) ve
-    // boyutu o hücrenin genişliğine göre ölçeklenir; dar yakın kenarda ızgaradan taşmaz.
-    const cellAt = (C, div, a, b) => {
-      const i = 1 + Math.round(((a + 1) / 2) * (div - 3));
-      const j = 1 + Math.round(((b + 1) / 2) * (div - 3));
-      const u = (i + 0.5) / div;
-      const v = (j + 0.5) / div;
-      const [x, z] = bil(C, u, v);
-      const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-      const cw = Math.min(len(bil(C, i / div, v), bil(C, (i + 1) / div, v)), len(bil(C, u, j / div), bil(C, u, (j + 1) / div)));
-      return [x, z, cw];
+    // Hedef: ızgaraya hizalı 2×2 hücrelik dörtgen. Dış kenarı hücrelerin perspektifteki dört köşesinden
+    // birebir geçer (v1'deki kutu halkasıyla aynı bant yapısı); kenar hücrelere gitmez. Daire yok.
+    const cellRing = (mesh, C, div, a, b, span = 2, inset = 0.3, yOff = 0.045) => {
+      const i = 1 + Math.round(((a + 1) / 2) * (div - 2 - span));
+      const j = 1 + Math.round(((b + 1) / 2) * (div - 2 - span));
+      const n = span;
+      const oc = [[i, j], [i + n, j], [i + n, j + n], [i, j + n]].map(([u, v]) => [u / div, v / div]);
+      const ic = [[i + inset, j + inset], [i + n - inset, j + inset], [i + n - inset, j + n - inset], [i + inset, j + n - inset]].map(([u, v]) => [u / div, v / div]);
+      const { perSide } = mesh.userData;
+      const pos = mesh.geometry.attributes.position;
+      const put = (k, uv) => {
+        const [x, z] = bil(C, uv[0], uv[1]);
+        pos.setXYZ(k, x, terrainHeight(x, z) + yOff, z);
+      };
+      const lerp = (p, q, f) => [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f];
+      let idx = 0;
+      for (let s4 = 0; s4 < 4; s4++) {
+        for (let k = 0; k < perSide; k++) {
+          const f = k / perSide;
+          put(idx * 2, lerp(oc[s4], oc[(s4 + 1) % 4], f));
+          put(idx * 2 + 1, lerp(ic[s4], ic[(s4 + 1) % 4], f));
+          idx++;
+        }
+      }
+      put(idx * 2, oc[0]);
+      put(idx * 2 + 1, ic[0]);
+      pos.needsUpdate = true;
+      mesh.frustumCulled = false;
     };
+    v3LockRing.visible = false;
     const GRID_S = 12;
     const GRID_N = 10;
     V2.tickScout = (t) => {
       sweepStrip(v3ScanBar, fpS, 0.5 + 0.5 * Math.sin(t * 1.8));
-      const [tx, tz, cw] = cellAt(fpS, GRID_S, Math.sin(t * 0.95), Math.cos(t * 0.75));
-      updateDrapedBoxRing(v3TargetCell, tx, tz, (0.82 * cw) / (2 * 0.21), 0.045);
-      updateDrapedCircleRing(v3LockRing, tx, tz, ((1.3 * cw) / (2 * 0.29)) * (1 + Math.sin(t * 6) * 0.12), 0.05);
+      cellRing(v3TargetCell, fpS, GRID_S, Math.sin(t * 0.95), Math.cos(t * 0.75));
     };
+    // Nano'da da aynı tarama çubuğu (iki dron aynı dili konuşsun)
+    const nanoScanBar = createDrapedStrip(2.26, 0.075, 22, 0xed670f, 0.72);
+    posiHoloGroup.add(nanoScanBar);
     V2.tickNano = (t) => {
-      const [nx, nz, cw] = cellAt(fpN, GRID_N, Math.sin(t * 1.1), Math.cos(t * 0.85));
-      updateDrapedBoxRing(targetCell, nx, nz, (0.82 * cw) / (2 * 0.19), 0.045);
+      sweepStrip(nanoScanBar, fpN, 0.5 + 0.5 * Math.sin(t * 1.8));
+      cellRing(targetCell, fpN, GRID_N, Math.sin(t * 1.1), Math.cos(t * 0.85));
     };
   }
 
