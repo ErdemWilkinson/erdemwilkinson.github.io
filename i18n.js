@@ -129,6 +129,45 @@
     'Patlatılmış Görünüm ve Oklar düğmesiyle RC522, RDM6300, TP4056, MT3608 ve ESP32-C6 katmanlarını tek tek inceleyebilirsin.':
       'Use Exploded View and the Arrows toggle to inspect the RC522, RDM6300, TP4056, MT3608, and ESP32-C6 layers one by one.',
 
+    /* ---------- 3D atölye · v2 dronlar (VoxScout + VoxHOD Nano) ---------- */
+    'GENİŞ ALAN ARAMA · 250 MM · DUR-TARA-İLERLE': 'WIDE-AREA SEARCH · 250 MM · STOP-SCAN-ADVANCE',
+    'VoxHOD v3’ün halefi. 250 mm alüminyum kollu gövde, 4S 1300 mAh LiPo, F405 uçuş kartı + 4-in-1 ESC yığını ve direkte pusulalı M10 GPS. Yapay zekâ ESP32-P4-NANO’da: VoxHOD tarar, VoxScout doğrular, Flâneur bir sonraki arama noktasını seçip uçuş kartına UART ile yollar. Kamera 80° aşağı bakar.':
+      'The successor to VoxHOD v3. A 250 mm frame with aluminium arms, 4S 1300 mAh LiPo, an F405 flight controller + 4-in-1 ESC stack, and an M10 GPS with compass on a mast. The AI runs on an ESP32-P4-NANO: VoxHOD scans, VoxScout confirms, and Flâneur picks the next search point and sends it to the flight controller over UART. The camera looks 80° down.',
+    'Tespit Zinciri': 'Detection Chain',
+    '321 ms/karo (VoxHOD v3)': '321 ms/tile (VoxHOD v3)',
+    'Arama Politikası': 'Search Policy',
+    'Flâneur · 60,8 KB · <2 ms': 'Flâneur · 60.8 KB · <2 ms',
+    'Uçuş': 'Flight',
+    'F405 + M10 GPS · konum tut / eve dön': 'F405 + M10 GPS · position hold / return home',
+    'Patlatılmış Görünüm ve Oklar ile F405 + ESC yığınını, ESP32-P4-NANO’yu, GPS direğini ve 80° kamerayı tek tek inceleyebilirsin.':
+      'Use Exploded View and Arrows to inspect the F405 + ESC stack, the ESP32-P4-NANO, the GPS mast, and the 80° camera one by one.',
+    'YAKIN ARAMA · 90 MM · AĞAÇ ALTI': 'CLOSE-RANGE SEARCH · 90 MM · UNDER CANOPY',
+    '90 mm koruma halkalı mikro dron: 1S 400 mAh LiPo (BT2.0), 8520 fırçalı motorlar ve tek taşıyıcı kart üstünde ESP32-S3 uçuş kartı + sürücüler. Göz XIAO ESP32S3 Sense: VoxHOD Nano (75 KB) 40° öne-aşağı bakan kamerayla kişi arar; lens yerden 15 mm yukarıda.':
+      'A 90 mm micro drone with prop guards: 1S 400 mAh LiPo (BT2.0), 8520 brushed motors, and an ESP32-S3 flight board + drivers on a single carrier board. The eye is a XIAO ESP32S3 Sense: VoxHOD Nano (75 KB) searches for people through a camera tilted 40° forward-down; the lens sits 15 mm above the ground.',
+    'Hız (ESP32-S3)': 'Speed (ESP32-S3)',
+    '~151 ms/karo': '~151 ms/tile',
+    'Kütle (hesap)': 'Mass (calculated)',
+    'Uçuş Süresi (hesap)': 'Flight Time (calculated)',
+    '≈4–5 dk': '≈4–5 min',
+    'Patlatılmış Görünüm ve Oklar ile taşıyıcı kartı, XIAO göz kartını ve 40° kamerayı tek tek inceleyebilirsin.':
+      'Use Exploded View and Arrows to inspect the carrier board, the XIAO eye board, and the 40° camera one by one.',
+    '1300 mAh · XT60 arkada': '1300 mAh · XT60 at the rear',
+    'F405 Uçuş Kartı + 4in1 ESC': 'F405 Flight Controller + 4in1 ESC',
+    'INAV · konum tut / eve dön': 'INAV · position hold / return home',
+    'M10 GPS + Pusula': 'M10 GPS + Compass',
+    'Direkten uçuş kartına kablo': 'Cable down the mast to the flight controller',
+    'ELRS 900 MHz Alıcı': 'ELRS 900 MHz Receiver',
+    'Anten Wi-Fi’dan uzak, dik': 'Antenna away from Wi-Fi, perpendicular',
+    'OV5647 Kamera (80° aşağı)': 'OV5647 Camera (80° down)',
+    'MIPI-CSI · TPU sönümleyici': 'MIPI-CSI · TPU damper',
+    '400 mAh · hover ~4,9 A': '400 mAh · ~4.9 A hover',
+    'Tek Taşıyıcı Kart': 'Single Carrier Board',
+    'S3 uçuş + 2×DRV8833 + boost': 'S3 flight + 2×DRV8833 + boost',
+    'Koruma Halkaları': 'Prop Guards',
+    '55 mm pervane · 8520 motor': '55 mm props · 8520 motors',
+    'OV2640 Kamera (40°)': 'OV2640 Camera (40°)',
+    'Lens yerden 15 mm': 'Lens 15 mm above ground',
+
     /* ---------- işler ---------- */
     'İşler ve ölçümler': 'Work and measurements',
     'Ürettiğim, ölçtüğüm ve sınırlarını yazdığım projeler': 'Projects I built, measured, and wrote the limits of',

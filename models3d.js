@@ -15,6 +15,12 @@
 
 import * as THREE from './three.module.js';
 
+// Dron tasarım sürümü:
+//   'v2' = 2026-12-01 tasarım tartışmasıyla güncellenen VoxScout + VoxHOD Nano (gerçek mm ölçülerinden)
+//   'v1' = önceki VoxHOD v3 SAR + VoxHOD Nano/Flâneur modelleri (kodları aşağıda aynen duruyor)
+// Eskiye dönmek için 'v1' yaz; ya da sayfayı ?dron=v1 ile aç.
+const DRONE_DESIGN = new URLSearchParams(window.location.search).get('dron') || 'v2';
+
 const viewport = document.getElementById('lab3d-viewport');
 if (viewport) {
   initStylizedLab3D(viewport);
@@ -1218,6 +1224,456 @@ function initStylizedLab3D(container) {
   scene.add(nanoRoot);
 
   /* ==========================================================
+     v2 TASARIMLAR (2026-12-01) — AI EĞİTİM/gorseller_3d/TASARIM_TARTISMASI.md
+     Yukarıdaki v1 kodu aynen duruyor; DRONE_DESIGN 'v1' olunca bu blok çalışmaz.
+     v2, v1'in kök gruplarını (droneRoot, nanoRoot, gimbalGroup, nanoCamGroup)
+     boşaltıp yeniden doldurur; böylece patlatma, oklar, arama konisi ve
+     pervane animasyonu aynı kodla çalışır.
+     Ölçüler mm, Blender/scad ekseninde (x sağ, y burun, z yukarı); k ile sahneye.
+     ========================================================== */
+  let V2 = null;
+  if (DRONE_DESIGN === 'v2') {
+    V2 = {};
+    const mkKit = (k) => {
+      const MAP = new THREE.Matrix4().set(-k, 0, 0, 0, 0, 0, k, 0, 0, k, 0, 0, 0, 0, 0, 1);
+      const V = (x, y, z) => new THREE.Vector3(-x * k, z * k, y * k);
+      const O = (g) => g.userData.o || [0, 0, 0];
+      const put = (g, m, c) => {
+        const o = O(g);
+        m.position.copy(V(c[0] - o[0], c[1] - o[1], c[2] - o[2]));
+        g.add(m);
+        return m;
+      };
+      const edge = (m, e) => (e ? addCadEdge(m) : m);
+      const kit = {
+        k,
+        V,
+        grp(parent, o = [0, 0, 0]) {
+          const g = new THREE.Group();
+          g.userData.o = o;
+          const po = O(parent);
+          g.position.copy(V(o[0] - po[0], o[1] - po[1], o[2] - po[2]));
+          parent.add(g);
+          return g;
+        },
+        box(g, x0, x1, y0, y1, z0, z1, mat, e = true, r = 0) {
+          const w = (x1 - x0) * k;
+          const h = (z1 - z0) * k;
+          const d = (y1 - y0) * k;
+          const geo = r > 0 ? createRoundedBox(w, h, d, 2, r * k) : new THREE.BoxGeometry(w, h, d);
+          return put(g, edge(new THREE.Mesh(geo, mat), e), [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
+        },
+        board(g, x0, x1, y0, y1, z0, z1, sideHex, tex) {
+          const m = createLabeledBoard((x1 - x0) * k, (z1 - z0) * k, (y1 - y0) * k, sideHex, tex);
+          return put(g, m, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
+        },
+        cyl(g, cx, cy, z0, d, h, mat, e = true, seg = 16, dTop) {
+          const geo = new THREE.CylinderGeometry(((dTop ?? d) / 2) * k, (d / 2) * k, h * k, seg);
+          return put(g, edge(new THREE.Mesh(geo, mat), e), [cx, cy, z0 + h / 2]);
+        },
+        bar(g, cx, cy, cz, len, wid, hei, ang, mat, e = true) {
+          const m = edge(new THREE.Mesh(new THREE.BoxGeometry(len * k, hei * k, wid * k), mat), e);
+          m.rotation.y = Math.PI + ang;
+          return put(g, m, [cx, cy, cz]);
+        },
+        sphere(g, c, d, mat) {
+          return put(g, new THREE.Mesh(new THREE.SphereGeometry((d / 2) * k, 10, 8), mat), c);
+        },
+        cable(g, pts, hex, d) {
+          const o = O(g);
+          return addCable(g, pts.map((p) => V(p[0] - o[0], p[1] - o[1], p[2] - o[2]).toArray()), hex, (d / 2) * k);
+        },
+        geo(g, geo, mat, e = true) {
+          const o = O(g);
+          geo.translate(-o[0], -o[1], -o[2]);
+          geo.applyMatrix4(MAP);
+          const m = edge(new THREE.Mesh(geo, mat), e);
+          g.add(m);
+          return m;
+        },
+        ribbon(g, ptsYZ, x, width, mat) {
+          for (let i = 0; i < ptsYZ.length - 1; i++) {
+            const [ya, za] = ptsYZ[i];
+            const [yb, zb] = ptsYZ[i + 1];
+            const len = Math.hypot(yb - ya, zb - za);
+            const geo = new THREE.BoxGeometry(width, len + 0.6, 0.5);
+            geo.applyQuaternion(
+              new THREE.Quaternion().setFromUnitVectors(
+                new THREE.Vector3(0, 1, 0),
+                new THREE.Vector3(0, (yb - ya) / len, (zb - za) / len)
+              )
+            );
+            geo.translate(x, (ya + yb) / 2, (za + zb) / 2);
+            kit.geo(g, geo, mat, false);
+          }
+        },
+        arcBand(g, cx, cy, z0, h, rIn, rOut, a0, a1, mat) {
+          const s = new THREE.Shape();
+          s.absarc(0, 0, rOut, a0, a1, false);
+          s.absarc(0, 0, rIn, a1, a0, true);
+          const geo = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 48 });
+          geo.translate(cx, cy, z0);
+          return kit.geo(g, geo, mat);
+        },
+        // pervane: sitenin airfoil kanadı, yarıçapa göre ölçeklenir
+        prop(parent, c, radiusMM, blades, dir, store, exParts) {
+          const o = O(parent);
+          const pg = new THREE.Group();
+          pg.position.copy(V(c[0] - o[0], c[1] - o[1], c[2] - o[2]));
+          const s = (radiusMM * k) / 0.84;
+          pg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s, 0.1 * s, 0.07 * s, 14), matBladeV2));
+          const nut = addCadEdge(new THREE.Mesh(new THREE.ConeGeometry(0.07 * s, 0.11 * s, 6), matSilver));
+          nut.position.y = 0.08 * s;
+          pg.add(nut);
+          for (let b = 0; b < blades; b++) {
+            const bw = new THREE.Group();
+            bw.rotation.y = (b * Math.PI * 2) / blades;
+            const bl = new THREE.Mesh(bladeGeo, matBladeV2);
+            bl.scale.setScalar(s);
+            bl.rotation.x = 0.22 * dir;
+            bw.add(bl);
+            pg.add(bw);
+          }
+          parent.add(pg);
+          store.push({ group: pg, dir });
+          registerExplode(exParts, pg, [0, 0.7, 0]);
+          return pg;
+        },
+      };
+      return kit;
+    };
+    const dirOut = (ux, uy, s) => [-ux * s, 0, uy * s]; // patlatma yönü (sahne ekseni)
+    const texGreen = () => createBoardFaceTexture(maxAniso, { bg: '#15291e', trace: '#1e422e', border: '#e6b84c' });
+    const texDark = () => createBoardFaceTexture(maxAniso, { bg: '#1c1814', trace: '#2e2620', border: '#f6f5f1' });
+    const texP4 = () => createBoardFaceTexture(maxAniso, { bg: '#15110e', trace: '#2b221a', border: '#ed670f' });
+    const matPcbGreen = toonMat(0x15291e);
+    const matBladeV2 = toonMat(0x8a827a); // koyu halka/gölge içinde okunsun diye sıcak gri (iki dronda aynı)
+    const PWR = 0xed670f; // site: güç = turuncu + koyu çift
+    const GND = 0x15110e;
+    const SIG = 0xd9d6cf;
+
+    /* ---------- v2 · 01 VoxScout (250 mm, 4S, ESP32-P4-NANO) ---------- */
+    {
+      const K = mkKit(0.013);
+      droneRoot.clear();
+      droneExplodeParts.length = 0;
+      propellers.length = 0;
+      gimbalGroup.clear();
+      const R = droneRoot;
+      R.userData.o = [0, 0, 0];
+      const r_m = 125;
+      const MOTOR_Z = 19.5;
+      const PROP_Z = 38.5;
+
+      const frame = K.grp(R);
+      K.box(frame, -45, 45, -45, 45, 0, 3, matDark, true, 6);
+      K.box(frame, -45, 45, -45, 45, 13, 16, matDark, true, 6);
+      K.box(frame, -7, 7, -32, -18, 16, 16.2, matCarbon, false);
+
+      [45, 135, 225, 315].forEach((deg) => {
+        const a = (deg * Math.PI) / 180;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        const px = -uy;
+        const py = ux;
+        const front = uy > 0;
+        const dir = deg === 45 || deg === 225 ? 1 : -1;
+        K.bar(frame, ux * 42.8, uy * 42.8, 6.5, 29.6, 15.4, 12.8, a, matDark);
+        [37, 54].forEach((r) => K.cyl(frame, ux * r, uy * r, 16, 5.5, 2, matSilver, false, 6));
+
+        const arm = K.grp(R);
+        K.bar(arm, ux * 70.5, uy * 70.5, 8, 81, 10, 10, a, matSilver);
+        K.bar(arm, ux * 101.5, uy * 101.5, 8, 25, 15.4, 15, a, matHot); // motor yuvası kovanı
+        K.bar(arm, ux * 118, uy * 118, 16.25, 14, 15.4, 6.5, a, matHot);
+        K.cyl(arm, ux * r_m, uy * r_m, 13, 30, 6.5, matHot);
+        K.cyl(arm, ux * 96, uy * 96, 15.5, 5.5, 2, matSilver, false, 6);
+        [70, 82].forEach((r) => K.bar(arm, ux * r, uy * r, 7.4, 2.6, 11.4, 13.4, a, matDark)); // kelepçe
+        // 3 faz teli: eşit koyu, kolun altından, yuva altından motora
+        [-1.25, 0, 1.25].forEach((off) => {
+          K.cable(
+            arm,
+            [
+              [ux * 19 + px * off, uy * 19 + py * off, 7.5],
+              [ux * 62 + px * off, uy * 62 + py * off, 1.6],
+              [ux * 86 + px * off, uy * 86 + py * off, 1.6],
+              [ux * 112 + px * off, uy * 112 + py * off, -0.2],
+              [ux * 117 + px * (9 + off), uy * 117 + py * (9 + off), 9],
+              [ux * 119 + px * (9 + off), uy * 119 + py * (9 + off), MOTOR_Z + 1],
+            ],
+            GND,
+            1.1
+          );
+        });
+        const legGroup = K.grp(arm, [ux * 103, uy * 103, -20]);
+        K.cyl(legGroup, ux * 103, uy * 103, -45.5, 6, 46, matHot, true, 10, 9);
+        K.sphere(legGroup, [ux * 103, uy * 103, -45.5], 7, matHot);
+        registerExplode(droneExplodeParts, legGroup, [0, -0.34, 0]);
+
+        const mx = ux * r_m;
+        const my = uy * r_m;
+        const motor = K.grp(arm, [mx, my, MOTOR_Z]);
+        K.cyl(motor, mx, my, MOTOR_Z, 27, 3, matDark);
+        K.cyl(motor, mx, my, MOTOR_Z + 3, 28, 12, matDark);
+        K.cyl(motor, mx, my, MOTOR_Z + 15, 22, 0.9, front ? matHot : matCopper, false);
+        K.cyl(motor, mx, my, MOTOR_Z + 15, 5, 6, matSilver, false, 10);
+        registerExplode(droneExplodeParts, motor, [0, 0.34, 0]);
+        K.prop(arm, [mx, my, PROP_Z], 63.5, 3, dir, propellers, droneExplodeParts);
+
+        registerExplode(droneExplodeParts, arm, dirOut(ux, uy, 0.45));
+      });
+
+      // Kat 1: 4in1 ESC + 1000 µF
+      const esc = K.grp(R, [0, 0, 6]);
+      K.board(esc, -18.5, 18.5, -18.5, 18.5, 5.5, 6.7, 0x15291e, texGreen());
+      for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 3; j++) K.box(esc, -15 + i * 8, -10 + i * 8, -14 + j * 10, -9 + j * 10, 6.7, 7.8, matDark, false);
+      }
+      K.geo(esc, new THREE.CylinderGeometry(5, 5, 14, 12).translate(0, -27, 8), matDark);
+      registerExplode(droneExplodeParts, esc, [0, 0.12, 0]);
+
+      // F405 FC: 30.5 direklerde lastik gromet üstünde (BEC + akım/voltaj + buzzer kartta)
+      const fc = K.grp(R, [0, 0, 20]);
+      [-1, 1].forEach((sx) =>
+        [-1, 1].forEach((sy) => {
+          K.cyl(fc, sx * 15.25, sy * 15.25, 16, 5, 14, matSilver, true, 6);
+          K.cyl(fc, sx * 15.25, sy * 15.25, 18.4, 6.5, 2.2, matDark, false, 10);
+        })
+      );
+      K.board(fc, -18, 18, -18, 18, 19, 20.6, 0x1c1814, texDark());
+      K.box(fc, -3.5, 3.5, -3.5, 3.5, 20.6, 21.8, matDark);
+      K.box(fc, -18.6, -14.8, -4.5, 4.5, 20.6, 23.8, matSilver);
+      K.box(fc, -4, 4, 14.5, 18, 20.6, 24.8, matBone); // JST-GH: P4 UART
+      K.box(fc, -4, 4, -18, -14.5, 20.6, 24.8, matBone); // JST-GH: GPS
+      K.box(fc, 14.5, 18, -4, 4, 20.6, 24.8, matBone); // JST-GH: ELRS
+      K.box(fc, 12, 14.5, 12, 14.5, 20.6, 21.4, matHotLed, false);
+      registerExplode(droneExplodeParts, fc, [0, 0.44, 0]);
+      K.cable(R, [[0, -17, 6.9], [0, -24, 9], [0, -25, 17.5], [0, -21, 18.6], [0, -16, 18.7]], SIG, 2.2); // ESC→FC 8 pin
+
+      // ELRS 900 MHz + P4 BEC
+      const rx = K.grp(R, [30, 10, 17]);
+      K.board(rx, 23, 37, -9, 9, 16.2, 17.2, 0x1c1814, texDark());
+      K.box(rx, 26, 34, -5, 3, 17.2, 18.8, matSilver);
+      K.board(rx, 21, 43, 15, 32, 16.2, 17.2, 0x15291e, texGreen());
+      K.box(rx, 24, 31, 20, 27, 17.2, 20.4, matDark);
+      K.box(rx, 35, 41, 18, 23, 17.2, 19.2, matBone);
+      registerExplode(droneExplodeParts, rx, [0, 0.3, 0]);
+      const ax = Math.cos(-Math.PI / 4);
+      const ay = Math.sin(-Math.PI / 4);
+      const A = [ax * 75 - ay * 7.5, ay * 75 + ax * 7.5];
+      K.cable(R, [[36, -6, 17.4], [44, -24, 16.8], [A[0] - 2, A[1] + 3, 12], [A[0], A[1], 4]], GND, 1.0);
+      K.cyl(R, A[0], A[1], -22, 2.6, 26, matDark, true, 8);
+      K.cyl(R, A[0], A[1], -24, 2, 2, matBone, false, 8);
+      K.cable(R, [[33, 16, 17.3], [44, 8, 9], [19, 8, 8]], PWR, 1.0);
+      K.cable(R, [[34.3, 16, 17.3], [45.3, 8, 9], [20.3, 8, 8]], GND, 1.0);
+
+      // P4 tepsisi + Waveshare ESP32-P4-NANO (50×50, RJ45 + USB-A)
+      const p4 = K.grp(R, [0, 0, 34]);
+      K.box(p4, -28, 28, -28, 28, 30, 32.5, matHot, true, 5);
+      const pz = 34.4;
+      K.board(p4, -25, 25, -25, 25, 32.8, pz, 0x15110e, texP4());
+      K.box(p4, -5, 5, -1, 9, pz, pz + 0.9, matDark);
+      K.box(p4, 0, 9, 21.3, 25.8, pz, pz + 3.2, matSilver);
+      [-16, -10].forEach((x0) => {
+        K.box(p4, x0, x0 + 4.2, 2, 20, pz, pz + 2.2, matDark, false);
+        K.box(p4, x0 + 3, x0 + 4.2, 2, 20, pz + 2.2, pz + 2.5, matBone, false);
+      });
+      K.box(p4, -24, -8, -27.5, -6.5, pz, pz + 13.5, matSilver);
+      K.box(p4, -21, -11, -27.7, -21, pz + 2, pz + 10, matDark, false);
+      K.box(p4, -5, 8.1, -27, -13, pz, pz + 7, matSilver);
+      K.box(p4, 11, 24.2, -24.5, -7.9, pz, pz + 2.4, matSilver);
+      [-21, 21].forEach((xc) => {
+        K.box(p4, xc - 2.5, xc + 2.5, -16.5, 16.5, pz, pz + 2.5, matDark);
+        K.box(p4, xc - 1.6, xc + 1.6, -16, 16, pz + 2.5, pz + 8.5, matGold, false);
+      });
+      registerExplode(droneExplodeParts, p4, [0, 0.74, 0]);
+      // FC → P4 UART demeti ve BEC → P4 5V (tepsinin dışından)
+      K.cable(R, [[-1, 18, 24.1], [-1, 24, 26.6], [-25, 30, 28], [-28.5, 22, 35.4], [-22.5, 12, 43.4]], SIG, 0.9);
+      K.cable(R, [[0.1, 18, 24.1], [0.1, 24, 26.6], [-26.1, 30, 28], [-29.6, 22, 35.4], [-22.9, 12, 43.4]], 0xf6f5f1, 0.9);
+      K.cable(R, [[39, 30, 17.3], [34, 30, 29], [28.5, 18, 36.4], [22, 12, 43.4]], PWR, 0.8);
+      K.cable(R, [[40, 30, 17.3], [35, 30, 29], [29.5, 18, 36.4], [22.5, 12, 43.4]], GND, 0.8);
+
+      // GPS direği + pusulalı M10 (kablo direkten FC'ye)
+      const gps = K.grp(R, [0, -38, 45]);
+      K.box(gps, -14, 14, -43, -33, 16, 19, matHot);
+      K.cyl(gps, 0, -38, 16, 8, 55, matHot, true, 12);
+      K.box(gps, -13, 13, -51, -25, 71, 73.5, matHot, true, 3);
+      const GZ = 73.5;
+      K.box(gps, -12.5, 12.5, -50.5, -25.5, GZ, GZ + 4, matDark, true, 3);
+      K.box(gps, -9, 9, -47, -29, GZ + 4, GZ + 8, matBone, true, 0.6);
+      K.box(gps, 9, 11.5, -50, -46, GZ + 0.5, GZ + 3.5, matHotLed, false);
+      [36, 56].forEach((z) => K.cyl(gps, 0, -38, z, 11, 2, matDark, false, 10));
+      registerExplode(droneExplodeParts, gps, [0, 1.04, 0]);
+      K.cable(R, [[4.5, -26.5, GZ + 1.5], [4.6, -34, GZ - 3], [4.6, -34.2, 46], [4.4, -33.5, 21], [2.5, -22, 23.6], [1.5, -16.5, 24.2]], SIG, 1.3);
+
+      // 4S 1300 mAh LiPo (75×35×33) altta kayışla; XT60 arkada kelepçeli
+      const bat = K.grp(R, [0, 0, -17]);
+      const batMat = toonMat(0xffffff, { map: createBatteryTexture(maxAniso) });
+      K.box(bat, -37.5, 37.5, -17.5, 17.5, -34, -1, batMat, true, 2);
+      K.box(bat, -12, 12, -18.6, 18.6, -35.2, -34, matHot);
+      [-1, 1].forEach((s) => K.box(bat, -12, 12, s * 18.6 - 0.6, s * 18.6 + 0.6, -35.2, 0.5, matHot, false));
+      K.cable(bat, [[5.5, -17.6, -12], [5.5, -22, -9], [5.5, -27, -5.5]], PWR, 2.4);
+      K.cable(bat, [[10.5, -17.6, -12], [10.5, -22, -9], [10.5, -27, -5.5]], GND, 2.4);
+      K.box(bat, 3.5, 12.5, -41, -27, -8.5, -1.5, matGold, true, 0.8);
+      K.box(bat, 2.5, 13.5, -35, -33, -9.2, -0.3, matDark, false);
+      registerExplode(droneExplodeParts, bat, [0, -0.6, 0]);
+      K.cable(R, [[5.5, -41, -4.5], [5.5, -47, -2], [5.5, -47.5, 6], [5.5, -40, 8.2], [5.5, -19, 8]], PWR, 2.4);
+      K.cable(R, [[10.5, -41, -4.5], [10.5, -47, -2], [10.5, -47.5, 6], [10.5, -40, 8.2], [10.5, -19, 8]], GND, 2.4);
+
+      // OV5647 kamera: 80° aşağı, TPU taban. gimbalGroup kökü lensin 0.25 üstünde (arama konisi için)
+      const LENS = [0, 36.04, -12.77];
+      gimbalGroup.userData.o = [LENS[0], LENS[1], LENS[2] + 0.25 / K.k];
+      gimbalGroup.position.copy(K.V(...gimbalGroup.userData.o));
+      R.add(gimbalGroup);
+      K.box(gimbalGroup, -15, 15, 36, 48, -3, 0, matDark, true, 0.8);
+      const piv = new THREE.Group();
+      piv.userData.o = [0, 0, 0];
+      const go = gimbalGroup.userData.o;
+      piv.position.copy(K.V(0 - go[0], 48 - go[1], 0 - go[2]));
+      piv.rotation.x = (80 * Math.PI) / 180;
+      gimbalGroup.add(piv);
+      K.box(piv, -15, 15, 0, 2.5, -28, 0, matHot, true, 0.5);
+      K.box(piv, -12.5, 12.5, 2.5, 3.5, -26, -2, matPcbGreen);
+      K.box(piv, -4.25, 4.25, 3.5, 8, -18.25, -9.75, matDark);
+      K.geo(piv, new THREE.CylinderGeometry(3.5, 3.5, 2.4, 16).translate(0, 9.2, -14), matDark);
+      K.geo(piv, new THREE.CylinderGeometry(2.3, 2.3, 0.5, 16).translate(0, 10.5, -14), matGlass, false);
+      registerExplode(droneExplodeParts, gimbalGroup, [0, -0.3, 0.3]);
+      // CSI şeridi gövdenin ön kenarına sarılı, tepsinin önünden P4 CAM'e
+      K.ribbon(R, [[46.6, -3.2], [47.6, 1], [47.6, 13], [46.4, 16.4], [38, 16.7], [30.5, 17], [29.8, 24], [29.8, 31.5], [27, 37.3], [20.4, 37]], -8, 8, matCopper);
+
+      V2.scout = { bat, p4, fc, gps, rx, esc };
+      enableShadows(droneRoot);
+    }
+
+    /* ---------- v2 · 02 VoxHOD Nano (90 mm, 1S, XIAO S3 Sense) ---------- */
+    {
+      const K = mkKit(0.03);
+      nanoRoot.clear();
+      nanoExplodeParts.length = 0;
+      nanoProps.length = 0;
+      nanoCamGroup.clear();
+      const R = nanoRoot;
+      R.userData.o = [0, 0, 0];
+      const r_m = 45;
+      const inClip = (x, y) => Math.abs(x) < 21 && Math.abs(y) < 21;
+
+      const frame = K.grp(R);
+      K.box(frame, -20, 20, -20, 20, 0, 1.6, matDark, true, 4);
+      K.box(frame, -14, 14, 16, 32, 0, 1.6, matDark);
+      [-1, 1].forEach((sx) => [-1, 1].forEach((sy) => K.cyl(frame, sx * 15, sy * 15, 0, 4.5, 9, matDark, true, 10)));
+
+      let firstDuct = null;
+      [45, 135, 225, 315].forEach((deg) => {
+        const a = (deg * Math.PI) / 180;
+        const ux = Math.cos(a);
+        const uy = Math.sin(a);
+        const front = uy > 0;
+        const dir = deg === 45 || deg === 225 ? 1 : -1;
+        const mx = ux * r_m;
+        const my = uy * r_m;
+        const duct = K.grp(R);
+        if (!firstDuct) firstDuct = duct;
+        K.bar(duct, ux * 22.5, uy * 22.5, 0.8, 45, 5, 1.6, a, matDark);
+        K.bar(duct, ux * 30.5, uy * 30.5, 2, 29, 1.6, 4, a, matDark);
+        K.cyl(duct, mx, my, -27, 10.9, 39, matDark, true, 16);
+        // koruma halkası: merkez plakaya bakan yay kesik (scad'deki gibi)
+        const inward = a + Math.PI;
+        let dl = 0;
+        while (dl < Math.PI && inClip(mx + 31.1 * Math.cos(inward + dl), my + 31.1 * Math.sin(inward + dl))) dl += 0.01;
+        K.arcBand(duct, mx, my, 10, 8, 30.5, 31.7, inward + dl, inward + 2 * Math.PI - dl, matDark);
+        [60, 180, 300].forEach((sd) => {
+          const sr = a + (sd * Math.PI) / 180;
+          let L = 31.1;
+          for (let d = 0; d <= 31.1; d += 0.5) {
+            if (inClip(mx + Math.cos(sr) * d, my + Math.sin(sr) * d)) {
+              L = d;
+              break;
+            }
+          }
+          if (L > 2) K.bar(duct, mx + (Math.cos(sr) * L) / 2, my + (Math.sin(sr) * L) / 2, 11, L, 1.6, 2, sr, matDark);
+        });
+        const motor = K.grp(duct, [mx, my, 8]);
+        K.cyl(motor, mx, my, -2, 8.5, 20, matSilver, true, 14);
+        K.cyl(motor, mx, my, 17.4, 7.9, 1, front ? matHot : matDark, false, 14);
+        K.cyl(motor, mx, my, 18, 1, 3, matSilver, false, 8);
+        registerExplode(nanoExplodeParts, motor, [0, 0.24, 0]);
+        K.prop(duct, [mx, my, 19.6], 27.5, 2, dir, nanoProps, nanoExplodeParts);
+        // fırçalı motor: 2 tel (güç + koyu), kaburga boyunca taşıyıcı kart pedine
+        [[-0.55, PWR], [0.55, GND]].forEach(([off, hex]) => {
+          const qx = -uy * off;
+          const qy = ux * off;
+          K.cable(duct, [[mx - ux * 5.5 + qx, my - uy * 5.5 + qy, 12.5], [mx * 0.62 + qx, my * 0.62 + qy, 4.8], [ux * 19 + qx, uy * 19 + qy, 8.5], [ux * 16.5 + qx, uy * 16.5 + qy, 10.3]], hex, 0.9);
+        });
+        registerExplode(nanoExplodeParts, duct, dirOut(ux, uy, 0.45));
+      });
+
+      // Tek taşıyıcı kart: altında S3 uçuş + IMU, üstünde 2×DRV8833 + MT3608 (pin başlıklarıyla)
+      const car = K.grp(R, [0, 0, 10]);
+      K.board(car, -18.5, 18.5, -18.5, 18.5, 9, 10.2, 0x15291e, texGreen());
+      K.board(car, -18.5, -0.5, -11.25, 11.25, 2.8, 3.8, 0x1c1814, texDark());
+      K.box(car, -16.5, -3.5, -8, 3, 1.2, 2.8, matSilver);
+      [-11.25, 8.75].forEach((yy) => K.box(car, -18, -1, yy, yy + 2.5, 3.8, 9, matDark, false));
+      K.board(car, 1, 17, -10.5, 10.5, 2.8, 3.8, 0x15291e, texGreen());
+      K.box(car, 1.5, 16.5, 8, 10.5, 3.8, 9, matDark, false);
+      K.box(car, -17.5, -15.3, 7, 9.2, 2, 2.8, matHotLed, false);
+      [-18, 0.5].forEach((x0) => {
+        K.box(car, x0 + 1, x0 + 17, -18, -15.5, 10.2, 12.7, matDark, false);
+        K.board(car, x0, x0 + 18, -18, -2, 12.7, 13.7, 0x15291e, texGreen());
+        K.box(car, x0 + 6, x0 + 12, -12, -8, 13.7, 14.7, matDark, false);
+      });
+      K.box(car, -17, 17, 16, 18.5, 10.2, 12.7, matDark, false);
+      K.board(car, -18, 18, 1.5, 18.5, 12.7, 13.7, 0x15291e, texGreen());
+      K.box(car, -15, -8, 5, 12, 13.7, 16.7, matDark, true, 0.8);
+      K.box(car, 6, 15.5, 4, 8.5, 13.7, 17.7, matBone);
+      K.cyl(car, 0, 1, 10.2, 7, 6, matDark, true, 14);
+      registerExplode(nanoExplodeParts, car, [0, 0.3, 0]);
+
+      // XIAO ESP32S3 Sense (göz) burnun altında + 40° kamera kaması
+      const xiao = K.grp(R, [0, 20, -4]);
+      K.board(xiao, -8.75, 8.75, 10, 31, -1, 0, 0x15110e, texP4());
+      K.box(xiao, -6.5, 6.5, 13, 27, -3, -1, matSilver);
+      K.box(xiao, -3.5, 3.5, 27.5, 31.1, -4.2, -1, matSilver);
+      K.board(xiao, -8.75, 8.75, 10, 31, -7.5, -6.5, 0x15110e, texP4());
+      [-7.5, 7.5].forEach((x) => [12, 29].forEach((y) => K.cyl(xiao, x, y, -7.5, 0.8, 6.5, matGold, false, 6)));
+      K.box(xiao, -6, 6, 15, 29, -9.5, -7.5, matDark);
+      registerExplode(nanoExplodeParts, xiao, [0, -0.15, 0.3]);
+      // XIAO ↔ S3: 2 telli UART
+      K.cable(R, [[-12, 11.3, 3.3], [-11, 15, 2.3], [-10, 22, 0.8], [-9.4, 27, -1.6], [-7.6, 26.5, -2.6]], 0xe6b84c, 0.6);
+      K.cable(R, [[-11, 11.3, 3.3], [-10, 15, 2.3], [-9, 22, 0.8], [-8.4, 27, -1.6], [-6.6, 26.5, -2.6]], 0xf6f5f1, 0.6);
+
+      // OV2640 kamera (40° öne-aşağı). nanoCamGroup kökü lensin 0.21 üstünde (koni için)
+      const LENS = [0, 26.06, -12.91];
+      nanoCamGroup.userData.o = [LENS[0], LENS[1], LENS[2] + 0.21 / K.k];
+      nanoCamGroup.position.copy(K.V(...nanoCamGroup.userData.o));
+      R.add(nanoCamGroup);
+      const piv = new THREE.Group();
+      piv.userData.o = [0, 0, 0];
+      const no = nanoCamGroup.userData.o;
+      piv.position.copy(K.V(0 - no[0], 22 - no[1], -9.5 - no[2]));
+      piv.rotation.x = (-50 * Math.PI) / 180;
+      nanoCamGroup.add(piv);
+      K.box(piv, -4.5, 4.5, -4.5, 4.5, -3, 0, matDark, true, 0.3);
+      K.cyl(piv, 0, 0, -4.6, 6.5, 1.6, matDark, true, 14);
+      K.cyl(piv, 0, 0, -5.0, 4.2, 0.6, matGlass, false, 14);
+      registerExplode(nanoExplodeParts, nanoCamGroup, [0, -0.3, 0.3]);
+
+      // 1S 400 mAh LiPo plakanın altında + BT2.0 (PH2.0 yerine)
+      const bat = K.grp(R, [0, -8, -3.5]);
+      const nBatMat = toonMat(0xffffff, { map: createBatteryTexture(maxAniso) });
+      K.box(bat, -20, 20, -18, 2, -7, 0, nBatMat, true, 1.2);
+      K.box(bat, -7, 7, -20.4, -19.2, -7.6, 1.8, matHot, false);
+      K.cable(bat, [[3, -18.2, -4.5], [3, -21.5, -4.5], [3.2, -23.5, -3]], PWR, 1.2);
+      K.cable(bat, [[5.4, -18.2, -4.5], [5.4, -21.5, -4.5], [5.6, -23.5, -3]], GND, 1.2);
+      K.box(bat, 1.6, 6.8, -29.5, -23.5, -5.2, -0.6, matBone, true, 0.5);
+      registerExplode(nanoExplodeParts, bat, [0, -0.35, 0]);
+      K.cable(R, [[3.2, -29.5, -2.5], [3, -31, 1.5], [3, -26, 7.5], [3, -18.6, 10.25]], PWR, 1.2);
+      K.cable(R, [[5.6, -29.5, -2.5], [5.4, -31, 1.5], [5.4, -26, 7.5], [5.4, -18.6, 10.25]], GND, 1.2);
+
+      V2.nano = { bat, car, xiao, duct: firstDuct };
+      enableShadows(nanoRoot);
+    }
+  }
+
+  /* ==========================================================
      MODEL 3: MAKESHIFT-FLIPPER — 26 PARÇALI GERÇEK BARE STACK
      Kartlar üzerinde net okunaklı silkscreen yazılar + canlı LCD!
      ========================================================== */
@@ -1710,6 +2166,59 @@ function initStylizedLab3D(container) {
       { obj: barePartGroups.rdm, offset: new THREE.Vector3(0, -2, 0), side: 'right', title: 'RDM6300 + 125 kHz Bobin', sub: 'Bobin İçi RFID · Karton/LiPo', hot: false },
     ],
   };
+
+  // v2: metinler, oklar ve sekme adları (v1 tanımları yukarıda aynen duruyor)
+  if (V2) {
+    Object.assign(MODEL_META.drone, {
+      badge: 'VOXSCOUT-P4 // QUAD-SAR',
+      kicker: 'GENİŞ ALAN ARAMA · 250 MM · DUR-TARA-İLERLE',
+      title: 'VoxScout SAR Drone',
+      desc: 'VoxHOD v3’ün halefi. 250 mm alüminyum kollu gövde, 4S 1300 mAh LiPo, F405 uçuş kartı + 4-in-1 ESC yığını ve direkte pusulalı M10 GPS. Yapay zekâ ESP32-P4-NANO’da: VoxHOD tarar, VoxScout doğrular, Flâneur bir sonraki arama noktasını seçip uçuş kartına UART ile yollar. Kamera 80° aşağı bakar.',
+      specs: [
+        ['Tespit Zinciri', 'VoxHOD → VoxScout (EffB0 int8)'],
+        ['Hız (ESP32-P4)', '321 ms/karo (VoxHOD v3)'],
+        ['Arama Politikası', 'Flâneur · 60,8 KB · <2 ms'],
+        ['Uçuş', 'F405 + M10 GPS · konum tut / eve dön'],
+      ],
+      note: 'Patlatılmış Görünüm ve Oklar ile F405 + ESC yığınını, ESP32-P4-NANO’yu, GPS direğini ve 80° kamerayı tek tek inceleyebilirsin.',
+    });
+    Object.assign(MODEL_META.nano, {
+      badge: 'VOXHOD NANO (75 KB) // MİKRO-SAR',
+      kicker: 'YAKIN ARAMA · 90 MM · AĞAÇ ALTI',
+      title: 'VoxHOD Nano',
+      desc: '90 mm koruma halkalı mikro dron: 1S 400 mAh LiPo (BT2.0), 8520 fırçalı motorlar ve tek taşıyıcı kart üstünde ESP32-S3 uçuş kartı + sürücüler. Göz XIAO ESP32S3 Sense: VoxHOD Nano (75 KB) 40° öne-aşağı bakan kamerayla kişi arar; lens yerden 15 mm yukarıda.',
+      specs: [
+        ['Dedektör', 'VoxHOD Nano · 75 KB int8'],
+        ['Hız (ESP32-S3)', '~151 ms/karo'],
+        ['Kütle (hesap)', '≈58 g · 1S 400 mAh'],
+        ['Uçuş Süresi (hesap)', '≈4–5 dk'],
+      ],
+      note: 'Patlatılmış Görünüm ve Oklar ile taşıyıcı kartı, XIAO göz kartını ve 40° kamerayı tek tek inceleyebilirsin.',
+      actionLabelOn: '◎ Arama Konisi: AÇIK',
+      actionLabelOff: '◎ Arama Konisi: KAPALI',
+    });
+    const S = V2.scout;
+    const N = V2.nano;
+    CALLOUT_DEFS.drone = [
+      { obj: S.bat, offset: new THREE.Vector3(0, -0.25, 0), side: 'left', title: '4S LiPo Batarya', sub: '1300 mAh · XT60 arkada', hot: false },
+      { obj: S.p4, offset: new THREE.Vector3(0, 0.05, 0), side: 'right', title: 'ESP32-P4-NANO', sub: 'VoxHOD → VoxScout · Flâneur', hot: true },
+      { obj: S.fc, offset: new THREE.Vector3(0.2, -0.1, 0), side: 'left', title: 'F405 Uçuş Kartı + 4in1 ESC', sub: 'INAV · konum tut / eve dön', hot: false },
+      { obj: S.gps, offset: new THREE.Vector3(0, 0.45, -0.58), side: 'right', title: 'M10 GPS + Pusula', sub: 'Direkten uçuş kartına kablo', hot: false },
+      { obj: S.rx, offset: new THREE.Vector3(-0.45, 0, 0), side: 'right', title: 'ELRS 900 MHz Alıcı', sub: 'Anten Wi-Fi’dan uzak, dik', hot: false },
+      { obj: gimbalGroup, offset: new THREE.Vector3(0, -0.25, 0), side: 'left', title: 'OV5647 Kamera (80° aşağı)', sub: 'MIPI-CSI · TPU sönümleyici', hot: true },
+    ];
+    CALLOUT_DEFS.nano = [
+      { obj: N.bat, offset: new THREE.Vector3(0, -0.1, 0), side: 'left', title: '1S LiPo + BT2.0', sub: '400 mAh · hover ~4,9 A', hot: false },
+      { obj: N.car, offset: new THREE.Vector3(0, 0.1, 0), side: 'right', title: 'Tek Taşıyıcı Kart', sub: 'S3 uçuş + 2×DRV8833 + boost', hot: false },
+      { obj: N.xiao, offset: new THREE.Vector3(0, -0.05, 0.55), side: 'left', title: 'XIAO ESP32S3 Sense', sub: 'VoxHOD Nano · 75 KB', hot: true },
+      { obj: N.duct, offset: new THREE.Vector3(-0.95, 0.5, 0.95), side: 'right', title: 'Koruma Halkaları', sub: '55 mm pervane · 8520 motor', hot: false },
+      { obj: nanoCamGroup, offset: new THREE.Vector3(0, -0.21, 0), side: 'right', title: 'OV2640 Kamera (40°)', sub: 'Lens yerden 15 mm', hot: true },
+    ];
+    tabBtns.forEach((b) => {
+      if (b.dataset.model === 'drone') b.innerHTML = '<span class="pix">01</span> VoxScout SAR Drone';
+      if (b.dataset.model === 'nano') b.innerHTML = '<span class="pix">02</span> VoxHOD Nano';
+    });
+  }
 
   function trText(s) {
     return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(s) : s;
