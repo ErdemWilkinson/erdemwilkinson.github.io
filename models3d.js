@@ -1775,27 +1775,40 @@ function initStylizedLab3D(container) {
     const lensS = gimbalGroup.position.clone().add(new THREE.Vector3(0, -0.25, 0));
     const fpS = camFootprint(lensS, 10, 53.5, 41.4);
     v3HoloGrid.geometry.dispose();
-    v3HoloGrid.geometry = quadGridGeo(fpS, 12);
+    v3HoloGrid.geometry = quadGridGeo(fpS, 12); // = GRID_S
     v3HoloGrid.frustumCulled = false;
     reshapeCone(v3Cone, fpS);
     // Nano: OV2640 (~56° × 43°), yatayın 40° altı = nadirden 50° öne → ileri uzanan yamuk
     const lensN = nanoCamGroup.position.clone().add(new THREE.Vector3(0, -0.21, 0));
     const fpN = camFootprint(lensN, 50, 56, 43);
     holoGrid.geometry.dispose();
-    holoGrid.geometry = quadGridGeo(fpN, 10);
+    holoGrid.geometry = quadGridGeo(fpN, 10); // = GRID_N
     holoGrid.frustumCulled = false;
     reshapeCone(nanoCone, fpN);
 
-    const step = (x) => 0.5 + Math.round(x * 3) / 8; // 0.125..0.875 arası ızgara hücresi
+    // Hedef her zaman bir ızgara HÜCRESİNİN merkezine oturur (kenar hücrelere gitmez) ve
+    // boyutu o hücrenin genişliğine göre ölçeklenir; dar yakın kenarda ızgaradan taşmaz.
+    const cellAt = (C, div, a, b) => {
+      const i = 1 + Math.round(((a + 1) / 2) * (div - 3));
+      const j = 1 + Math.round(((b + 1) / 2) * (div - 3));
+      const u = (i + 0.5) / div;
+      const v = (j + 0.5) / div;
+      const [x, z] = bil(C, u, v);
+      const len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+      const cw = Math.min(len(bil(C, i / div, v), bil(C, (i + 1) / div, v)), len(bil(C, u, j / div), bil(C, u, (j + 1) / div)));
+      return [x, z, cw];
+    };
+    const GRID_S = 12;
+    const GRID_N = 10;
     V2.tickScout = (t) => {
       sweepStrip(v3ScanBar, fpS, 0.5 + 0.5 * Math.sin(t * 1.8));
-      const [tx, tz] = bil(fpS, step(Math.sin(t * 0.95)), step(Math.cos(t * 0.75)));
-      updateDrapedBoxRing(v3TargetCell, tx, tz, 1, 0.045);
-      updateDrapedCircleRing(v3LockRing, tx, tz, 1 + Math.sin(t * 6) * 0.12, 0.05);
+      const [tx, tz, cw] = cellAt(fpS, GRID_S, Math.sin(t * 0.95), Math.cos(t * 0.75));
+      updateDrapedBoxRing(v3TargetCell, tx, tz, (0.82 * cw) / (2 * 0.21), 0.045);
+      updateDrapedCircleRing(v3LockRing, tx, tz, ((1.3 * cw) / (2 * 0.29)) * (1 + Math.sin(t * 6) * 0.12), 0.05);
     };
     V2.tickNano = (t) => {
-      const [nx, nz] = bil(fpN, step(Math.sin(t * 1.1)), step(Math.cos(t * 0.85)));
-      updateDrapedBoxRing(targetCell, nx, nz, 1, 0.045);
+      const [nx, nz, cw] = cellAt(fpN, GRID_N, Math.sin(t * 1.1), Math.cos(t * 0.85));
+      updateDrapedBoxRing(targetCell, nx, nz, (0.82 * cw) / (2 * 0.19), 0.045);
     };
   }
 
