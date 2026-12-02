@@ -262,6 +262,30 @@
     'Henüz uçuşta denenmedi.': 'Not yet tested in flight.',
     "Başka bir kamerada (WiSARD) oran %61,3'e düşüyor.": 'On another camera (WiSARD) the rate drops to 61.3%.',
     "Damıtma (8'e karşı 8 koşu) ve SARD verisi eşiği geçemedi, yayımlanmadı.": "Distillation (8-vs-8 runs) and SARD data didn't pass the threshold and were not published.",
+    'TinyML · Deniz ve su altı arama-kurtarma': 'TinyML · Offshore and subsea search and rescue',
+    'VoxHOD ailesinin deniz üstü (yüzücü) ve su altı (dalgıç) kolları. Aynı ESP32-P4 çipinde Flâneur ve Türkçe ses modeliyle birlikte çalışacak şekilde tam int8 olarak eğitildi.':
+      'The offshore (swimmer) and subsea (diver) branches of the VoxHOD family. Trained as full-int8 models to run alongside Flâneur and the Turkish voice model on the same ESP32-P4 chip.',
+    'Offshore 191 KB FV_SOUP · 8–16 px küçük yüzücüde %97,9': 'Offshore 191 KB FV_SOUP · 97.9% on small 8–16 px swimmers',
+    "Offshore Nano · ESP32-P4'te 155,4 ms/karo": 'Offshore Nano · 155.4 ms/tile on ESP32-P4',
+    'ESP32-P4 üçlü yığın toplam arena (Offshore + Flâneur + Ses)': 'ESP32-P4 triple-stack total arena (Offshore + Flâneur + Voice)',
+    "SeaDronesSee (CC0) görülmemiş testte karo başına 0,3 yanlış alarmda yüzücülerin %88,9'unu, 8–16 px küçük hedeflerde %97,9'unu yakaladı.":
+      'Caught 88.9% of swimmers (97.9% for small 8–16 px targets) at 0.3 false alarms per tile on unseen SeaDronesSee (CC0) test data.',
+    'Gerçek ESP32-P4 kartında üçlü yığın birlikte ölçüldü: Offshore Nano (155,4 ms) + Flâneur (1,65 ms) + Türkçe ses (630,5 ms).':
+      'Triple stack measured together on a real ESP32-P4 board: Offshore Nano (155.4 ms) + Flâneur (1.65 ms) + Turkish voice (630.5 ms).',
+    'sınır / devam ediyor': 'limits / in progress',
+    "VoxHOD-Subsea (SeaClear, Lokrum görülmemiş test) ilk denemede %9,7 yakalamada kaldı; v1.1 veri ve eğitim hattı hazırlanıyor.":
+      'VoxHOD-Subsea (SeaClear, Lokrum unseen test) reached 9.7% recall on the first attempt; v1.1 data and training pipeline are in progress.',
+    'Henüz gerçek deniz uçuşunda / dalışında denenmedi.': 'Not yet tested in real sea flight or diving.',
+    'Offshore Model ↗': 'Offshore Model ↗',
+    'Subsea Model ↗': 'Subsea Model ↗',
+    "Fısıltı dahil çevrim dışı Türkçe sesli komutlar için TinyML hattı. ESP32-P4'te 177,6 KB int8 ses modeli 4 sn ses için 630,5 ms (6,34× gerçek zamanlı · 44,9 KB arena) ölçüldü; nihai komut veri seti kayıt aşamasında.":
+      'TinyML pipeline for offline Turkish voice commands, including whispered speech. Measured on ESP32-P4: 177.6 KB int8 voice model runs in 630.5 ms per 4 s audio (6.34× real-time · 44.9 KB arena); final command dataset is still being recorded.',
+    'İki bilgisayar arasında dosya, klasör ve uygulama açma komutlarını tek hamlede gönderip karşı tarafta açan Beamer çatallaması.':
+      'Beamer fork that sends files, folders, and app launch commands to another PC and opens them there in one move.',
+    'Python · Masaüstü aracı': 'Python · Desktop tool',
+    'Türkçe trend veri setleri': 'Turkish trend datasets',
+    "Hugging Face'te Türkçe trend tahmini (24 ay, 66 milyon satır) ve konu kümeleri (turkish-trend-topics) veri setleri.":
+      'Turkish trend forecasting (24 months, 66M rows) and topic cluster (turkish-trend-topics) datasets on Hugging Face.',
     'Yer istasyonu · İkinci aşama': 'Ground station · Second stage',
     "VoxHOD'un büyük kardeşi. Google'ın EfficientNet-B0 gövdesine (ImageNet) VoxHOD'un tespit başlığı eklenip tüm ağ HERIDAL ile eğitildi. Mikrodenetleyici için değil.":
       "VoxHOD's bigger sibling. Google's EfficientNet-B0 backbone (ImageNet) with VoxHOD's detection head, the whole network trained on HERIDAL. Not for microcontrollers.",

@@ -419,3 +419,32 @@ html.wk .lab3d-viewport canvas {
     display: none;
   }
 }
+
+/* Proje kartları yığını: sekme yüksekliği sabit, üst üste binerken başlıklar kesilmez ve alttaki kart içeriği sekme yanından taşmaz */
+.card > .win-bar {
+  height: 28px;
+  padding: 0 1.6rem 0 0.85rem;
+  align-items: center;
+  line-height: 1;
+}
+
+@media (min-width: 761px) {
+  .card {
+    top: calc(74px + var(--i) * 32px);
+  }
+
+  .card > .card-body > * {
+    opacity: calc(1 - var(--p));
+    transition: opacity 0.08s linear;
+  }
+}
+
+@media (max-width: 760px) {
+  .card {
+    top: 0;
+  }
+
+  .card > .card-body > * {
+    opacity: 1;
+  }
+}
