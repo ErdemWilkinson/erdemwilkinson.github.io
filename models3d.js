@@ -2458,6 +2458,7 @@ function initStylizedLab3D(container) {
   let scanConeVisible = true;
   let posiHoloVisible = true;
   let showCallouts = false;
+  let showDroneInfo = false;
 
   // Bilgilendirme Okları (3D → 2D projeksiyonlu ok + etiket katmanı, TR/EN destekli)
   const overlayEl = document.createElement('div');
@@ -2861,10 +2862,11 @@ function initStylizedLab3D(container) {
 
   function refreshCalloutButton() {
     if (!calloutBtn) return;
-    calloutBtn.classList.toggle('on', showCallouts);
     if (V2 && activeModel !== 'flipper') {
-      calloutBtn.textContent = trText(showCallouts ? '▤ Dron Bilgisi: AÇIK' : '▤ Dron Bilgisi: KAPALI');
+      calloutBtn.classList.toggle('on', showDroneInfo);
+      calloutBtn.textContent = trText(showDroneInfo ? '▤ Dron Bilgisi: AÇIK' : '▤ Dron Bilgisi: KAPALI');
     } else {
+      calloutBtn.classList.toggle('on', showCallouts);
       calloutBtn.textContent = trText(showCallouts ? '↗ Oklar: AÇIK' : '↗ Oklar: KAPALI');
     }
   }
@@ -3008,8 +3010,9 @@ function initStylizedLab3D(container) {
     }
     applyMeta(key);
     rebuildCallouts(key);
+    overlayEl.classList.toggle('is-hidden', (V2 && key !== 'flipper') || !showCallouts);
     if (V2) {
-      renderInfo(key, showCallouts);
+      renderInfo(key, key !== 'flipper' && showDroneInfo);
       refreshCalloutButton();
     }
   }
@@ -3028,9 +3031,14 @@ function initStylizedLab3D(container) {
 
   if (calloutBtn) {
     calloutBtn.addEventListener('click', () => {
-      showCallouts = !showCallouts;
-      overlayEl.classList.toggle('is-hidden', !showCallouts);
-      if (V2) renderInfo(activeModel, showCallouts);
+      if (V2 && activeModel !== 'flipper') {
+        showDroneInfo = !showDroneInfo;
+        renderInfo(activeModel, showDroneInfo);
+      } else {
+        showCallouts = !showCallouts;
+        overlayEl.classList.toggle('is-hidden', !showCallouts);
+        if (V2) renderInfo(activeModel, false);
+      }
       refreshCalloutButton();
     });
   }
