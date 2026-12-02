@@ -106,6 +106,7 @@ footer { color: var(--mute); font-size: .7rem; max-width: 80ch; }
 .embed .wrap { max-width: none; display: block; }
 .embed .wrap > header, .embed .switch, .embed .below, .embed footer { display: none; }
 .embed .vp { border: 0; }
+.olab { transition: opacity .45s ease; }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="px2" x="-2%" y="-12%" width="104%" height="124%" color-interpolation-filters="sRGB"><feFlood x="1" y="1" width="1" height="1"/><feComposite width="2" height="2"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1.0"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1"/></feComponentTransfer></filter><filter id="px3" x="-2%" y="-12%" width="104%" height="124%" color-interpolation-filters="sRGB"><feFlood x="1" y="1" width="1" height="1"/><feComposite width="3" height="3"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1.5"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1"/></feComponentTransfer></filter></defs></svg>
 
@@ -141,16 +142,20 @@ function tone(pal, v, x, y) { const n = pal.length - 1, l = Math.max(0, Math.min
 function makeBuf(w, h) { const data = new Uint32Array(w * h); return { w, h, data, set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < w && y < h) data[y * w + x] = c; } }; }
 function flush(buf, cv) { cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.data.buffer), buf.w, buf.h), 0, 0); }
 // çam: sitenin pine() fonksiyonu; ek olarak rüzgârda salınım (sway) ve uzun çıplak gövde (bare) payı
-function pine(buf, pal, cx, base, h, ls, vb, sway = 0, bare = 0.06) {
-  const tiers = Math.max(3, Math.round(h * (1 - bare) / 9)), maxHalf = h * 0.2 * (1 - bare * 0.5);
+function pine(buf, pal, cx, base, h, ls, vb, sway = 0, bare = 0.14, seed = 0, thick = 1) {
+  const tiers = Math.max(3, Math.round(h * (1 - bare) / 7)), maxHalf = h * 0.26 * (1 - bare * 0.55);
   const trunkH = Math.max(2, Math.round(h * bare)), crownH = h - trunkH, top = base - h;
+  const hs = (n) => { const x = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453; return x - Math.floor(x); };
   for (let y = 0; y < crownH; y++) {
     const tp = (y / crownH) * tiers, tier = Math.floor(tp), q = tp - tier;
-    const half = Math.max(0.6, (0.12 + 0.88 * ((tier + 0.25 + 0.75 * q) / tiers)) * maxHalf);
+    const jt = 0.8 + 0.4 * hs(tier * 5.3 + 1); // her kat biraz farklı genişlikte
+    const half = Math.max(0.8, (0.14 + 0.86 * ((tier + 0.28 + 0.72 * q) / tiers)) * maxHalf * jt);
     const sx = cx + sway * (1 - y / crownH) ** 2, yy = Math.round(top + y);
-    for (let x = Math.ceil(sx - half); x <= Math.floor(sx + half); x++) { const u = (x - sx) / half; let v = vb + 0.5 * u * ls; if (q > 0.78) v -= 0.3; buf.set(x, yy, tone(pal, v, x, yy)); }
+    const rl = hs(y * 1.7 + 3) > 0.68 ? 1 : hs(y * 2.9) < 0.12 ? -1 : 0, rr = hs(y * 2.3 + 9) > 0.68 ? 1 : hs(y * 3.7) < 0.12 ? -1 : 0; // yırtık kenar
+    for (let x = Math.ceil(sx - half) - rl; x <= Math.floor(sx + half) + rr; x++) { const u = (x - sx) / half; let v = vb + 0.42 * u * ls; if (q > 0.76) v -= 0.26; buf.set(x, yy, tone(pal, v, x, yy)); }
   }
-  for (let y = crownH; y < h; y++) { const yy = Math.round(top + y); buf.set(Math.round(cx), yy, pal[1] || pal[0]); buf.set(Math.round(cx) - 1, yy, pal[0]); if (bare > 0.2) buf.set(Math.round(cx) + 1, yy, pal[0]); }
+  const c = Math.round(cx), BK0 = PX('#1f1813'), BK1 = PX('#3b2c20');
+  for (let y = crownH - 1; y < h; y++) { const yy = Math.round(top + y); for (let a = -thick; a < thick; a++) buf.set(c + a, yy, a < 0 ? BK0 : BK1); if (y > h - 3) { buf.set(c - thick - 1, yy, BK0); buf.set(c + thick, yy, BK0); } }
 }
 const SPRITE_DRONE = ['2222........2222', '.11..........11.', '..11........11..', '...1111111111...', '..111111111111..', '.111..1111..111.', '......1221......', '......1221......', '.....111111.....', '....11....11....', '...11......11...', '2222........2222', '................', '.......22.......', '......2..2......', '.......22.......'];
 const SPRITE_NANO = ['.22..........22.', '2..2........2..2', '2..2........2..2', '.22.11....11.22.', '....11111111....', '.....111111.....', '......1221......', '......1221......', '.....111111.....', '....11111111....', '.22.11....11.22.', '2..2........2..2', '2..2........2..2', '.22..........22.', '.......22.......', '................'];
@@ -161,7 +166,7 @@ const D2R = Math.PI / 180, P_BOT = 54, V_BOT = 28, H_BOT = 35, V_TOP = 30, H_TOP
 const DR = {
   scout: {
     file: 'voxscout / readme', kick: 'TinyML · Geniş alan arama-kurtarma', name: 'VoxScout', sprite: SPRITE_DRONE, badge: 'VOXSCOUT-P4 // QUAD-SAR',
-    v: 4, alt: [4, 26, 8], dip: 0.6, rate: 1.5, treeH: [14, 24], lane: 5.5, weave: 1.6, dodge: 2.6, ppm: 2.2, ppt: 2.6,
+    v: 3, alt: [4, 26, 8], dip: 0.6, rate: 1.5, treeH: [14, 24], lane: 5.5, weave: 1.6, dodge: 2.6, ppm: 2.2, ppt: 2.6,
     ld: 'Orman yollarında ve açıklıklarda kişi arar. Zekânın hepsi tek ESP32-P4-NANO’da.',
     groups: [['Görüş', [['Üst kamera', '0° · ±30° / ±36°', '', 'top'], ['Alt kamera', 'OV5647 · 54° aşağı', '', 'bot'], ['Örtüşme', '4° · kör nokta yok', '', 'over']]],
       ['Zekâ', [['Tespit', 'VoxHOD v3 · 321 ms', 'o', 'ai'], ['Doğrulama', 'VoxScout · EffB0', '', 'ai'], ['Rota', 'Flâneur · 60,2 KB', 'o', 'fl']]],
@@ -177,13 +182,13 @@ const DR = {
   },
   nano: {
     file: 'voxhod-nano / readme', kick: 'TinyML · Yakın arama, ağaç altı', name: 'VoxHOD Nano', sprite: SPRITE_NANO, badge: 'VOXHOD NANO // MİKRO-SAR',
-    v: 1.4, alt: [1, 4, 2], dip: 0.55, rate: 0.5, treeH: [8, 14], lane: 1.8, weave: 0.7, dodge: 1.4, ppm: 4.6, ppt: 7.5,
+    v: 1.1, alt: [1, 4, 2], dip: 0.55, rate: 0.5, treeH: [8, 14], lane: 1.8, weave: 0.7, dodge: 1.4, ppm: 4.6, ppt: 7.5,
     ld: 'Sık ormanda gövdelerin arasından alçak ve yavaş uçar.',
     groups: [['Görüş', [['Üst kamera', '0° · köprüde', '', 'top'], ['Alt kamera', 'OV2640 · 54° aşağı', '', 'bot'], ['Örtüşme', '4° · kör nokta yok', '', 'over']]],
       ['Zekâ', [['Göz', 'XIAO ESP32S3', '', 'ai'], ['Tespit', 'VoxHOD Nano · 75 KB', 'o', 'ai'], ['Hız', '151 ms (P4’te)', 'o', 'ai']]],
       ['Gövde', [['Dingil', '90 mm · halkalı', '', 'body'], ['Uçuş', 'ESP32-S3 + IMU', '', 'body'], ['Kütle', '≈58 g', 'h', 'body']]]],
     ev: [
-      ['YOLUNU SEÇER', () => 'Hazır bir yol yok: Nano gövdelerin arasından kendi yolunu seçer, saniyede 1,4 m ile ilerler.'],
+      ['YOLUNU SEÇER', () => 'Hazır bir yol yok: Nano gövdelerin arasından kendi yolunu seçer, saniyede 1,1 m ile ilerler.'],
       ['ALÇALIR', (c) => `Alçak dallar: dron ${c.hb} m’den ${c.lo} m’ye iner. Alt kameranın izi kısalır: ${c.near}–${c.far} m önde.`],
       ['YAKLAŞIR', () => 'Kişiye benzeyen bir şey görür ve yönelir (örnek: tilki). VoxHOD Nano adayı eşiğin altında bırakır; tilki kaçar.'],
       ['KAÇAR', () => 'Önde bir gövde. Üst kamera görür, dron yaklaşık 1 sn’de yana kayar (engelden kaçınma planlanan özellik).'],
@@ -214,10 +219,14 @@ function prepare() {
   let rs = 7; const r = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
   const clear = d.lane * 0.55; // gövdeden kaçınma payı
   let trees = [];
-  for (let s = 0; s < Lp; s += d.lane * (0.5 + 0.55 * r())) {
-    const lat = (r() * 2 - 1) * R * 1.1;
-    if (Math.abs(wrap(s - S[0])) < d.lane * 1.5 && Math.abs(lat) < clear * 2) continue;
-    trees.push({ s, lat, h: d.treeH[0] + (d.treeH[1] - d.treeH[0]) * r(), ph: r() * 6.28, bare: cur === 'nano' ? 0.45 : 0.32 });
+  // ağaçlar küme küme: bir merkez etrafında 1–4 ağaç, aralarda açıklık (sıra ya da sütun hissi yok)
+  for (let s = 0; s < Lp; s += d.lane * (0.9 + 1.1 * r())) {
+    const cl = (r() * 2 - 1) * R * 1.5, n = 1 + Math.floor(r() * r() * 4);
+    for (let k = 0; k < n; k++) {
+      const ss = s + (r() - 0.5) * d.lane * 0.9, lat = cl + (r() - 0.5) * d.lane * 0.9;
+      if (Math.abs(wrap(ss - S[0])) < d.lane * 1.5 && Math.abs(lat) < clear * 2) continue;
+      trees.push({ s: ss, lat, h: d.treeH[0] + (d.treeH[1] - d.treeH[0]) * r(), ph: r() * 6.28, bare: cur === 'nano' ? 0.5 : 0.16 });
+    }
   }
   // dron yolu: hazır yol yok — arama süpürmesi + gövdeden kaçınma + adaya yaklaşma
   const sim = (targets) => {
@@ -237,7 +246,7 @@ function prepare() {
   const H0 = d.alt[2];
   const fox = { s: sAt(12.6) + (cur === 'nano' ? 2.4 : 1.7) * H0 * d.dip, lat: latAtT(10.5) + 0.32 * R };
   const person = { s: sAt(22.5) + 1.2 * H0, lat: latAtT(19.5) - 0.3 * R };
-  const key = { s: sAt(17.4) + 1.4 * d.lane, lat: latAtT(17.4), h: d.treeH[1], ph: 1, bare: cur === 'nano' ? 0.45 : 0.32, key: true };
+  const key = { s: sAt(17.4) + 1.4 * d.lane, lat: latAtT(17.4), h: d.treeH[1], ph: 1, bare: cur === 'nano' ? 0.5 : 0.16, key: true };
   trees = trees.filter((tr) => !(Math.abs(wrap(tr.s - fox.s)) < clear * 2 && Math.abs(tr.lat - fox.lat) < clear * 2) && !(Math.abs(wrap(tr.s - person.s)) < clear * 2.5 && Math.abs(tr.lat - person.lat) < clear * 2.5) && !(Math.abs(wrap(tr.s - key.s)) < d.lane && Math.abs(tr.lat - key.lat) < clear * 2.5));
   trees.push(key);
   Lt = sim([{ t0: 10.2, t1: 12.9, lat: fox.lat }, { t0: 19.4, t1: 25.2, lat: person.lat }]);
@@ -254,7 +263,7 @@ function prepare() {
     } }
   const yawAt = (t) => { const i = idx(t), a = Math.floor(i); return HD[a] + (HD[Math.min(a + 1, N - 1)] - HD[a]) * (i - a); };
   const floor = [];
-  if (cur === 'nano') for (let s2 = 0; s2 < Lp; s2 += 0.7 + 1.1 * r()) {
+  if (cur === 'nano') for (let s2 = 0; s2 < Lp; s2 += 1.8 + 2.2 * r()) {
     const lat = (r() * 2 - 1) * R * 1.1, kind = r();
     if (Math.abs(wrap(s2 - person.s)) < 1 && Math.abs(lat - person.lat) < 1) continue;
     floor.push(kind < 0.5 ? { k: 'bush', s: s2, lat, w: 0.35 + 0.45 * r(), h: 0.25 + 0.3 * r() } : kind < 0.8 ? { k: 'rock', s: s2, lat, w: 0.18 + 0.18 * r() } : { k: 'log', s: s2, lat, len: 1.2 + 1.2 * r(), dia: 0.32 + 0.12 * r() });
@@ -269,7 +278,9 @@ const halfBot = (S, H, x) => (x * Math.cos(P_BOT * D2R) + (H - P.zAt(S + x)) * M
 // ===================== paletler (sitenin) =====================
 const PAL = {
   far: ['#0b0907', '#1d1814', '#2c2621', '#463e36'].map(PX), near: ['#0b0907', '#0b0907', '#3a1a08', '#b24d0a'].map(PX), key: ['#0b0907', '#3b342d', '#8d8a83', '#cecdc9'].map(PX),
-  ground: ['#0b0907', '#15110e', '#2c2621'].map(PX), hot: PX('#ed670f'), ink: PX('#f6f5f1'), mute: PX('#9f9b92'), ink2: PX('#cecdc9'),
+  ground: ['#0b0907', '#15110e', '#2c2621'].map(PX), hot: PX('#ed670f'),
+  pineFar: ['#14100d', '#1f1914', '#2c241d'].map(PX), pineMid: ['#15110e', '#261f18', '#3e3328', '#5e5245'].map(PX), pineTop: ['#181410', '#2b241d', '#453b31', '#6e6459'].map(PX),
+  topo: ['#120e0b', '#1d1712', '#2b231b', '#3c3127'].map(PX), contour: PX('#3b2c20'), trail: PX('#5c554e'), ink: PX('#f6f5f1'), mute: PX('#9f9b92'), ink2: PX('#cecdc9'),
 };
 const cs = document.getElementById('cs'), ct = document.getElementById('ct');
 const BS = makeBuf(cs.width, cs.height), BT = makeBuf(ct.width, ct.height);
@@ -278,12 +289,14 @@ function dither(buf, x, y, col, density) { if (BAYER[(y & 3) * 4 + (x & 3)] < de
 function lineB(buf, x0, y0, x1, y1, col, dash = 0) { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy, n = 0; for (let k = 0; k < 1500; k++) { if (!dash || n++ % (dash * 2) < dash) buf.set(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } }
 function fillPoly(buf, pts, fn) { let y0 = Infinity, y1 = -Infinity; pts.forEach(([, y]) => { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); for (let y = Math.max(0, Math.ceil(y0)); y <= Math.min(buf.h - 1, y1); y++) { const xs = []; for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + ((y - ay) / (by - ay)) * (bx - ax)); } xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i])); x <= Math.min(buf.w - 1, xs[i + 1]); x++) fn(x, y); } }
 const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const h2 = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = h2(xi, yi), b = h2(xi + 1, yi), c = h2(xi, yi + 1), e = h2(xi + 1, yi + 1); return a + (b - a) * sx + (c - a) * sy + (a - b - c + e) * sx * sy; };
 const SIDE_SP = { scout: ['22.......22', '.1...1...1.', '11111111111', '..1.2.2.1..', '..1.....1..'], nano: ['222.....222', '.1..111..1.', '.111121111.', '.1...2...1.'] };
 const TOP_SP = { scout: ['2.....2', '.1...1.', '..111..', '..121..', '..111..', '.1...1.', '1.....1'], nano: ['22...22', '2.1.1.2', '..111..', '..121..', '..111..', '2.1.1.2', '22...22'] };
-const FOX_SIDE = ['.........o.o', '.........ooo', 'W.oooooooookW', '.WWoooooooo..', '...o.o...o.o.'];
-const PERSON_SIDE = ['.W.', 'WWW', '.W.', 'WWW', 'WWW', 'W.W', 'W.W'];
-const FOX_TOP = ['W.....', 'ooooo.', '.ooooo', '....oW'];
-const PERSON_TOP = ['.W.', 'WWW', '.W.', 'W.W'];
+const FOX_SIDE = ['..............o.o.', '..............ooo.', '.............ooooW', 'W....oooooooooook.', 'WWooooooooooooo...', '.Wooooooooooooo...', '...o..o.....o..o..', '...o...o....o...o.'];
+const PERSON_SIDE = ['.WW..', '.WW..', '..W..', 'WWWWW', 'W.W.W', 'W.W.W', '..W..', '.WWW.', '.W.W.', '.W.W.', '.W.W.'];
+const FOX_TOP = ['W.......o.', '.oooooooo.', '.oooooooooW', '.oooooooo.', 'W.......o.'];
+const PERSON_TOP = ['..W..', 'WWWWW', '.WWW.', '.W.W.', '.W.W.'];
 function art(buf, rows, x0, y0, flip = false) { const OUT = PX('#0b0907'); for (const pass of [0, 1]) rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; const ii = flip ? r.length - 1 - i : i, c = ch === 'o' ? PX('#ff7a1f') : ch === 'W' ? PAL.ink : ch === 'k' ? PX('#3b342d') : PAL.mute; if (pass === 0) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) buf.set(x0 + ii + a, y0 + j + b, OUT); } else buf.set(x0 + ii, y0 + j, c); })); }
 function stamp(buf, rows, cx, cy, light = true) { const w = rows[0].length, h = rows.length; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') buf.set(cx - (w >> 1) + i, cy - (h >> 1) + j, ch === '1' ? (light ? PAL.ink : PAL.mute) : PAL.hot); })); }
 
@@ -324,40 +337,49 @@ function frame(t) {
   const W = BS.w, Hh = BS.h;
   const X = (s) => xd + (s - S) * ppm, Y = (z) => Hh - 6 - z * ppm;
   const wrapS = (o) => { const k = Math.round((S - o.s) / P.Lp); return { ...o, s: o.s + k * P.Lp }; };
-  const inStrip = (o) => Math.abs(o.lat - Ld) <= P.R + 0.5 && X(o.s) > -30 && X(o.s) < W + 30;
+  const inStrip = (o) => Math.abs(o.lat - Ld) <= P.R * 1.75 && X(o.s) > -30 && X(o.s) < W + 30;
+  const alphaLat = (lat) => 1 - sm(P.R * 1.05, P.R * 1.75, Math.abs(lat - Ld));
   const copies = (arr) => arr.flatMap((o) => { const k = Math.round((S - o.s) / P.Lp); return [-1, 0, 1, 2].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
   const trees = copies(P.trees).filter(inStrip), floor = copies(P.floor).filter(inStrip);
   // ---------- YANDAN ----------
   BS.data.set(skyBuf(W, Hh));
   if (!DAY) {
-    for (let i = 0; i < 40; i++) { const x = Math.floor(((hash(i) * W * 3 - S * ppm * 0.03) % W + W) % W), y = Math.floor(hash(i + 50) * Hh * 0.45); if ((Math.floor(t * 2 + i * 3) % 7) !== 0 && hash(i + 7) > 0.3) BS.set(x, y, hash(i + 9) > 0.8 ? PAL.hot : PAL.mute); }
-    [[0.22, 0.16], [0.62, 0.1]].forEach(([a, b], i) => { const x = Math.floor(((a * W - S * ppm * 0.05) % W + W) % W), y = Math.floor(b * Hh); if ((Math.floor(t * 1.5) + i) % 3) for (let k = -2; k <= 2; k++) { BS.set(x + k, y, PAL.ink); BS.set(x, y + k, PAL.ink); } });
+    const [mx0, my0] = sunPos(W);
+    for (let i = 0; i < 40; i++) { const x = Math.floor(((hash(i) * W * 3 - S * ppm * 0.03) % W + W) % W), y = Math.floor(hash(i + 50) * Hh * 0.45); if (Math.hypot(x - mx0, y - my0) < 13) continue; if ((Math.floor(t * 2 + i * 3) % 9) !== 0 && hash(i + 7) > 0.3) BS.set(x, y, hash(i + 9) > 0.85 ? PAL.hot : PAL.mute); }
   }
   cloudDraw(BS, ((0.3 * W - t * 1.2) % (W + 60) + W + 60) % (W + 60) - 30, Hh * 0.2, 34, 6, 3);
   cloudDraw(BS, ((0.7 * W - t * 0.8) % (W + 60) + W + 60) % (W + 60) - 30, Hh * 0.3, 26, 5, 11);
   for (let x = 0; x < W; x++) { const u = x + S * ppm * 0.15, hz = Math.round(Hh - 15 - 5 * Math.sin(u * 0.03) - 3 * Math.sin(u * 0.11 + 2)); for (let y = hz; y < Hh; y++) dither(BS, x, y, DAY ? PX('#8d8a83') : PX('#1d1814'), 0.6); }
+  if (cur === 'scout') for (let i = -2; i < 20; i++) { const px = (((i * 19 - S * ppm * 0.25) % (W + 44)) + W + 44) % (W + 44) - 22; pine(BS, DAY ? ['#5c554e', '#6e6961', '#8d8a83'].map(PX) : PAL.pineFar, px, Hh - 8, 13 + Math.round(hash(i + 70) * 13), 1, 0.5, 0, 0.12, i + 40); }
+  else for (let i = -2; i < 14; i++) { const px = Math.round((((i * 28 + hash(i + 3) * 9 - S * ppm * 0.35) % (W + 56)) + W + 56) % (W + 56) - 28), tw = 2 + (i & 1); if (Math.abs(px - sunPos(W)[0]) < 11) continue; for (let y = 0; y < Hh; y++) for (let a = -tw; a <= tw; a++) BS.set(px + a, y, a < 0 ? PAL.pineFar[2] : PAL.pineFar[0]); }
   const GT = new Int16Array(W);
   for (let x = 0; x < W; x++) { const z = P.zAt(S + (x - xd) / ppm), yt = Math.round(Y(z)); GT[x] = yt; for (let y = yt; y < Hh; y++) BS.set(x, y, tone(PAL.ground, 0.25 + (y - yt) * 0.05, x, y)); BS.set(x, yt, PAL.far[3]); }
   const above = { set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && x < W && y < GT[x]) BS.set(x, y, c); } };
+  const fadeBuf = (a) => (a >= 0.999 ? above : { set(x, y, c) { x |= 0; y |= 0; if (BAYER[(y & 3) * 4 + (x & 3)] < a) above.set(x, y, c); } });
   const gAt = (x) => GT[Math.max(0, Math.min(W - 1, Math.round(x)))];
-  const drawTree = (tr, front) => { const depth = Math.min(1, Math.abs(tr.lat - Ld) / P.R); pine(above, tr.key ? PAL.key : front ? PAL.near : PAL.far, X(tr.s), gAt(X(tr.s)), tr.h * ppm, front ? 1 : -1, tr.key ? (dim('top') ? 0.35 : 0.62) : front ? 0.14 : 0.7 - 0.35 * depth, wind * 1.6 * Math.sin(tr.ph + t * 0.7), tr.bare); };
+  const drawTree = (tr, front) => { const depth = Math.min(1, Math.abs(tr.lat - Ld) / P.R);
+    if (cur === 'nano') { const B = fadeBuf(alphaLat(tr.lat)), cx = Math.round(X(tr.s) + wind * 0.6 * Math.sin(tr.ph)), g = gAt(cx), tw = front ? 3 : tr.key ? 3 : depth > 0.6 ? 1 : 2;
+      for (let y = 0; y <= g; y++) { const ex = y > g - 6 ? Math.round((y - (g - 6)) / 2.2) : 0; for (let a = -tw - ex; a <= tw + ex; a++) { const u = a / (tw + ex + 0.5); let c = front ? tone(PAL.near, 0.12 + (u > 0.5 ? 0.35 : 0), cx + a, y) : tone(PAL.pineMid, 0.62 - 0.32 * depth + 0.3 * u, cx + a, y); if (!front && hash(tr.ph * 13 + y * 0.37 + a) > 0.9) c = PAL.pineMid[0]; B.set(cx + a, y, c); } }
+      for (let k = 0; k < 3; k++) { const by = Math.round(6 + hash(tr.ph * 7 + k) * (g * 0.55)), dir = hash(tr.ph + k * 3) > 0.5 ? 1 : -1, L = 3 + Math.round(hash(tr.ph * 5 + k) * 5); for (let q = 0; q < L; q++) B.set(cx + dir * (tw + 1 + q), by - Math.round(q * 0.6), front ? PAL.near[1] : PAL.pineMid[1]); }
+      return; } pine(fadeBuf(alphaLat(tr.lat)), tr.key ? PAL.pineTop : front ? PAL.near : PAL.pineMid, X(tr.s), gAt(X(tr.s)), tr.h * ppm, front ? 1 : -1, tr.key ? (dim('top') ? 0.3 : 0.55) : front ? 0.14 : 0.62 - 0.3 * depth, wind * 1.6 * Math.sin(tr.ph + t * 0.7), tr.bare, tr.ph * 10, cur === 'nano' ? 2 : 1); };
   const BUSH = ['#0b0907', '#1d1814', '#2c2621', '#463e36', '#5c554e'].map(PX);
   const drawFloor = (o) => {
-    const cx = Math.round(X(o.s)), g = gAt(cx);
-    if (o.k === 'bush') { const w = Math.max(2, Math.round(o.w * ppm)), h = Math.max(2, Math.round(o.h * ppm)); for (let a = -w; a <= w; a++) { const hh = Math.round(h * Math.sqrt(Math.max(0, 1 - (a / w) ** 2))); for (let b = 1; b <= hh; b++) above.set(cx + a, g - b, tone(BUSH, 0.35 + 0.55 * (b / h) + 0.2 * (a / w), cx + a, g - b)); } }
-    else if (o.k === 'rock') { const w = Math.max(2, Math.round(o.w * ppm * 1.4)); for (let a = -w; a <= w; a++) { const hh = Math.max(1, Math.round(w * 0.8 * Math.sqrt(Math.max(0, 1 - (a / (w + 0.5)) ** 2)))); for (let b = 1; b <= hh; b++) above.set(cx + a, g - b, b === hh && a < 0 ? PX('#b9b6af') : b > hh * 0.5 ? PX('#8d8a83') : PX('#5c554e')); } }
-    else { const L = Math.round(o.len * ppm), dia = Math.max(3, Math.round(o.dia * ppm)); for (let a = 0; a < L; a++) for (let b = 1; b <= dia; b++) above.set(cx + a, g - b, b === dia ? PX('#5c554e') : (a + b * 3) % 7 === 0 ? PX('#1d1814') : PX('#3b342d')); for (let b = 1; b <= dia; b++) for (let a = 0; a < 2; a++) above.set(cx + L + a, g - b, Math.abs(b - (dia + 1) / 2) < 1 ? PX('#6e2f08') : PX('#b9b6af')); }
+    const cx = Math.round(X(o.s)), g = gAt(cx), B = fadeBuf(alphaLat(o.lat));
+    if (o.k === 'bush') { const w = Math.max(2, Math.round(o.w * ppm)), h = Math.max(2, Math.round(o.h * ppm)); for (let a = -w; a <= w; a++) { if (hash(o.s * 7 + a) < 0.25) continue; const hh = Math.round(h * Math.pow(Math.max(0, 1 - Math.abs(a) / (w + 1)), 0.7)); for (let b = 1; b <= hh; b++) B.set(cx + a + Math.round((a / w) * b * 0.35), g - b, b === hh ? BUSH[4] : tone(BUSH, 0.3 + 0.5 * (b / h), cx + a, g - b)); } }
+    else if (o.k === 'rock') { const w = Math.max(2, Math.round(o.w * ppm * 1.4)); for (let a = -w; a <= w; a++) { const hh = Math.max(1, Math.round(w * 0.8 * Math.sqrt(Math.max(0, 1 - (a / (w + 0.5)) ** 2)))); for (let b = 1; b <= hh; b++) B.set(cx + a, g - b, b === hh && a < 0 ? PX('#b9b6af') : b > hh * 0.5 ? PX('#8d8a83') : PX('#5c554e')); } }
+    else { const L = Math.round(o.len * ppm), dia = Math.max(3, Math.round(o.dia * ppm)); for (let a = 0; a < L; a++) for (let b = 1; b <= dia; b++) B.set(cx + a, g - b, b === dia ? PX('#5c554e') : (a + b * 3) % 7 === 0 ? PX('#1d1814') : PX('#3b342d')); for (let b = 1; b <= dia; b++) for (let a = 0; a < 2; a++) B.set(cx + L + a, g - b, Math.abs(b - (dia + 1) / 2) < 1 ? PX('#6e2f08') : PX('#b9b6af')); }
   };
   const backFloor = floor.filter((o) => o.lat >= Ld).sort((a, b) => b.lat - a.lat), frontFloor = floor.filter((o) => o.lat < Ld).sort((a, b) => b.lat - a.lat);
   const backTrees = trees.filter((o) => o.lat >= Ld || o.key).sort((a, b) => b.lat - a.lat), frontTrees = trees.filter((o) => o.lat < Ld && !o.key).sort((a, b) => b.lat - a.lat);
   backTrees.forEach((tr) => drawTree(tr, false)); backFloor.forEach(drawFloor);
   const fs = foxState(t), ps = personState(t), LBL = {};
-  const foxLat = P.fox.lat + fs.run, foxIn = Math.abs(foxLat - Ld) <= P.R;
+  const foxLat = P.fox.lat + fs.run + fs.come * P.R, foxIn = Math.abs(foxLat - Ld) <= P.R * 1.75, foxA = fs.a * alphaLat(foxLat), FB = fadeBuf(foxA);
   const HS = [];
-  if (fs.cand && foxIn && !dim('ai')) { const fxx = Math.round(X(P.fox.s)), g = Math.min(...[0, 4, 8, 12].map((k) => gAt(fxx - 6 + k))), yb = g - 6 - Math.round(fs.jump * 5); HS.push([fxx, yb + 2, 7, 3, fs.reject]); }
-  if (ps.cand && Math.abs(P.person.lat - Ld) <= P.R && !dim('ai')) { const x0 = Math.round(X(P.person.s)); HS.push([x0, gAt(x0) - 5, 2, 4, false, !ps.conf]); }
+  if (fs.cand && foxIn && !dim('ai')) { const fxx = Math.round(X(P.fox.s)), g = Math.min(...[0, 5, 10, 15].map((k) => gAt(fxx - 8 + k))), yb = g - 8 - Math.round(fs.jump * 5); HS.push([fxx, yb + 3, 9, 4, fs.reject, false, fs.g]); }
+  if (ps.cand && Math.abs(P.person.lat - Ld) <= P.R && !dim('ai')) { const x0 = Math.round(X(P.person.s)); HS.push([x0, gAt(x0) - 6, 3, 6, false, !ps.conf, ps.g]); }
   const lx = xd + 3, ly = Y(H);
-  lineB(BS, lx, ly, lx + 400, ly - 400 * Math.tan(V_TOP * D2R), dim('top') ? PAL.far[3] : PAL.ink2, 2); lineB(BS, lx, ly, lx + 400, ly + 400 * Math.tan(V_TOP * D2R), dim('top') ? PAL.far[3] : PAL.ink2, 2);
+  { const tc = dim('top') ? PAL.far[3] : PAL.ink2; lineB(above, lx, ly, lx + 400, ly - 400 * Math.tan(V_TOP * D2R), tc, 2);
+    if (top != null) { const hx = X(S + top); lineB(above, lx, ly, hx, gAt(hx) - 1, tc, 2); } else lineB(above, lx, ly, lx + 400, ly + 400 * Math.tan(V_TOP * D2R), tc, 2); }
   if (near != null) {
     const fx = far != null ? far : (W - xd) / ppm, pts = [[lx, ly]];
     for (let x = near; x <= fx; x += 0.05 * Math.max(1, AGL / 3)) pts.push([X(S + x), gAt(X(S + x))]);
@@ -366,40 +388,48 @@ function frame(t) {
     if (top != null && far != null && top < far) for (let x = top; x <= far; x += 0.05) { const xx = Math.round(X(S + x)); if (xx % 2 === 0) { above.set(xx, gAt(xx) - 1, dim('over') ? PAL.far[3] : PAL.ink); above.set(xx, gAt(xx) - 2, dim('over') ? PAL.far[3] : PAL.ink); } }
     if (!dim('ai')) { const sx = near + (fx - near) * ((t % 1.5) / 1.5), hx = X(S + sx); lineB(above, lx, ly, hx, gAt(hx) - 1, PAL.hot); above.set(hx, gAt(hx) - 1, PAL.ink); }
   }
-  if (fs.vis && foxIn) { const fxx = Math.round(X(P.fox.s)); if (fxx > -14 && fxx < W + 2) { const g = Math.min(...[0, 4, 8, 12].map((k) => gAt(fxx - 6 + k))); const yb = g - 6 - Math.round(fs.jump * 5); art(above, FOX_SIDE, fxx - 6, yb, fs.run > 0); LBL.fs = [fxx, yb - 2]; } }
+  if (fs.vis && foxIn && foxA > 0.02) { const fxx = Math.round(X(P.fox.s)); if (fxx > -20 && fxx < W + 2) { const g = Math.min(...[0, 5, 10, 15].map((k) => gAt(fxx - 8 + k))); const yb = g - 8 - Math.round(fs.jump * 5); art(FB, FOX_SIDE, fxx - 9, yb, fs.run > 0); if (foxA > 0.5) LBL.fs = [fxx, yb - 2]; } }
   const px0 = Math.round(X(P.person.s));
-  if (Math.abs(P.person.lat - Ld) <= P.R && px0 > -3 && px0 < W + 2) { const g = gAt(px0); art(above, PERSON_SIDE, px0 - 1, g - 8); if (ps.conf) { for (let k = 0; k < 3; k++) above.set(px0, g - 11 - k, PAL.hot); above.set(px0 + 1, g - 13, PAL.hot); above.set(px0 + 2, g - 13, PAL.hot); } if (t > 18 && t < 25.5) LBL.ps = [px0, g - 10]; }
+  if (Math.abs(P.person.lat - Ld) <= P.R * 1.75 && px0 > -3 && px0 < W + 2) { const g = gAt(px0); art(fadeBuf(alphaLat(P.person.lat)), PERSON_SIDE, px0 - 2, g - 12); const fh = Math.round(ps.flag * 4); if (fh > 0) { for (let k = 0; k < fh; k++) above.set(px0, g - 14 - k, PAL.hot); if (fh >= 4) { above.set(px0 + 1, g - 17, PAL.hot); above.set(px0 + 2, g - 17, PAL.hot); above.set(px0 + 1, g - 16, PAL.hot); } } if (t > 18 && t < 25.5) LBL.ps = [px0, g - 14]; }
   drawHoles(BS, HS);
   stamp(above, SIDE_SP[cur], xd, Math.round(ly), !dim('body'));
   frontFloor.forEach(drawFloor); frontTrees.forEach((tr) => drawTree(tr, true));
-  if (cur === 'nano') { const LEAF = DAY ? ['#1d1814', '#2c2621', '#463e36', '#5c554e'].map(PX) : PAL.far; for (let x = 0; x < W; x++) { const u = x + S * ppm * 0.9, depth = 7 + Math.round(4 * Math.sin(u * 0.07) + 3 * Math.sin(u * 0.19 + 1)); for (let y = 0; y < depth; y++) { const v = 0.55 - 0.45 * (y / depth) + 0.2 * (hash(Math.floor(u / 3) * 13 + y) - 0.5); if (y < depth - 2 || hash(Math.floor(u) * 7 + y) > 0.5) BS.set(x, y, tone(LEAF, 1 - v, x, y)); } } }
+  if (cur === 'nano') { const LEAF = DAY ? ['#1d1814', '#2c2621', '#463e36', '#5c554e'].map(PX) : PAL.pineMid, [mx] = sunPos(W);
+    for (let x = 0; x < W; x++) { const u = x + S * ppm * 0.85, gap = 1 - 0.6 * (1 - sm(6, 16, Math.abs(x - mx))), lump = 4 * Math.pow(Math.max(0, Math.sin(u * 0.045 + 1)), 4);
+      const depth = Math.round((8 + 3.5 * Math.sin(u * 0.09) + 1.8 * Math.cos((x + S * ppm * 0.35) * 0.21) + lump) * gap);
+      for (let y = 0; y < depth; y++) { if (y >= depth - 2 && hash(Math.floor(u) * 7 + y) < 0.5) continue; BS.set(x, y, tone(LEAF, 0.15 + (y / Math.max(1, depth)) * 0.45 + 0.12 * (hash(Math.floor(u / 3) * 13 + y) - 0.5), x, y)); } } }
   flush(BS, cs);
   // ---------- ÜSTTEN (aynı ölçek, aynı dron x'i: iki harita dikey hizalı) ----------
   const W2 = BT.w, H2 = BT.h, cy = H2 / 2;
   const T = (s, lat) => [X(s), cy - (lat - Ld) * ppm];
-  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(PAL.ground, 0.3, x, y);
-  for (let k = 1; k <= 40; k++) { const tt = t - k * 0.2; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0) BT.set(x, y, PAL.far[3]); }
+  { const kq = cur === 'nano' ? 0.16 : 0.055;
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const ws = S + (x - xd) / ppm, wl = Ld + (cy - y) / ppm, n = vnoise(ws * kq, wl * kq) * 0.75 + vnoise(ws * kq * 2.6 + 9, wl * kq * 2.6) * 0.25, band = (n * 6) % 1; BT.data[y * W2 + x] = band < 0.07 ? PAL.contour : tone(PAL.topo, 0.2 + n * 0.45, x, y); } }
+  for (let k = 1; k <= 70; k++) { const tt = t - k * 0.12; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0 || k < 12) dither(BT, Math.round(x), Math.round(y), PAL.trail, 1 - k / 80); }
   const rot = (fwd, lat) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [xd + (fwd * c - lat * s2) * ppm, cy - (fwd * s2 + lat * c) * ppm]; };
   const HT = [];
-  if (fs.cand && fs.vis && !dim('ai')) { const [x, y] = T(P.fox.s, foxLat); HT.push([x - 0.5, y - 0.5, 4, 3, fs.reject]); }
-  if (ps.cand && !dim('ai')) { const [x, y] = T(P.person.s, P.person.lat); HT.push([x, y - 0.5, 2, 3, false, !ps.conf]); }
-  if (top != null) { const x1 = (W2 - xd) / ppm + 10, tt = Math.tan(H_TOP * D2R); const a = rot(top, top * tt), b = rot(x1, x1 * tt), c = rot(top, -top * tt), e = rot(x1, -x1 * tt); const col = dim('top') ? PAL.far[3] : PAL.ink2; lineB(BT, a[0], a[1], b[0], b[1], col, 2); lineB(BT, c[0], c[1], e[0], e[1], col, 2); lineB(BT, a[0], a[1], c[0], c[1], col, 2); }
+  if (fs.cand && fs.vis && !dim('ai')) { const [x, y] = T(P.fox.s, foxLat); HT.push([x, y, 6, 3, fs.reject, false, fs.g]); }
+  if (ps.cand && !dim('ai')) { const [x, y] = T(P.person.s, P.person.lat); HT.push([x, y, 3, 3, false, !ps.conf, ps.g]); }
+  if (top != null) { const x1 = Math.min((W2 - xd) / ppm + 10, (far != null ? far : top * 3) * 1.25), tt = Math.tan(H_TOP * D2R); const a = rot(top, top * tt), b = rot(x1, x1 * tt), c = rot(top, -top * tt), e = rot(x1, -x1 * tt); const col = dim('top') ? PAL.far[3] : PX('#6e6459'); lineB(BT, a[0], a[1], b[0], b[1], col, 3); lineB(BT, c[0], c[1], e[0], e[1], col, 3); }
   if (near != null) {
     const fx = far != null ? far : (W2 - xd) / ppm + 5, L = [], Rr = [];
     for (let i = 0; i <= 14; i++) { const x = near + ((fx - near) * i) / 14, hw = halfBot(S, H, x); L.push(rot(x, hw)); Rr.push(rot(x, -hw)); }
     const poly = [...L, ...Rr.reverse()];
     fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('bot') ? 0.1 : 0.28); });
     for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); }
-    if (top != null && far != null && top < far) for (let x = top; x <= far; x += (far - top) / 5) { const hw = Math.min(halfBot(S, H, x), x * Math.tan(H_TOP * D2R)), a = rot(x, hw), b = rot(x, -hw); lineB(BT, a[0], a[1], b[0], b[1], dim('over') ? PAL.far[3] : PAL.ink, 1); }
-    if (!dim('ai')) { const sx = near + (fx - near) * ((t % 1.5) / 1.5), hw = halfBot(S, H, sx), a = rot(sx, hw), b = rot(sx, -hw); lineB(BT, a[0], a[1], b[0], b[1], PAL.ink); }
+    if (top != null && far != null && top < far) { const hw = Math.min(halfBot(S, H, top), top * Math.tan(H_TOP * D2R)), a = rot(top, hw), b = rot(top, -hw); lineB(BT, a[0], a[1], b[0], b[1], dim('over') ? PAL.far[3] : PX('#ffb98a'), 1); }
+    if (!dim('ai')) { const sx = near + (fx - near) * ((t % 1.5) / 1.5), hw = halfBot(S, H, sx), a = rot(sx, hw), b = rot(sx, -hw); lineB(BT, a[0], a[1], b[0], b[1], PX('#ffb98a')); }
   }
   floor.forEach((o) => { const [x, y] = T(o.s, o.lat);
     if (o.k === 'bush') { const r = Math.max(1.5, o.w * ppm); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) dither(BT, Math.round(x + a), Math.round(y + b), PX('#463e36'), 0.55); }
-    else if (o.k === 'rock') { const r = Math.max(1, Math.round(o.w * ppm)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) BT.set(x + a, y + b, a + b < 0 ? PX('#b9b6af') : PX('#5c554e')); }
-    else { const L = Math.round(o.len * ppm), w = Math.max(2, Math.round(o.dia * ppm)); for (let a = 0; a < L; a++) for (let b = 0; b < w; b++) BT.set(x + a, y + b, b === 0 ? PX('#5c554e') : PX('#3b342d')); for (let b = 0; b < w; b++) BT.set(x + L, y + b, PX('#b9b6af')); } });
-  trees.forEach((tr) => { const [x, y] = T(tr.s, tr.lat); const r = Math.max(2, tr.h * 0.2 * ppm * (1 - tr.bare * 0.5)), swx = wind * Math.sin(tr.ph + t * 0.7) * 0.6; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const dd = Math.hypot(a, b); if (dd <= r && dd > r - 1.1) BT.set(Math.round(x + a + swx), Math.round(y + b), tr.key ? PAL.key[2] : PAL.far[3]); } for (let a = -1; a <= 0; a++) for (let b = -1; b <= 0; b++) BT.set(Math.round(x) + a, Math.round(y) + b, tr.key ? PAL.ink2 : PX('#5c554e')); });
-  if (fs.vis) { const [x, y] = T(P.fox.s, foxLat); art(BT, FOX_TOP, Math.round(x) - 3, Math.round(y) - 2); LBL.ft = [x, y - 6]; }
-  { const [x, y] = T(P.person.s, P.person.lat); art(BT, PERSON_TOP, Math.round(x) - 1, Math.round(y) - 2); if (ps.conf && cur === 'scout') for (let k = 4; k < 8; k++) BT.set(x, y - k, PAL.hot); if (t > 18 && t < 25.5) LBL.pt = [x, y - 7]; }
+    else if (o.k === 'rock') { const r = Math.max(1, Math.round(o.w * ppm)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) BT.set(x + a, y + b, a + b < 0 ? PX('#8d8a83') : PX('#463e36')); }
+    else { const L = Math.round(o.len * ppm), w = Math.max(2, Math.round(o.dia * ppm)); for (let a = 0; a < L; a++) for (let b = 0; b < w; b++) BT.set(x + a, y + b, b === 0 ? PX('#463e36') : PX('#2c2621')); for (let b = 0; b < w; b++) BT.set(x + L, y + b, PX('#6e6459')); } });
+  trees.forEach((tr) => { const [x, y] = T(tr.s, tr.lat), swx = Math.round(wind * Math.sin(tr.ph + t * 0.7) * 0.6);
+    if (cur === 'nano') { // ağaç altından uçar: tepeden taç değil gövde kesiti ve gölgesi
+      const r = 1.6 + (tr.key ? 1.2 : 0.6 * hash(tr.ph * 9)); for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const dd = Math.hypot(a, b); if (dd <= r + 0.6) BT.set(x + a, y + b, dd > r - 0.4 ? PX('#0b0907') : a + b < 0 ? PX('#5e5245') : PX('#3b2c20')); } return; }
+    const r = Math.max(2.2, tr.h * 0.26 * ppm * (1 - tr.bare * 0.55) * 0.55);
+    for (let a = -Math.ceil(r) - 1; a <= r + 1; a++) for (let b = -Math.ceil(r) - 1; b <= r + 1; b++) { const dd = Math.hypot(a, b), ang = Math.floor((Math.atan2(b, a) + Math.PI) * 1.6), edge = r * (0.82 + 0.3 * hash(tr.ph * 17 + ang)); if (dd <= edge) BT.set(Math.round(x + a + swx * (1 - dd / r)), Math.round(y + b), dd > edge - 1 ? PAL.pineTop[0] : tone(PAL.pineTop, (tr.key ? 0.4 : 0.26) + 0.55 * (1 - dd / r) + (a + b < 0 ? 0.15 : -0.12), x + a, y + b)); else if (dd <= r + 2.2 && a + b > 0) dither(BT, Math.round(x + a), Math.round(y + b), PX('#0b0907'), 0.4); } });
+  if (fs.vis && fs.a > 0.02) { const [x, y] = T(P.fox.s, foxLat), TB = fs.a >= 0.999 ? BT : { set(xx, yy, c) { xx |= 0; yy |= 0; if (BAYER[(yy & 3) * 4 + (xx & 3)] < fs.a) BT.set(xx, yy, c); } }; art(TB, FOX_TOP, Math.round(x) - 5, Math.round(y) - 2, fs.run > 0); if (fs.a > 0.5) LBL.ft = [x, y - 6]; }
+  { const [x, y] = T(P.person.s, P.person.lat); art(BT, PERSON_TOP, Math.round(x) - 2, Math.round(y) - 2); const fh = Math.round(ps.flag * 4); for (let k = 0; k < fh; k++) BT.set(x, y - 4 - k, PAL.hot); if (t > 18 && t < 25.5) LBL.pt = [x, y - 8]; }
   if (cur === 'scout' && t > 25 && t < 29.8) {
     const H0 = d.alt[2], picks = [[S + 2.4 * H0, Ld + 0.5 * P.R], [S + 2.8 * H0, Ld - 0.45 * P.R], [S + 3.2 * H0, Ld + 0.05 * P.R]];
     picks.forEach(([s, l], i) => { const [x, y] = T(s, l), on = i === 0 && t > 26.2; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) BT.set(x + a, y + b, on ? PAL.hot : dim('fl') ? PAL.far[3] : PAL.ink2); });
@@ -413,10 +443,12 @@ function frame(t) {
 function box(buf, x, y, r, rejected, dashed, ry = r) { const c = rejected ? PAL.mute : PAL.hot, dl = dashed ? 1 : 0; lineB(buf, x - r, y - ry, x + r, y - ry, c, dl); lineB(buf, x - r, y + ry, x + r, y + ry, c, dl); lineB(buf, x - r, y - ry, x - r, y + ry, c, dl); lineB(buf, x + r, y - ry, x + r, y + ry, c, dl); if (rejected) lineB(buf, x - r, y + ry, x + r, y - ry, c); }
 // aday çerçevesi: model bir şey yakaladığında (gerçek olsun ya da olmasın) turuncu izde yalnız o nesnenin sığacağı kadar alan açılır,
 // çerçeve tam o alanı sarar. Öğe: [merkez x, merkez y, yarım genişlik, yarım yükseklik, reddedildi, kesikli]
-const inHole = (H, x, y) => H.some(([cx, cy, rx, ry]) => Math.abs(x - cx) <= rx && Math.abs(y - cy) <= ry);
-const drawHoles = (buf, H) => H.forEach(([x, y, rx, ry, rj, ds]) => box(buf, Math.round(x), Math.round(y), rx + 1, rj, ds, ry + 1));
-function foxState(t) { return { vis: t > 9 && t < 15, jump: t > 12.6 && t < 13.2 ? Math.sin(((t - 12.6) / 0.6) * Math.PI) : 0, run: t > 12.9 ? (cur === 'scout' ? 5 : 2.4) * (t - 12.9) : 0, cand: t > 11.2 && t < 12.9, reject: t > 11.9 && t < 12.9 }; }
-function personState(t) { return { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 }; }
+// çerçeve önce geniş belirir, sonra nesnenin üstüne kilitlenerek daralır (g: 0→1)
+const grow = (g) => Math.round((1 - (g == null ? 1 : g)) * 6);
+const inHole = (H, x, y) => H.some(([cx, cy, rx, ry, , , g]) => Math.abs(x - cx) <= rx + grow(g) && Math.abs(y - cy) <= ry + grow(g));
+const drawHoles = (buf, H) => H.forEach(([x, y, rx, ry, rj, ds, g]) => box(buf, Math.round(x), Math.round(y), rx + 1 + grow(g), rj, ds || (g != null && g < 1), ry + 1 + grow(g)));
+function foxState(t) { return { vis: t > 7.4 && t < 17, a: sm(7.4, 8.8, t) * (1 - sm(15.6, 17, t)), come: 0.35 * (1 - sm(7.4, 10.6, t)), jump: t > 12.6 && t < 13.2 ? Math.sin(((t - 12.6) / 0.6) * Math.PI) : 0, run: t > 12.9 ? (cur === 'scout' ? 2.6 : 1.3) * (t - 12.9) : 0, cand: t > 11.2 && t < 12.9, g: sm(11.2, 11.65, t), reject: t > 11.9 && t < 12.9 }; }
+function personState(t) { return { cand: t > 20.6 && t < 25, g: sm(20.6, 21.05, t), conf: t > 21.7 && t < 25, flag: sm(21.7, 22.3, t) * (1 - sm(24.6, 25.2, t)) }; }
 // ay/güneşe tıklama: gündüz ↔ gece
 cs.addEventListener('click', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width); if (Math.hypot(bx - mx, by - my) < 11) { DAY = !DAY; SKYKEY = ''; } });
 cs.addEventListener('mousemove', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width), on = Math.hypot(bx - mx, by - my) < 11; cs.style.cursor = on ? 'var(--c-hov)' : ''; cs.title = on ? (DAY ? 'Geceye geç' : 'Gündüze geç') : ''; });
@@ -462,7 +494,7 @@ function scales(R) {
 }
 
 function labels(L) {
-  [['l-fs', 'fs'], ['l-ps', 'ps'], ['l-ft', 'ft'], ['l-pt', 'pt']].forEach(([id, k]) => { const el = document.getElementById(id), p = L[k]; if (!p || p[0] < 4 || p[0] > 274) { el.style.display = 'none'; return; } el.style.display = 'block'; el.style.left = p[0] * 2 + 'px'; el.style.top = Math.max(16, p[1] * 2) + 'px'; });
+  [['l-fs', 'fs'], ['l-ps', 'ps'], ['l-ft', 'ft'], ['l-pt', 'pt']].forEach(([id, k]) => { const el = document.getElementById(id), p = L[k]; el.style.display = 'block'; if (!p || p[0] < 4 || p[0] > 274) { el.style.opacity = 0; return; } el.style.opacity = 1; el.style.left = p[0] * 2 + 'px'; el.style.top = Math.max(16, p[1] * 2) + 'px'; });
 }
 // ===================== döngü =====================
 const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -470,7 +502,7 @@ let hoverPause = false;
 function loop() {
   const now = performance.now(), dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
   // irtifa değişince dron gerçekçi hızla iner/çıkar (zemin değil)
-  const step = DR[cur].rate * 1.6 * dt; BASE += Math.max(-step, Math.min(step, AGL - BASE)); if (reduce) BASE = AGL;
+  const step = Math.max(DR[cur].rate * 1.6, Math.abs(AGL - BASE) * 2.6) * dt; BASE += Math.max(-step, Math.min(step, AGL - BASE)); if (reduce) BASE = AGL;
   let t;
   if (frozen != null && (now < holdUntil || hoverPause || reduce)) { t = frozen; T0 = now - t * 1000; }
   else { frozen = null; t = ((now - T0) / 1000) % LOOP; }

@@ -320,11 +320,11 @@ const sunPos = (W) => [Math.round(W * 0.88), 12];
 function skyBuf(W, H) {
   const key = W + 'x' + H + DAY; if (SKYKEY === key) return SKY; SKYKEY = key;
   const b = makeBuf(W, H);
-  const G = DAY ? ['#5c554e', '#8d8a83', '#b9b6af', '#cecdc9'].map(PX) : ['#0b0907', '#120b07', '#2a1409', '#6e2f08'].map(PX);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) b.data[y * W + x] = tone(G, DAY ? 0.15 + 0.75 * (y / H) : Math.pow(y / H, 2.2) * 0.62, x, y);
+  const G = DAY ? ['#5c554e', '#8d8a83', '#b9b6af', '#cecdc9'].map(PX) : ['#0b0907', '#130d09', '#24140a', '#4a2109', '#6e2f08'].map(PX), hz = H - 16;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = Math.min(1, y / hz); b.data[y * W + x] = tone(G, DAY ? 0.15 + 0.75 * k : Math.pow(k, 2.0) * 0.8, x, y); }
   const [mx, my] = sunPos(W), mr = 6;
   if (DAY) { const SP = ['#b24d0a', '#ed670f', '#ffb98a'].map(PX); for (let a = -mr - 3; a <= mr + 3; a++) for (let c = -mr - 3; c <= mr + 3; c++) { const d = Math.hypot(a, c); if (d <= mr) b.set(mx + a, my + c, tone(SP, 0.5 + 0.5 * (1 - d / mr), mx + a, my + c)); else if (d <= mr + 3 && BAYER[((my + c) & 3) * 4 + ((mx + a) & 3)] < 0.25 * (1 - (d - mr) / 3)) b.set(mx + a, my + c, SP[2]); } }
-  else { const MP = ['#8d8a83', '#cecdc9', '#f6f5f1'].map(PX); for (let a = -mr; a <= mr; a++) for (let c = -mr; c <= mr; c++) { const d = Math.hypot(a, c); if (d <= mr) { const shade = Math.hypot(a + 2.5, c - 1.5) > mr * 0.95; b.set(mx + a, my + c, shade ? PX('#1d1814') : tone(MP, 0.55 + 0.4 * (1 - d / mr), mx + a, my + c)); } } [[1, -2], [-2, 2], [2, 3]].forEach(([a, c]) => b.set(mx + a, my + c, PX('#8d8a83'))); }
+  else { const MP = ['#8d8a83', '#cecdc9', '#f6f5f1'].map(PX); for (let a = -mr; a <= mr; a++) for (let c = -mr; c <= mr; c++) { const d = Math.hypot(a, c); if (d <= mr) { const shade = Math.hypot(a + 2.5, c - 1.5) > mr * 0.95; b.set(mx + a, my + c, shade ? PX('#1d1814') : tone(MP, 0.55 + 0.4 * (1 - d / mr), mx + a, my + c)); } } [[1, -2], [-1, 2]].forEach(([a, c]) => b.set(mx + a, my + c, PX('#cecdc9'))); }
   SKY = b.data; return SKY;
 }
 function cloudDraw(buf, cx, cy, w, h, seed, maxY) {
@@ -352,7 +352,7 @@ function frameOff(C) {
   const yw = Hh - 16, Y = (z) => Math.max(5, yw - z * ppm);
   // ---------- YANDAN ----------
   BS.data.set(skyBuf(W, Hh));
-  if (!DAY) for (let i = 0; i < 40; i++) { const x = Math.floor(((hash(i) * W * 3 - S * ppm * 0.03) % W + W) % W), y = Math.floor(hash(i + 50) * yw * 0.7); if ((Math.floor(t * 2 + i * 3) % 7) !== 0 && hash(i + 7) > 0.3) BS.set(x, y, hash(i + 9) > 0.8 ? PAL.hot : PAL.mute); }
+  if (!DAY) { const [mx0, my0] = sunPos(W); for (let i = 0; i < 60; i++) { const x = Math.floor(((hash(i) * W * 3 - S * ppm * 0.03) % W + W) % W), y = Math.floor(hash(i + 50) * yw * 0.75); if (Math.hypot(x - mx0, y - my0) < 13) continue; if ((Math.floor(t * 2 + i * 3) % 9) !== 0 && hash(i + 7) > 0.25) BS.set(x, y, hash(i + 9) > 0.82 ? PAL.hot : PAL.mute); } }
   cloudDraw(BS, ((0.3 * W - t * 1.2) % (W + 60) + W + 60) % (W + 60) - 30, yw * 0.25, 34, 5, 3, yw);
   cloudDraw(BS, ((0.7 * W - t * 0.8) % (W + 60) + W + 60) % (W + 60) - 30, yw * 0.42, 26, 4, 11, yw);
   const SEA = DAY ? SEA_D : SEA_N, WY = new Int16Array(W), [sx] = sunPos(W);
@@ -360,7 +360,7 @@ function frameOff(C) {
     const ph = (x + S * ppm) * 0.21 + t * 2.2, wy = yw + Math.round(Math.sin(ph) * 0.8); WY[x] = wy;
     for (let y = wy; y < Hh; y++) BS.set(x, y, tone(SEA, 0.62 - (y - yw) * 0.03 + 0.12 * Math.sin((x + S * ppm * 1.3) * 0.13 + y * 0.9 - t * 1.4), x, y));
     if (Math.sin(ph) > 0.55) dither(BS, x, wy, PAL.ink2, 0.6);
-    const ds = Math.abs(x - sx); if (ds < 4) for (let y = wy + 1; y < Hh; y += 2) if (hash(x * 31 + y + Math.floor(t * 6)) > 0.45 + ds * 0.12) BS.set(x, y, DAY ? PAL.ink : PAL.ink2);
+    const ds = Math.abs(x - sx); for (let y = wy + 1; y < Hh; y++) { const wdt = 2 + (y - yw) * 0.75; if (ds > wdt || (y & 1)) continue; const seg = Math.floor((x + Math.round(Math.sin(y * 1.7 + t * 2.4) * 2)) / 3); if (hash(seg * 31 + y * 7 + Math.floor(t * 3)) > 0.35 + 0.55 * (ds / wdt)) BS.set(x, y, ds < wdt * 0.35 ? (DAY ? PAL.ink : PAL.ink2) : DAY ? PX('#ffb98a') : PAL.mute); }
   }
   // canlı hareketli deniz öğeleri: 1:1 hızla akan şamandıralar, ufukta süzülen tekneler ve dalga köpükleri
   const seaCopies = (arr) => arr.flatMap((o) => { const k = Math.round((S - o.s) / P.Lp); return [-1, 0, 1].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
