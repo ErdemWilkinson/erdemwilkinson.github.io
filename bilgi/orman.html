@@ -1,0 +1,495 @@
+<meta charset="utf-8">
+<title>Dron Bilgisi · Orman Paneli</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Düzen: sitedeki 3D görüş alanının birebir boyutu (814×480). Solda sitenin proje kartı başlığı (sekme, 16×16 sprite,
+   üst satır, #px2 pikselli serif ad) ve özellikler; sağda sitenin pine()/tone() piksel diliyle çizilen orman sahneleri:
+   yandan (gövdelerin arasından uçuş) ve üstten (aynı an, harita). Altta olay günlüğü penceresi ve irtifa kaydırıcısı. */
+@font-face { font-family: 'Geist Pixel'; src: url(../fonts/GeistPixel-Square.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Geist Serif'; src: url(../fonts/GeistSerif-Regular.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Pixelify Local'; src: url(../fonts/PixelifySans-latin.woff2) format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF; }
+@font-face { font-family: 'Pixelify Local'; src: url(../fonts/PixelifySans-latin-ext.woff2) format('woff2'); font-display: swap; unicode-range: U+0100-024F; }
+:root {
+  --bg: #0b0907; --bg-2: #15110e; --bg-3: #201c19;
+  --line: rgba(246,245,241,.11); --line-2: rgba(246,245,241,.24);
+  --ink: #f6f5f1; --ink-2: #cecdc9; --mute: #9f9b92;
+  --hot: #ed670f; --hot-ink: #160a02; --hot-dim: rgba(237,103,15,.15); --ice: #e6e5e0;
+  --display: 'Geist Serif', Georgia, serif;
+  --mono: 'Geist Pixel', ui-monospace, 'Cascadia Mono', monospace;
+  --pix: 'Pixelify Local', 'Geist Pixel', ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(0deg, rgba(246,245,241,.028) 0 1px, transparent 1px 4px);
+  color: var(--ink); font-family: var(--mono); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.2rem 3.5rem;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 1.2rem; }
+.eyebrow { font-family: var(--pix); font-size: .76rem; color: var(--hot); margin: 0; }
+.eyebrow span { color: var(--mute); }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6vw, 2.8rem); line-height: 1.02; letter-spacing: -.02em; margin: .2rem 0 .45rem; filter: url(#px3); }
+.lede { color: var(--ink-2); margin: 0; max-width: 66ch; font-size: .9rem; }
+.switch { display: flex; gap: .5rem; flex-wrap: wrap; }
+.chip { font: inherit; font-size: .76rem; border: 1px solid var(--line-2); background: transparent; color: var(--ink); padding: .4rem .8rem; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+.fit { width: 100%; }
+.vp { width: 814px; height: 480px; position: relative; overflow: hidden; border: 1px solid var(--line-2); background: var(--bg-2); transform-origin: 0 0; }
+.below { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .55rem; }
+.below span { font-size: .64rem; padding: .42rem .7rem; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink-2); text-transform: uppercase; }
+.below span.on { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+
+/* künye: sitenin proje kartı başlığı */
+.side { position: absolute; left: 12px; top: 10px; width: 222px; bottom: 12px; display: flex; flex-direction: column; }
+.tabname { display: flex; align-items: center; gap: 6px; font-family: var(--pix); font-size: 11px; color: var(--ink-2); text-transform: uppercase; margin-bottom: 7px; }
+.tabname i { width: 7px; height: 7px; background: var(--hot); }
+.head { display: flex; gap: 10px; align-items: center; }
+.head canvas { width: 48px; height: 48px; padding: 5px; border: 1px solid var(--line-2); background: var(--bg); box-sizing: content-box; image-rendering: pixelated; flex: none; }
+.head .kick { font-size: 11px; color: var(--mute); margin: 0 0 3px; line-height: 1.25; }
+.head h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 27px; font-stretch: 86%; letter-spacing: -.015em; line-height: .98; filter: url(#px2); }
+.side .ld { margin: 7px 0 3px; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+.grp h3 { margin: 5px 0 1px; font-family: var(--pix); font-weight: 400; font-size: 11px; color: var(--mute); }
+.grp h3 b { color: var(--hot); font-weight: 400; }
+.grp ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.grp li { display: grid; grid-template-columns: 72px 1fr; gap: 6px; padding: 2px 4px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 1.28; cursor: default; }
+.grp li .k { color: var(--mute); }
+.grp li .v { color: var(--ink); }
+.grp li.hl, .grp li:hover, .grp li:focus-visible { background: var(--hot-dim); }
+.dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; border: 1px solid var(--mute); }
+.dot.o { background: var(--ice); border-color: var(--ice); }
+.dot.h { border-color: var(--hot); }
+.reads { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+.reads div { padding: 5px 6px 5px 0; }
+.reads div + div { padding-left: 8px; border-left: 1px solid var(--line-2); }
+.reads b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.reads span { font-size: 10.5px; color: var(--mute); }
+
+/* sahne */
+.scene { position: absolute; left: 244px; top: 10px; width: 558px; bottom: 12px; display: flex; flex-direction: column; gap: 7px; }
+.sbar { height: 22px; display: flex; justify-content: space-between; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
+.sbar b { color: var(--hot); font-weight: 400; }
+.dots { display: flex; gap: 4px; }
+.dots button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-2); background: var(--bg); color: var(--mute); font: inherit; font-size: 11px; cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+.view { position: relative; border: 1px solid var(--line-2); background: var(--bg); }
+.view canvas { display: block; width: 556px; image-rendering: pixelated; }
+.olab { position: absolute; transform: translate(-50%, -100%); font-family: var(--pix); font-size: 11px; color: var(--ink); background: rgba(11,9,7,.78); padding: 0 4px; pointer-events: none; display: none; white-space: nowrap; }
+.view .tag { position: absolute; left: 6px; top: 4px; font-family: var(--pix); font-size: 11px; color: var(--ink-2); pointer-events: none; text-shadow: 0 1px 0 #000; }
+.view .scale { position: absolute; right: 6px; bottom: 4px; font-size: 11px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; pointer-events: none; text-shadow: 0 1px 0 #000; }
+.view .scale i { display: inline-block; height: 4px; border: 1px solid var(--ink-2); border-top: 0; }
+/* olay günlüğü: sitenin pencere dili */
+.log { border: 1px solid var(--line-2); background: var(--bg-2); }
+.log .wb { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-bottom: 1px solid var(--line); background: var(--bg-3); font-family: var(--pix); font-size: 11px; color: var(--mute); }
+.log .wb i { width: 6px; height: 6px; background: var(--line-2); }
+.log .wb i:first-child { background: var(--hot); }
+.log .wb span { margin-left: 4px; color: var(--ink-2); text-transform: uppercase; }
+.log .wb em { margin-left: auto; font-style: normal; color: var(--hot); }
+.log .lb { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 5px 8px; min-height: 44px; align-items: center; }
+.log .st { font-family: var(--pix); font-size: 11px; color: var(--hot); }
+.log p { margin: 0; font-size: 12px; line-height: 1.36; color: var(--ink); }
+.ctrl { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
+.ctrl output { color: var(--hot); min-width: 4.5ch; text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
+input[type=range]::-moz-range-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; background: var(--hot); margin-top: -5px; border: 0; }
+input[type=range]::-moz-range-thumb { width: 12px; height: 14px; background: var(--hot); border: 0; border-radius: 0; }
+footer { color: var(--mute); font-size: .7rem; max-width: 80ch; }
+.embed body { padding: 0; background: transparent; overflow: hidden; }
+.embed .wrap { max-width: none; display: block; }
+.embed .wrap > header, .embed .switch, .embed .below, .embed footer { display: none; }
+.embed .vp { border: 0; }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="px2" x="-2%" y="-12%" width="104%" height="124%" color-interpolation-filters="sRGB"><feFlood x="1" y="1" width="1" height="1"/><feComposite width="2" height="2"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1.0"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1"/></feComponentTransfer></filter><filter id="px3" x="-2%" y="-12%" width="104%" height="124%" color-interpolation-filters="sRGB"><feFlood x="1" y="1" width="1" height="1"/><feComposite width="3" height="3"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1.5"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1"/></feComponentTransfer></filter></defs></svg>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow"><span>01 /</span> 3D atölye · dron bilgisi</p>
+    <h1>Dron Bilgisi, ormanda</h1>
+    <p class="lede">Çerçeve, sitedeki 3D görüş alanının tam boyutu (814 × 480). Ağaçlar sitenin kendi çam çizimiyle çizildi. Dron gövdelerin arasından geçer, irtifa değişince dron iner ya da çıkar. Bir özelliğin üstüne gel, olay numarasına tıkla, irtifayı kaydır ya da aya tıklayıp gündüze geç.</p>
+  </header>
+  <div class="switch" role="group" aria-label="Dron seçimi">
+    <button class="chip" aria-pressed="true" data-m="scout">01 · VoxScout SAR</button>
+    <button class="chip" aria-pressed="false" data-m="nano">02 · VoxHOD Nano</button>
+  </div>
+  <div class="fit" id="fit"><div class="vp" id="vp">
+    <aside class="side" id="side"></aside>
+    <section class="scene" aria-label="Kameraların gördüğü alan, canlı">
+      <div class="sbar"><span><b id="badge"></b></span><div class="dots" id="dots" role="group" aria-label="Olaylar"></div></div>
+      <div class="view" id="vside"><canvas id="cs" width="278" height="76" aria-label="Yandan görünüm"></canvas><span class="olab" id="l-fs">tilki</span><span class="olab" id="l-ps">kişi</span><span class="tag">YANDAN</span><span class="scale"><i id="sc1"></i><span id="sc1t"></span></span></div>
+      <div class="view" id="vtop"><canvas id="ct" width="278" height="64" aria-label="Üstten görünüm"></canvas><span class="olab" id="l-ft">tilki</span><span class="olab" id="l-pt">kişi</span><span class="tag">ÜSTTEN</span><span class="scale"><i id="sc2"></i><span id="sc2t"></span></span></div>
+      <div class="log" aria-live="polite"><div class="wb"><i></i><i></i><i></i><span id="logname">olay.log</span><em id="logn"></em></div><div class="lb"><div class="st" id="cst"></div><p id="ctx"></p></div></div>
+      <label class="ctrl" for="alt"><span>İRTİFA (YERDEN)</span><input type="range" id="alt"><output id="altv"></output><span>örnek senaryo</span></label>
+    </section>
+  </div></div>
+  <div class="below"><span>⊞ Patlatılmış görünüm</span><span>◎ Arama konisi: açık</span><span class="on">▤ Dron bilgisi: açık</span><span>↻ Kamerayı sıfırla</span></div>
+  <footer>Açılar gerçek: alt kamera yatayın 54° altı (dikey ±28°, yatay ±35°), üst kamera 0° (±30°, ±36°). Ağaç, tilki ve kişi gösterim içindir, ölçülmüş tespit değildir; engelden kaçınma tasarımda planlanan özelliktir. Dolu beyaz kare ölçüldü, turuncu çerçeve hesap demektir. Önceki denemeler yerelde duruyor.</footer>
+</div>
+
+<script>
+// ===================== sitenin piksel sanat çekirdeği (pixelart.js / main.js'ten) =====================
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const PX = (h) => { const n = parseInt(h.slice(1), 16); return (255 << 24) | ((n & 255) << 16) | (((n >> 8) & 255) << 8) | ((n >> 16) & 255); };
+function tone(pal, v, x, y) { const n = pal.length - 1, l = Math.max(0, Math.min(1, v)) * n, b = Math.floor(l); if (b >= n) return pal[n]; return l - b > BAYER[(y & 3) * 4 + (x & 3)] ? pal[b + 1] : pal[b]; }
+function makeBuf(w, h) { const data = new Uint32Array(w * h); return { w, h, data, set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < w && y < h) data[y * w + x] = c; } }; }
+function flush(buf, cv) { cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.data.buffer), buf.w, buf.h), 0, 0); }
+// çam: sitenin pine() fonksiyonu; ek olarak rüzgârda salınım (sway) ve uzun çıplak gövde (bare) payı
+function pine(buf, pal, cx, base, h, ls, vb, sway = 0, bare = 0.06) {
+  const tiers = Math.max(3, Math.round(h * (1 - bare) / 9)), maxHalf = h * 0.2 * (1 - bare * 0.5);
+  const trunkH = Math.max(2, Math.round(h * bare)), crownH = h - trunkH, top = base - h;
+  for (let y = 0; y < crownH; y++) {
+    const tp = (y / crownH) * tiers, tier = Math.floor(tp), q = tp - tier;
+    const half = Math.max(0.6, (0.12 + 0.88 * ((tier + 0.25 + 0.75 * q) / tiers)) * maxHalf);
+    const sx = cx + sway * (1 - y / crownH) ** 2, yy = Math.round(top + y);
+    for (let x = Math.ceil(sx - half); x <= Math.floor(sx + half); x++) { const u = (x - sx) / half; let v = vb + 0.5 * u * ls; if (q > 0.78) v -= 0.3; buf.set(x, yy, tone(pal, v, x, yy)); }
+  }
+  for (let y = crownH; y < h; y++) { const yy = Math.round(top + y); buf.set(Math.round(cx), yy, pal[1] || pal[0]); buf.set(Math.round(cx) - 1, yy, pal[0]); if (bare > 0.2) buf.set(Math.round(cx) + 1, yy, pal[0]); }
+}
+const SPRITE_DRONE = ['2222........2222', '.11..........11.', '..11........11..', '...1111111111...', '..111111111111..', '.111..1111..111.', '......1221......', '......1221......', '.....111111.....', '....11....11....', '...11......11...', '2222........2222', '................', '.......22.......', '......2..2......', '.......22.......'];
+const SPRITE_NANO = ['.22..........22.', '2..2........2..2', '2..2........2..2', '.22.11....11.22.', '....11111111....', '.....111111.....', '......1221......', '......1221......', '.....111111.....', '....11111111....', '.22.11....11.22.', '2..2........2..2', '2..2........2..2', '.22..........22.', '.......22.......', '................'];
+function drawSprite(cv, grid, s) { cv.width = 16 * s; cv.height = 16 * s; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); grid.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = ch === '1' ? '#f6f5f1' : '#ed670f'; g.fillRect(x * s, y * s, s, s); } })); }
+
+// ===================== içerik =====================
+const D2R = Math.PI / 180, P_BOT = 54, V_BOT = 28, H_BOT = 35, V_TOP = 30, H_TOP = 36;
+const DR = {
+  scout: {
+    file: 'voxscout / readme', kick: 'TinyML · Geniş alan arama-kurtarma', name: 'VoxScout', sprite: SPRITE_DRONE, badge: 'VOXSCOUT-P4 // QUAD-SAR',
+    v: 4, alt: [4, 26, 8], dip: 0.6, rate: 1.5, treeH: [14, 24], lane: 5.5, weave: 1.6, dodge: 2.6, ppm: 2.2, ppt: 2.6,
+    ld: 'Orman yollarında ve açıklıklarda kişi arar. Zekânın hepsi tek ESP32-P4-NANO’da.',
+    groups: [['Görüş', [['Üst kamera', '0° · ±30° / ±36°', '', 'top'], ['Alt kamera', 'OV5647 · 54° aşağı', '', 'bot'], ['Örtüşme', '4° · kör nokta yok', '', 'over']]],
+      ['Zekâ', [['Tespit', 'VoxHOD v3 · 321 ms', 'o', 'ai'], ['Doğrulama', 'VoxScout · EffB0', '', 'ai'], ['Rota', 'Flâneur · 60,2 KB', 'o', 'fl']]],
+      ['Gövde', [['Dingil', '250 mm · 5″', '', 'body'], ['Uçuş', 'F405 · M10 GPS', '', 'body'], ['Kütle', '≈480 g', 'h', 'body']]]],
+    ev: [
+      ['YOLUNU SEÇER', () => 'Hazır bir yol yok: Scout gövdelerden uzak durarak alanı kendisi tarar. Üst kamera öndeki ağaçları, alt kamera zemini görür.'],
+      ['ALÇALIR', (c) => `Dallar alçaldı: dron ${c.hb} m’den ${c.lo} m’ye iner. Alt kameranın izi kısalır: ${c.near}–${c.far} m önde.`],
+      ['YAKLAŞIR', () => 'Kişiye benzeyen bir şey görür ve ona yönelir (örnek: tilki). VoxHOD zayıf bir aday verir, VoxScout “kişi değil” der; tilki kaçar, dron aramaya döner.'],
+      ['KAÇAR', () => 'Yolun ortasında bir gövde. Üst kamera uzaktan görür, dron 1–2 sn içinde yana kayar (engelden kaçınma planlanan özellik).'],
+      ['BULUR', () => 'Açıklıkta bir kişi (örnek). Dron ona yönelir; VoxHOD art arda karolarda bulur, VoxScout doğrular. F405 dronu üstünde durdurur, GPS konumu işaretler.'],
+      ['ROTA', (c) => `Yol çatallanır. Flâneur sıradaki arama noktasını seçer (simülasyonda eğitildi); dron ${c.hb} m’ye tırmanıp o yola döner.`],
+    ],
+  },
+  nano: {
+    file: 'voxhod-nano / readme', kick: 'TinyML · Yakın arama, ağaç altı', name: 'VoxHOD Nano', sprite: SPRITE_NANO, badge: 'VOXHOD NANO // MİKRO-SAR',
+    v: 1.4, alt: [1, 4, 2], dip: 0.55, rate: 0.5, treeH: [8, 14], lane: 1.8, weave: 0.7, dodge: 1.4, ppm: 4.6, ppt: 7.5,
+    ld: 'Sık ormanda gövdelerin arasından alçak ve yavaş uçar.',
+    groups: [['Görüş', [['Üst kamera', '0° · köprüde', '', 'top'], ['Alt kamera', 'OV2640 · 54° aşağı', '', 'bot'], ['Örtüşme', '4° · kör nokta yok', '', 'over']]],
+      ['Zekâ', [['Göz', 'XIAO ESP32S3', '', 'ai'], ['Tespit', 'VoxHOD Nano · 75 KB', 'o', 'ai'], ['Hız', '151 ms (P4’te)', 'o', 'ai']]],
+      ['Gövde', [['Dingil', '90 mm · halkalı', '', 'body'], ['Uçuş', 'ESP32-S3 + IMU', '', 'body'], ['Kütle', '≈58 g', 'h', 'body']]]],
+    ev: [
+      ['YOLUNU SEÇER', () => 'Hazır bir yol yok: Nano gövdelerin arasından kendi yolunu seçer, saniyede 1,4 m ile ilerler.'],
+      ['ALÇALIR', (c) => `Alçak dallar: dron ${c.hb} m’den ${c.lo} m’ye iner. Alt kameranın izi kısalır: ${c.near}–${c.far} m önde.`],
+      ['YAKLAŞIR', () => 'Kişiye benzeyen bir şey görür ve yönelir (örnek: tilki). VoxHOD Nano adayı eşiğin altında bırakır; tilki kaçar.'],
+      ['KAÇAR', () => 'Önde bir gövde. Üst kamera görür, dron yaklaşık 1 sn’de yana kayar (engelden kaçınma planlanan özellik).'],
+      ['BULUR', () => 'Gövdenin dibinde bir kişi (örnek). Dron ona yönelir ve üstünde durur; tespit UART ile S3’e gider.'],
+      ['ÇIKAR', (c) => `Dron ${c.hb} m’ye geri yükselir ve aramaya devam eder. Rota seçimi (Flâneur) Scout’ta kalır.`],
+    ],
+  },
+};
+
+// ===================== durum ve senaryo =====================
+// Tek dünya modeli: her nesnenin (s ileri, lat yanal) konumu var. Yandan ve üstten görünüm aynı yatay ölçeği
+// ve aynı dron x'ini kullanır; yandan görünüm yalnız üstten haritadaki şeritte olan nesneleri çizer.
+let cur = 'scout', AGL = 8, BASE = 8, lastNow = performance.now(), HL = null, T0 = performance.now(), frozen = null, holdUntil = 0, DAY = false;
+const LOOP = 30, EV = 5;
+const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let P = null;
+const TOP_H = 64;
+function prepare() {
+  const d = DR[cur];
+  const vAt = (t) => (t < 21 ? d.v : t < 22 ? d.v * (1 - sm(21, 22, t)) : t < 23.6 ? 0 : d.v * sm(23.6, 24.6, t));
+  const N = 3001, S = new Float32Array(N); for (let i = 1; i < N; i++) S[i] = S[i - 1] + vAt((i - .5) * .01) * .01;
+  const Lp = S[N - 1], idx = (t) => { t = ((t % LOOP) + LOOP) % LOOP; return Math.min(N - 1, Math.max(0, t * 100)); };
+  const sAt = (t) => { const i = idx(t), a = Math.floor(i); return S[a] + (S[Math.min(a + 1, N - 1)] - S[a]) * (i - a); };
+  const wrap = (x) => { x = ((x % Lp) + Lp) % Lp; return x > Lp / 2 ? x - Lp : x; };
+  const agl = (t, base) => base * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(25.3, 28.3, t)));
+  const zAt = (s) => 0.04 * d.treeH[0] * (Math.sin((2 * Math.PI * s) / Lp * 2) + 0.6 * Math.sin((2 * Math.PI * s) / Lp * 5 + 1)) + (cur === 'nano' ? 0.08 * Math.sin(s * 3.1) + 0.05 * Math.sin(s * 7.3 + 2) : 0);
+  const R = (TOP_H / 2 - 3) / d.ppm; // üstten şeridin yanal yarı genişliği (m)
+  let rs = 7; const r = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+  const clear = d.lane * 0.55; // gövdeden kaçınma payı
+  let trees = [];
+  for (let s = 0; s < Lp; s += d.lane * (0.5 + 0.55 * r())) {
+    const lat = (r() * 2 - 1) * R * 1.1;
+    if (Math.abs(wrap(s - S[0])) < d.lane * 1.5 && Math.abs(lat) < clear * 2) continue;
+    trees.push({ s, lat, h: d.treeH[0] + (d.treeH[1] - d.treeH[0]) * r(), ph: r() * 6.28, bare: cur === 'nano' ? 0.45 : 0.32 });
+  }
+  // dron yolu: hazır yol yok — arama süpürmesi + gövdeden kaçınma + adaya yaklaşma
+  const sim = (targets) => {
+    const Lt = new Float32Array(N); let L = 0, vL = 0; const vmax = cur === 'scout' ? 3 : 1.1, look = d.lane * 2.4;
+    for (let i = 0; i < N; i++) {
+      const t = i * 0.01, s = S[i];
+      let want = 0.38 * R * Math.sin((2 * Math.PI * t) / LOOP * 2);
+      targets.forEach((g) => { if (t >= g.t0 && t <= g.t1) want = g.lat; });
+      for (const tr of trees) { const f = wrap(tr.s - s); if (f < -0.5 || f > look) continue; const dl = L - tr.lat, m = clear * 1.7; if (Math.abs(dl) < m) want += (dl >= 0 ? 1 : -1) * (m - Math.abs(dl)) * 2.2 * (1 - Math.max(0, f) / look); }
+      vL += ((want - L) * 2.6 - vL * 2.9) * 0.01; vL = Math.max(-vmax, Math.min(vmax, vL)); L += vL * 0.01;
+      Lt[i] = L * (1 - sm(28.6, 30, t));
+    }
+    return Lt;
+  };
+  let Lt = sim([]);
+  const latAtT = (t) => { const i = idx(t), a = Math.floor(i); return Lt[a] + (Lt[Math.min(a + 1, N - 1)] - Lt[a]) * (i - a); };
+  const H0 = d.alt[2];
+  const fox = { s: sAt(12.6) + (cur === 'nano' ? 2.4 : 1.7) * H0 * d.dip, lat: latAtT(10.5) + 0.32 * R };
+  const person = { s: sAt(22.5) + 1.2 * H0, lat: latAtT(19.5) - 0.3 * R };
+  const key = { s: sAt(17.4) + 1.4 * d.lane, lat: latAtT(17.4), h: d.treeH[1], ph: 1, bare: cur === 'nano' ? 0.45 : 0.32, key: true };
+  trees = trees.filter((tr) => !(Math.abs(wrap(tr.s - fox.s)) < clear * 2 && Math.abs(tr.lat - fox.lat) < clear * 2) && !(Math.abs(wrap(tr.s - person.s)) < clear * 2.5 && Math.abs(tr.lat - person.lat) < clear * 2.5) && !(Math.abs(wrap(tr.s - key.s)) < d.lane && Math.abs(tr.lat - key.lat) < clear * 2.5));
+  trees.push(key);
+  Lt = sim([{ t0: 10.2, t1: 12.9, lat: fox.lat }, { t0: 19.4, t1: 25.2, lat: person.lat }]);
+
+  // baş yönü: hız yönünden türetilir ama yumuşak — durunca yönünü korur, ±34° ile sınırlı, saniyede en çok ~50° döner
+  const HD = new Float32Array(N);
+  { let h = 0, hv = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
+      const a = Math.max(0, i - 30), b = Math.min(N - 1, i + 30), vf = S[b] - S[a], vl = Lt[b] - Lt[a], sp = Math.hypot(vf, vl);
+      let want = sp > 1e-5 ? Math.atan2(vl, Math.max(vf, 1e-6)) : h;
+      want = Math.max(-0.6, Math.min(0.6, want)) + 0;
+      want = h + (want - h) * Math.min(1, sp / (d.v * 0.3));
+      hv += ((want - h) * 7 - hv * 5.3) * 0.01; hv = Math.max(-0.9, Math.min(0.9, hv)); h += hv * 0.01; HD[i] = h;
+    } }
+  const yawAt = (t) => { const i = idx(t), a = Math.floor(i); return HD[a] + (HD[Math.min(a + 1, N - 1)] - HD[a]) * (i - a); };
+  const floor = [];
+  if (cur === 'nano') for (let s2 = 0; s2 < Lp; s2 += 0.7 + 1.1 * r()) {
+    const lat = (r() * 2 - 1) * R * 1.1, kind = r();
+    if (Math.abs(wrap(s2 - person.s)) < 1 && Math.abs(lat - person.lat) < 1) continue;
+    floor.push(kind < 0.5 ? { k: 'bush', s: s2, lat, w: 0.35 + 0.45 * r(), h: 0.25 + 0.3 * r() } : kind < 0.8 ? { k: 'rock', s: s2, lat, w: 0.18 + 0.18 * r() } : { k: 'log', s: s2, lat, len: 1.2 + 1.2 * r(), dia: 0.32 + 0.12 * r() });
+  }
+  P = { d, sAt, latAt: latAtT, yawAt, agl, zAt, trees, fox, person, Lp, wrap, floor, R };
+}
+
+// ===================== geometri =====================
+function rayHit(S, H, deg) { const tn = Math.tan(deg * D2R); for (let x = 0.02; x < 60 * AGL; x += 0.02 * Math.max(1, AGL / 4)) if (H + x * tn <= P.zAt(S + x)) return x; return null; }
+const halfBot = (S, H, x) => (x * Math.cos(P_BOT * D2R) + (H - P.zAt(S + x)) * Math.sin(P_BOT * D2R)) * Math.tan(H_BOT * D2R);
+
+// ===================== paletler (sitenin) =====================
+const PAL = {
+  far: ['#0b0907', '#1d1814', '#2c2621', '#463e36'].map(PX), near: ['#0b0907', '#0b0907', '#3a1a08', '#b24d0a'].map(PX), key: ['#0b0907', '#3b342d', '#8d8a83', '#cecdc9'].map(PX),
+  ground: ['#0b0907', '#15110e', '#2c2621'].map(PX), hot: PX('#ed670f'), ink: PX('#f6f5f1'), mute: PX('#9f9b92'), ink2: PX('#cecdc9'),
+};
+const cs = document.getElementById('cs'), ct = document.getElementById('ct');
+const BS = makeBuf(cs.width, cs.height), BT = makeBuf(ct.width, ct.height);
+const dim = (layer) => HL && layer !== HL;
+function dither(buf, x, y, col, density) { if (BAYER[(y & 3) * 4 + (x & 3)] < density) buf.set(x, y, col); }
+function lineB(buf, x0, y0, x1, y1, col, dash = 0) { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy, n = 0; for (let k = 0; k < 1500; k++) { if (!dash || n++ % (dash * 2) < dash) buf.set(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } }
+function fillPoly(buf, pts, fn) { let y0 = Infinity, y1 = -Infinity; pts.forEach(([, y]) => { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); for (let y = Math.max(0, Math.ceil(y0)); y <= Math.min(buf.h - 1, y1); y++) { const xs = []; for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + ((y - ay) / (by - ay)) * (bx - ax)); } xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i])); x <= Math.min(buf.w - 1, xs[i + 1]); x++) fn(x, y); } }
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const SIDE_SP = { scout: ['22.......22', '.1...1...1.', '11111111111', '..1.2.2.1..', '..1.....1..'], nano: ['222.....222', '.1..111..1.', '.111121111.', '.1...2...1.'] };
+const TOP_SP = { scout: ['2.....2', '.1...1.', '..111..', '..121..', '..111..', '.1...1.', '1.....1'], nano: ['22...22', '2.1.1.2', '..111..', '..121..', '..111..', '2.1.1.2', '22...22'] };
+const FOX_SIDE = ['.........o.o', '.........ooo', 'W.oooooooookW', '.WWoooooooo..', '...o.o...o.o.'];
+const PERSON_SIDE = ['.W.', 'WWW', '.W.', 'WWW', 'WWW', 'W.W', 'W.W'];
+const FOX_TOP = ['W.....', 'ooooo.', '.ooooo', '....oW'];
+const PERSON_TOP = ['.W.', 'WWW', '.W.', 'W.W'];
+function art(buf, rows, x0, y0, flip = false) { const OUT = PX('#0b0907'); for (const pass of [0, 1]) rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; const ii = flip ? r.length - 1 - i : i, c = ch === 'o' ? PX('#ff7a1f') : ch === 'W' ? PAL.ink : ch === 'k' ? PX('#3b342d') : PAL.mute; if (pass === 0) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) buf.set(x0 + ii + a, y0 + j + b, OUT); } else buf.set(x0 + ii, y0 + j, c); })); }
+function stamp(buf, rows, cx, cy, light = true) { const w = rows[0].length, h = rows.length; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') buf.set(cx - (w >> 1) + i, cy - (h >> 1) + j, ch === '1' ? (light ? PAL.ink : PAL.mute) : PAL.hot); })); }
+
+// ===================== gökyüzü: gece (ay) / gündüz (güneş); aya-güneşe tıklayınca değişir =====================
+let SKY = null, SKYKEY = '';
+const sunPos = (W) => [Math.round(W * 0.88), cur === 'nano' ? 22 : 12];
+function skyBuf(W, H) {
+  const key = W + 'x' + H + DAY + cur; if (SKYKEY === key) return SKY; SKYKEY = key;
+  const b = makeBuf(W, H);
+  const G = DAY ? ['#5c554e', '#8d8a83', '#b9b6af', '#cecdc9'].map(PX) : ['#0b0907', '#120b07', '#2a1409', '#6e2f08'].map(PX);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) b.data[y * W + x] = tone(G, DAY ? 0.15 + 0.75 * (y / H) : Math.pow(y / H, 2.2) * 0.62, x, y);
+  const [mx, my] = sunPos(W), mr = 6;
+  if (DAY) {
+    const SP = ['#b24d0a', '#ed670f', '#ffb98a'].map(PX);
+    for (let a = -mr - 3; a <= mr + 3; a++) for (let c = -mr - 3; c <= mr + 3; c++) { const d = Math.hypot(a, c); if (d <= mr) b.set(mx + a, my + c, tone(SP, 0.5 + 0.5 * (1 - d / mr), mx + a, my + c)); else if (d <= mr + 3 && BAYER[((my + c) & 3) * 4 + ((mx + a) & 3)] < 0.25 * (1 - (d - mr) / 3)) b.set(mx + a, my + c, SP[2]); }
+  } else {
+    const MP = ['#8d8a83', '#cecdc9', '#f6f5f1'].map(PX);
+    for (let a = -mr; a <= mr; a++) for (let c = -mr; c <= mr; c++) { const d = Math.hypot(a, c); if (d <= mr) { const shade = Math.hypot(a + 2.5, c - 1.5) > mr * 0.95; b.set(mx + a, my + c, shade ? PX('#1d1814') : tone(MP, 0.55 + 0.4 * (1 - d / mr), mx + a, my + c)); } }
+    [[1, -2], [-2, 2], [2, 3]].forEach(([a, c]) => b.set(mx + a, my + c, PX('#8d8a83')));
+  }
+  SKY = b.data; return SKY;
+}
+function cloudDraw(buf, cx, cy, w, h, seed) {
+  const pal = (DAY ? ['#8d8a83', '#b9b6af', '#cecdc9', '#f6f5f1'] : ['#0b0907', '#1d1814', '#3b342d', '#5c554e']).map(PX);
+  for (let y = Math.floor(cy - h); y <= cy + h; y++) for (let x = Math.floor(cx - w / 2); x <= cx + w / 2; x++) {
+    const u = (x - cx) / (w / 2), v = (y - cy) / h, bump = 0.35 * Math.sin(u * 3 + seed);
+    const k = 1 - (u * u + ((v - bump * 0.4) ** 2) * 1.6);
+    if (k > 0 && BAYER[(y & 3) * 4 + (x & 3)] < 0.55) buf.set(x, y, tone(pal, 0.2 + 0.6 * k - 0.3 * Math.max(0, v), x, y));
+  }
+}
+
+// ===================== kare =====================
+function frame(t) {
+  const d = P.d, S = P.sAt(t), Ld = P.latAt(t), H = Math.max(P.agl(t, BASE), 4 / d.ppm) + P.zAt(S);
+  const yaw = P.yawAt(t);
+  const near = rayHit(S, H, -(P_BOT + V_BOT)), far = rayHit(S, H, -(P_BOT - V_BOT)), top = rayHit(S, H, -V_TOP);
+  const wind = Math.sin(t * 1.3), ppm = d.ppm, xd = 40;
+  const W = BS.w, Hh = BS.h;
+  const X = (s) => xd + (s - S) * ppm, Y = (z) => Hh - 6 - z * ppm;
+  const wrapS = (o) => { const k = Math.round((S - o.s) / P.Lp); return { ...o, s: o.s + k * P.Lp }; };
+  const inStrip = (o) => Math.abs(o.lat - Ld) <= P.R + 0.5 && X(o.s) > -30 && X(o.s) < W + 30;
+  const copies = (arr) => arr.flatMap((o) => { const k = Math.round((S - o.s) / P.Lp); return [-1, 0, 1, 2].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
+  const trees = copies(P.trees).filter(inStrip), floor = copies(P.floor).filter(inStrip);
+  // ---------- YANDAN ----------
+  BS.data.set(skyBuf(W, Hh));
+  if (!DAY) {
+    for (let i = 0; i < 40; i++) { const x = Math.floor(((hash(i) * W * 3 - S * ppm * 0.03) % W + W) % W), y = Math.floor(hash(i + 50) * Hh * 0.45); if ((Math.floor(t * 2 + i * 3) % 7) !== 0 && hash(i + 7) > 0.3) BS.set(x, y, hash(i + 9) > 0.8 ? PAL.hot : PAL.mute); }
+    [[0.22, 0.16], [0.62, 0.1]].forEach(([a, b], i) => { const x = Math.floor(((a * W - S * ppm * 0.05) % W + W) % W), y = Math.floor(b * Hh); if ((Math.floor(t * 1.5) + i) % 3) for (let k = -2; k <= 2; k++) { BS.set(x + k, y, PAL.ink); BS.set(x, y + k, PAL.ink); } });
+  }
+  cloudDraw(BS, ((0.3 * W - t * 1.2) % (W + 60) + W + 60) % (W + 60) - 30, Hh * 0.2, 34, 6, 3);
+  cloudDraw(BS, ((0.7 * W - t * 0.8) % (W + 60) + W + 60) % (W + 60) - 30, Hh * 0.3, 26, 5, 11);
+  for (let x = 0; x < W; x++) { const u = x + S * ppm * 0.15, hz = Math.round(Hh - 15 - 5 * Math.sin(u * 0.03) - 3 * Math.sin(u * 0.11 + 2)); for (let y = hz; y < Hh; y++) dither(BS, x, y, DAY ? PX('#8d8a83') : PX('#1d1814'), 0.6); }
+  const GT = new Int16Array(W);
+  for (let x = 0; x < W; x++) { const z = P.zAt(S + (x - xd) / ppm), yt = Math.round(Y(z)); GT[x] = yt; for (let y = yt; y < Hh; y++) BS.set(x, y, tone(PAL.ground, 0.25 + (y - yt) * 0.05, x, y)); BS.set(x, yt, PAL.far[3]); }
+  const above = { set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && x < W && y < GT[x]) BS.set(x, y, c); } };
+  const gAt = (x) => GT[Math.max(0, Math.min(W - 1, Math.round(x)))];
+  const drawTree = (tr, front) => { const depth = Math.min(1, Math.abs(tr.lat - Ld) / P.R); pine(above, tr.key ? PAL.key : front ? PAL.near : PAL.far, X(tr.s), gAt(X(tr.s)), tr.h * ppm, front ? 1 : -1, tr.key ? (dim('top') ? 0.35 : 0.62) : front ? 0.14 : 0.7 - 0.35 * depth, wind * 1.6 * Math.sin(tr.ph + t * 0.7), tr.bare); };
+  const BUSH = ['#0b0907', '#1d1814', '#2c2621', '#463e36', '#5c554e'].map(PX);
+  const drawFloor = (o) => {
+    const cx = Math.round(X(o.s)), g = gAt(cx);
+    if (o.k === 'bush') { const w = Math.max(2, Math.round(o.w * ppm)), h = Math.max(2, Math.round(o.h * ppm)); for (let a = -w; a <= w; a++) { const hh = Math.round(h * Math.sqrt(Math.max(0, 1 - (a / w) ** 2))); for (let b = 1; b <= hh; b++) above.set(cx + a, g - b, tone(BUSH, 0.35 + 0.55 * (b / h) + 0.2 * (a / w), cx + a, g - b)); } }
+    else if (o.k === 'rock') { const w = Math.max(2, Math.round(o.w * ppm * 1.4)); for (let a = -w; a <= w; a++) { const hh = Math.max(1, Math.round(w * 0.8 * Math.sqrt(Math.max(0, 1 - (a / (w + 0.5)) ** 2)))); for (let b = 1; b <= hh; b++) above.set(cx + a, g - b, b === hh && a < 0 ? PX('#b9b6af') : b > hh * 0.5 ? PX('#8d8a83') : PX('#5c554e')); } }
+    else { const L = Math.round(o.len * ppm), dia = Math.max(3, Math.round(o.dia * ppm)); for (let a = 0; a < L; a++) for (let b = 1; b <= dia; b++) above.set(cx + a, g - b, b === dia ? PX('#5c554e') : (a + b * 3) % 7 === 0 ? PX('#1d1814') : PX('#3b342d')); for (let b = 1; b <= dia; b++) for (let a = 0; a < 2; a++) above.set(cx + L + a, g - b, Math.abs(b - (dia + 1) / 2) < 1 ? PX('#6e2f08') : PX('#b9b6af')); }
+  };
+  const backFloor = floor.filter((o) => o.lat >= Ld).sort((a, b) => b.lat - a.lat), frontFloor = floor.filter((o) => o.lat < Ld).sort((a, b) => b.lat - a.lat);
+  const backTrees = trees.filter((o) => o.lat >= Ld || o.key).sort((a, b) => b.lat - a.lat), frontTrees = trees.filter((o) => o.lat < Ld && !o.key).sort((a, b) => b.lat - a.lat);
+  backTrees.forEach((tr) => drawTree(tr, false)); backFloor.forEach(drawFloor);
+  const fs = foxState(t), ps = personState(t), LBL = {};
+  const foxLat = P.fox.lat + fs.run, foxIn = Math.abs(foxLat - Ld) <= P.R;
+  const HS = [];
+  if (fs.cand && foxIn && !dim('ai')) { const fxx = Math.round(X(P.fox.s)), g = Math.min(...[0, 4, 8, 12].map((k) => gAt(fxx - 6 + k))), yb = g - 6 - Math.round(fs.jump * 5); HS.push([fxx, yb + 2, 7, 3, fs.reject]); }
+  if (ps.cand && Math.abs(P.person.lat - Ld) <= P.R && !dim('ai')) { const x0 = Math.round(X(P.person.s)); HS.push([x0, gAt(x0) - 5, 2, 4, false, !ps.conf]); }
+  const lx = xd + 3, ly = Y(H);
+  lineB(BS, lx, ly, lx + 400, ly - 400 * Math.tan(V_TOP * D2R), dim('top') ? PAL.far[3] : PAL.ink2, 2); lineB(BS, lx, ly, lx + 400, ly + 400 * Math.tan(V_TOP * D2R), dim('top') ? PAL.far[3] : PAL.ink2, 2);
+  if (near != null) {
+    const fx = far != null ? far : (W - xd) / ppm, pts = [[lx, ly]];
+    for (let x = near; x <= fx; x += 0.05 * Math.max(1, AGL / 3)) pts.push([X(S + x), gAt(X(S + x))]);
+    fillPoly(BS, pts, (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, dim('bot') ? 0.1 : 0.28); });
+    lineB(above, lx, ly, pts[1][0], pts[1][1] - 1, PAL.hot); lineB(above, lx, ly, pts[pts.length - 1][0], pts[pts.length - 1][1] - 1, PAL.hot);
+    if (top != null && far != null && top < far) for (let x = top; x <= far; x += 0.05) { const xx = Math.round(X(S + x)); if (xx % 2 === 0) { above.set(xx, gAt(xx) - 1, dim('over') ? PAL.far[3] : PAL.ink); above.set(xx, gAt(xx) - 2, dim('over') ? PAL.far[3] : PAL.ink); } }
+    if (!dim('ai')) { const sx = near + (fx - near) * ((t % 1.5) / 1.5), hx = X(S + sx); lineB(above, lx, ly, hx, gAt(hx) - 1, PAL.hot); above.set(hx, gAt(hx) - 1, PAL.ink); }
+  }
+  if (fs.vis && foxIn) { const fxx = Math.round(X(P.fox.s)); if (fxx > -14 && fxx < W + 2) { const g = Math.min(...[0, 4, 8, 12].map((k) => gAt(fxx - 6 + k))); const yb = g - 6 - Math.round(fs.jump * 5); art(above, FOX_SIDE, fxx - 6, yb, fs.run > 0); LBL.fs = [fxx, yb - 2]; } }
+  const px0 = Math.round(X(P.person.s));
+  if (Math.abs(P.person.lat - Ld) <= P.R && px0 > -3 && px0 < W + 2) { const g = gAt(px0); art(above, PERSON_SIDE, px0 - 1, g - 8); if (ps.conf) { for (let k = 0; k < 3; k++) above.set(px0, g - 11 - k, PAL.hot); above.set(px0 + 1, g - 13, PAL.hot); above.set(px0 + 2, g - 13, PAL.hot); } if (t > 18 && t < 25.5) LBL.ps = [px0, g - 10]; }
+  drawHoles(BS, HS);
+  stamp(above, SIDE_SP[cur], xd, Math.round(ly), !dim('body'));
+  frontFloor.forEach(drawFloor); frontTrees.forEach((tr) => drawTree(tr, true));
+  if (cur === 'nano') { const LEAF = DAY ? ['#1d1814', '#2c2621', '#463e36', '#5c554e'].map(PX) : PAL.far; for (let x = 0; x < W; x++) { const u = x + S * ppm * 0.9, depth = 7 + Math.round(4 * Math.sin(u * 0.07) + 3 * Math.sin(u * 0.19 + 1)); for (let y = 0; y < depth; y++) { const v = 0.55 - 0.45 * (y / depth) + 0.2 * (hash(Math.floor(u / 3) * 13 + y) - 0.5); if (y < depth - 2 || hash(Math.floor(u) * 7 + y) > 0.5) BS.set(x, y, tone(LEAF, 1 - v, x, y)); } } }
+  flush(BS, cs);
+  // ---------- ÜSTTEN (aynı ölçek, aynı dron x'i: iki harita dikey hizalı) ----------
+  const W2 = BT.w, H2 = BT.h, cy = H2 / 2;
+  const T = (s, lat) => [X(s), cy - (lat - Ld) * ppm];
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(PAL.ground, 0.3, x, y);
+  for (let k = 1; k <= 40; k++) { const tt = t - k * 0.2; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0) BT.set(x, y, PAL.far[3]); }
+  const rot = (fwd, lat) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [xd + (fwd * c - lat * s2) * ppm, cy - (fwd * s2 + lat * c) * ppm]; };
+  const HT = [];
+  if (fs.cand && fs.vis && !dim('ai')) { const [x, y] = T(P.fox.s, foxLat); HT.push([x - 0.5, y - 0.5, 4, 3, fs.reject]); }
+  if (ps.cand && !dim('ai')) { const [x, y] = T(P.person.s, P.person.lat); HT.push([x, y - 0.5, 2, 3, false, !ps.conf]); }
+  if (top != null) { const x1 = (W2 - xd) / ppm + 10, tt = Math.tan(H_TOP * D2R); const a = rot(top, top * tt), b = rot(x1, x1 * tt), c = rot(top, -top * tt), e = rot(x1, -x1 * tt); const col = dim('top') ? PAL.far[3] : PAL.ink2; lineB(BT, a[0], a[1], b[0], b[1], col, 2); lineB(BT, c[0], c[1], e[0], e[1], col, 2); lineB(BT, a[0], a[1], c[0], c[1], col, 2); }
+  if (near != null) {
+    const fx = far != null ? far : (W2 - xd) / ppm + 5, L = [], Rr = [];
+    for (let i = 0; i <= 14; i++) { const x = near + ((fx - near) * i) / 14, hw = halfBot(S, H, x); L.push(rot(x, hw)); Rr.push(rot(x, -hw)); }
+    const poly = [...L, ...Rr.reverse()];
+    fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('bot') ? 0.1 : 0.28); });
+    for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); }
+    if (top != null && far != null && top < far) for (let x = top; x <= far; x += (far - top) / 5) { const hw = Math.min(halfBot(S, H, x), x * Math.tan(H_TOP * D2R)), a = rot(x, hw), b = rot(x, -hw); lineB(BT, a[0], a[1], b[0], b[1], dim('over') ? PAL.far[3] : PAL.ink, 1); }
+    if (!dim('ai')) { const sx = near + (fx - near) * ((t % 1.5) / 1.5), hw = halfBot(S, H, sx), a = rot(sx, hw), b = rot(sx, -hw); lineB(BT, a[0], a[1], b[0], b[1], PAL.ink); }
+  }
+  floor.forEach((o) => { const [x, y] = T(o.s, o.lat);
+    if (o.k === 'bush') { const r = Math.max(1.5, o.w * ppm); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) dither(BT, Math.round(x + a), Math.round(y + b), PX('#463e36'), 0.55); }
+    else if (o.k === 'rock') { const r = Math.max(1, Math.round(o.w * ppm)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) BT.set(x + a, y + b, a + b < 0 ? PX('#b9b6af') : PX('#5c554e')); }
+    else { const L = Math.round(o.len * ppm), w = Math.max(2, Math.round(o.dia * ppm)); for (let a = 0; a < L; a++) for (let b = 0; b < w; b++) BT.set(x + a, y + b, b === 0 ? PX('#5c554e') : PX('#3b342d')); for (let b = 0; b < w; b++) BT.set(x + L, y + b, PX('#b9b6af')); } });
+  trees.forEach((tr) => { const [x, y] = T(tr.s, tr.lat); const r = Math.max(2, tr.h * 0.2 * ppm * (1 - tr.bare * 0.5)), swx = wind * Math.sin(tr.ph + t * 0.7) * 0.6; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const dd = Math.hypot(a, b); if (dd <= r && dd > r - 1.1) BT.set(Math.round(x + a + swx), Math.round(y + b), tr.key ? PAL.key[2] : PAL.far[3]); } for (let a = -1; a <= 0; a++) for (let b = -1; b <= 0; b++) BT.set(Math.round(x) + a, Math.round(y) + b, tr.key ? PAL.ink2 : PX('#5c554e')); });
+  if (fs.vis) { const [x, y] = T(P.fox.s, foxLat); art(BT, FOX_TOP, Math.round(x) - 3, Math.round(y) - 2); LBL.ft = [x, y - 6]; }
+  { const [x, y] = T(P.person.s, P.person.lat); art(BT, PERSON_TOP, Math.round(x) - 1, Math.round(y) - 2); if (ps.conf && cur === 'scout') for (let k = 4; k < 8; k++) BT.set(x, y - k, PAL.hot); if (t > 18 && t < 25.5) LBL.pt = [x, y - 7]; }
+  if (cur === 'scout' && t > 25 && t < 29.8) {
+    const H0 = d.alt[2], picks = [[S + 2.4 * H0, Ld + 0.5 * P.R], [S + 2.8 * H0, Ld - 0.45 * P.R], [S + 3.2 * H0, Ld + 0.05 * P.R]];
+    picks.forEach(([s, l], i) => { const [x, y] = T(s, l), on = i === 0 && t > 26.2; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) BT.set(x + a, y + b, on ? PAL.hot : dim('fl') ? PAL.far[3] : PAL.ink2); });
+    if (t > 26.2 && !dim('fl')) { const [x, y] = T(picks[0][0], picks[0][1]); lineB(BT, xd + 4, cy, x, y, PAL.hot, 2); }
+  }
+  drawHoles(BT, HT);
+  stamp(BT, TOP_SP[cur], xd, Math.round(cy), !dim('body'));
+  flush(BT, ct);
+  return { near, far, agl: H - P.zAt(S), ppm, ppt: ppm, LBL };
+}
+function box(buf, x, y, r, rejected, dashed, ry = r) { const c = rejected ? PAL.mute : PAL.hot, dl = dashed ? 1 : 0; lineB(buf, x - r, y - ry, x + r, y - ry, c, dl); lineB(buf, x - r, y + ry, x + r, y + ry, c, dl); lineB(buf, x - r, y - ry, x - r, y + ry, c, dl); lineB(buf, x + r, y - ry, x + r, y + ry, c, dl); if (rejected) lineB(buf, x - r, y + ry, x + r, y - ry, c); }
+// aday çerçevesi: model bir şey yakaladığında (gerçek olsun ya da olmasın) turuncu izde yalnız o nesnenin sığacağı kadar alan açılır,
+// çerçeve tam o alanı sarar. Öğe: [merkez x, merkez y, yarım genişlik, yarım yükseklik, reddedildi, kesikli]
+const inHole = (H, x, y) => H.some(([cx, cy, rx, ry]) => Math.abs(x - cx) <= rx && Math.abs(y - cy) <= ry);
+const drawHoles = (buf, H) => H.forEach(([x, y, rx, ry, rj, ds]) => box(buf, Math.round(x), Math.round(y), rx + 1, rj, ds, ry + 1));
+function foxState(t) { return { vis: t > 9 && t < 15, jump: t > 12.6 && t < 13.2 ? Math.sin(((t - 12.6) / 0.6) * Math.PI) : 0, run: t > 12.9 ? (cur === 'scout' ? 5 : 2.4) * (t - 12.9) : 0, cand: t > 11.2 && t < 12.9, reject: t > 11.9 && t < 12.9 }; }
+function personState(t) { return { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 }; }
+// ay/güneşe tıklama: gündüz ↔ gece
+cs.addEventListener('click', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width); if (Math.hypot(bx - mx, by - my) < 11) { DAY = !DAY; SKYKEY = ''; } });
+cs.addEventListener('mousemove', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width), on = Math.hypot(bx - mx, by - my) < 11; cs.style.cursor = on ? 'pointer' : ''; cs.title = on ? (DAY ? 'Geceye geç' : 'Gündüze geç') : ''; });
+
+// ===================== künye, günlük, ölçek =====================
+const fmt = (x) => (Math.abs(x) >= 10 ? Math.round(x).toString() : x.toFixed(1).replace('.', ','));
+function renderSide() {
+  const d = DR[cur];
+  document.getElementById('side').innerHTML = `<div class="tabname"><i></i>${d.file}</div>
+    <div class="head"><canvas id="spr" aria-hidden="true"></canvas><div><p class="kick">${d.kick}</p><h2>${d.name}</h2></div></div>
+    <p class="ld">${d.ld}</p>
+    ${d.groups.map(([g, rows], i) => `<section class="grp"><h3><b>0${i + 1} /</b> ${g.toUpperCase()}</h3><ul>${rows.map(([k, v, s, hl]) => `<li tabindex="0" data-hl="${hl}"><span class="k">${k}</span><span class="v">${v}${s ? `<i class="dot ${s}" title="${s === 'o' ? 'ölçüldü' : 'hesap'}"></i>` : ''}</span></li>`).join('')}</ul></section>`).join('')}
+    <div class="reads"><div><b id="r1">—</b><span>yerden yükseklik</span></div><div><b id="r2">—</b><span>alt kamera izi</span></div></div>`;
+  drawSprite(document.getElementById('spr'), d.sprite, 3);
+  document.getElementById('badge').textContent = d.badge;
+  document.getElementById('logname').textContent = (cur === 'scout' ? 'voxscout' : 'nano') + ' / olay.log';
+  document.getElementById('dots').innerHTML = d.ev.map((e, i) => `<button data-i="${i}" aria-label="Olay ${i + 1}: ${e[0].toLowerCase()}">${i + 1}</button>`).join('');
+  document.querySelectorAll('#side li').forEach((li) => { const on = () => (HL = li.dataset.hl), off = () => (HL = null); li.addEventListener('mouseenter', on); li.addEventListener('focus', on); li.addEventListener('mouseleave', off); li.addEventListener('blur', off); });
+  document.querySelectorAll('#dots button').forEach((b) => b.addEventListener('click', () => { frozen = +b.dataset.i * EV + 2.6; holdUntil = performance.now() + 6000; }));
+  const r = document.getElementById('alt'); r.min = d.alt[0]; r.max = d.alt[1]; r.step = cur === 'scout' ? 1 : 0.5; r.value = AGL; document.getElementById('altv').textContent = fmt(AGL) + ' m';
+}
+let lastEv = -1, lastTxt = 0;
+function hud(t, R) {
+  const d = DR[cur], e = Math.floor(t / EV) % 6, now = performance.now();
+  if (now - lastTxt > 150) { lastTxt = now; document.getElementById('r1').textContent = fmt(R.agl) + ' m'; document.getElementById('r2').textContent = R.near != null ? `${fmt(R.near)}–${R.far != null ? fmt(R.far) : 'ufuk'} m` : '—'; }
+  if (e !== lastEv) {
+    lastEv = e;
+    const lo = AGL * d.dip, nearLo = (lo / Math.tan((P_BOT + V_BOT) * D2R)), farLo = (lo / Math.tan((P_BOT - V_BOT) * D2R));
+    const c = { hb: fmt(AGL), lo: fmt(lo), near: fmt(nearLo), far: fmt(farLo) };
+    document.getElementById('cst').textContent = d.ev[e][0];
+    document.getElementById('logn').textContent = `${e + 1}/6`;
+    document.getElementById('ctx').textContent = d.ev[e][1](c);
+    document.querySelectorAll('#dots button').forEach((b) => b.setAttribute('aria-current', +b.dataset.i === e));
+    const map = ['top', 'bot', 'ai', 'top', 'ai', cur === 'scout' ? 'fl' : 'body'];
+    document.querySelectorAll('#side li').forEach((li) => li.classList.toggle('hl', li.dataset.hl === map[e]));
+  }
+}
+function scales(R) {
+  const pick = (p) => { for (const m of [0.5, 1, 2, 5, 10, 20, 50]) if (m * p * 2 >= 34) return m; return 100; };
+  const a = pick(R.ppm), b = pick(R.ppt);
+  document.getElementById('sc1').style.width = (a * R.ppm * 2).toFixed(0) + 'px'; document.getElementById('sc1t').textContent = fmt(a) + ' m';
+  document.getElementById('sc2').style.width = (b * R.ppt * 2).toFixed(0) + 'px'; document.getElementById('sc2t').textContent = fmt(b) + ' m';
+}
+
+function labels(L) {
+  [['l-fs', 'fs'], ['l-ps', 'ps'], ['l-ft', 'ft'], ['l-pt', 'pt']].forEach(([id, k]) => { const el = document.getElementById(id), p = L[k]; if (!p || p[0] < 4 || p[0] > 274) { el.style.display = 'none'; return; } el.style.display = 'block'; el.style.left = p[0] * 2 + 'px'; el.style.top = Math.max(16, p[1] * 2) + 'px'; });
+}
+// ===================== döngü =====================
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hoverPause = false;
+function loop() {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
+  // irtifa değişince dron gerçekçi hızla iner/çıkar (zemin değil)
+  const step = DR[cur].rate * 1.6 * dt; BASE += Math.max(-step, Math.min(step, AGL - BASE)); if (reduce) BASE = AGL;
+  let t;
+  if (frozen != null && (now < holdUntil || hoverPause || reduce)) { t = frozen; T0 = now - t * 1000; }
+  else { frozen = null; t = ((now - T0) / 1000) % LOOP; }
+  if (reduce && frozen == null) t = 2.6;
+  const R = frame(t); hud(t, R); scales(R); labels(R.LBL);
+  if (!reduce) requestAnimationFrame(loop);
+}
+function boot() { prepare(); renderSide(); lastEv = -1; }
+document.getElementById('alt').addEventListener('input', (e) => { AGL = +e.target.value; document.getElementById('altv').textContent = fmt(AGL) + ' m'; lastEv = -1; if (reduce) loop(); });
+document.querySelectorAll('.switch .chip').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.m; AGL = BASE = DR[cur].alt[2]; T0 = performance.now(); frozen = null; document.querySelectorAll('.switch .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); boot(); if (reduce) loop(); }));
+['vside', 'vtop'].forEach((id) => { const el = document.getElementById(id); el.addEventListener('mouseenter', () => { hoverPause = true; if (frozen == null) frozen = ((performance.now() - T0) / 1000) % LOOP; }); el.addEventListener('mouseleave', () => { hoverPause = false; holdUntil = 0; }); });
+function fit() { const box = document.getElementById('fit'), vp = document.getElementById('vp'), s = Math.min(1, box.clientWidth / 816); vp.style.transform = `scale(${s})`; box.style.height = 480 * s + 2 + 'px'; }
+window.addEventListener('resize', fit);
+boot(); fit(); loop();
+
+// site içi gömme: ?embed=1&m=<dron>
+(() => {
+  const q = new URLSearchParams(location.search); if (!q.has('embed')) return;
+  document.documentElement.classList.add('embed');
+  const b = document.querySelector(`.switch .chip[data-m="${q.get('m')}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+  const ef = () => { const vp = document.getElementById('vp'), box = document.getElementById('fit'), s = Math.min(innerWidth / 814, innerHeight / 480);
+    vp.style.transform = `scale(${s})`; vp.style.marginLeft = Math.max(0, (innerWidth - 814 * s) / 2) + 'px'; box.style.height = 480 * s + 'px'; };
+  addEventListener('resize', ef); ef();
+})();
+</script>

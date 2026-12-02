@@ -14,6 +14,7 @@
    ========================================================== */
 
 import * as THREE from './three.module.js';
+import { buildMarine } from './deniz3d.js';
 
 // Dron tasarım sürümü:
 //   'v3' = v2 gövdesi + çift kamera (0° ufuk + 54° SAR) ve araziye kilitli kare tarama ızgarası
@@ -2015,6 +2016,12 @@ function initStylizedLab3D(container) {
       sweepStrip(nanoScanBar, fpN, 0.5 + 0.5 * Math.sin(t * 1.8));
       cellRing(targetCell, fpN, GRID_N, Math.sin(t * 1.1), Math.cos(t * 0.85), 2, INSET);
     };
+    // deniz ailesi: 03 Vox-Offshore, 04 Vox-Subsea (deniz3d.js)
+    V2.marine = buildMarine({
+      THREE, scene, mkKit, toonMat, addCadEdge, registerExplode, enableShadows, toonGrad, fovPyramid, edgeMat,
+      M: { matCarbon, matDark, matHot, matCopper, matGold, matSilver, matBone, matGlass, matHotLed, matBoneLed, matBladeV2, matPcbGreen },
+      tex: { texGreen, texDark, texP4 },
+    });
   }
 
   /* ==========================================================
@@ -2532,7 +2539,24 @@ function initStylizedLab3D(container) {
   infoEl.addEventListener('pointerdown', (e) => e.stopPropagation());
   infoEl.addEventListener('wheel', (e) => e.stopPropagation());
   container.appendChild(infoEl);
+  // Dron Bilgisi: dört dron için canlı bilgi paneli (bilgi/orman.html, bilgi/deniz.html) 3D alanın içinde açılır;
+  // panel açıkken 3D çizim durur. Metin listesi (INFO_V2) paneli olmayan modeller için yedek.
+  const PANEL = { drone: ['orman', 'scout'], nano: ['orman', 'nano'], offshore: ['deniz', 'offshore'], subsea: ['deniz', 'subsea'] };
+  const panelEl = document.createElement('iframe');
+  panelEl.title = 'Dron bilgisi paneli';
+  panelEl.hidden = true;
+  panelEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:5;background:#15110e;';
+  container.appendChild(panelEl);
   function renderInfo(key, show) {
+    const pn = DRONE_DESIGN === 'v3' ? PANEL[key] : null;
+    if (show && pn) {
+      const src = `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}`;
+      if (panelEl.getAttribute('src') !== src) panelEl.setAttribute('src', src);
+      panelEl.hidden = false;
+      infoEl.hidden = true;
+      return;
+    }
+    panelEl.hidden = true;
     const d = INFO_V2[key];
     if (!d || !show) {
       infoEl.hidden = true;
@@ -2604,7 +2628,7 @@ function initStylizedLab3D(container) {
       specs: [
         ['Tespit Zinciri', 'VoxHOD → VoxScout (EffB0 int8)'],
         ['Hız (ESP32-P4)', '321 ms/karo (VoxHOD v3)'],
-        ['Arama Politikası', 'Flâneur · 60,8 KB · <2 ms'],
+        ['Arama Politikası', 'Flâneur · 60,2 KB · 1,65 ms (P4)'],
         ['Uçuş', 'F405 + M10 GPS · konum tut / eve dön'],
       ],
       note: 'Patlatılmış Görünüm ve Oklar ile F405 + ESC yığınını, ESP32-P4-NANO’yu, GPS direğini ve 80° kamerayı tek tek inceleyebilirsin.',
@@ -2655,6 +2679,16 @@ function initStylizedLab3D(container) {
     tabBtns.forEach((b) => {
       if (b.dataset.model === 'drone') b.innerHTML = '<span class="pix">01</span> VoxScout SAR Drone';
       if (b.dataset.model === 'nano') b.innerHTML = '<span class="pix">02</span> VoxHOD Nano';
+    });
+  }
+
+  if (V2 && V2.marine) {
+    Object.assign(MODEL_META, V2.marine.META);
+    Object.assign(INFO_V2, V2.marine.INFO);
+    CALLOUT_DEFS.offshore = [];
+    CALLOUT_DEFS.subsea = [];
+    tabBtns.forEach((b) => {
+      if (b.dataset.model === 'flipper') b.innerHTML = '<span class="pix">05</span> makeshift-flipper (ESP32-C6)';
     });
   }
 
@@ -2801,6 +2835,9 @@ function initStylizedLab3D(container) {
       } else if (key === 'nano') {
         actionBtn.textContent = posiHoloVisible ? m.actionLabelOn : m.actionLabelOff;
         actionBtn.classList.toggle('on', posiHoloVisible);
+      } else if (V2 && V2.marine && V2.marine.has(key)) {
+        actionBtn.textContent = V2.marine.scan ? m.actionLabelOn : m.actionLabelOff;
+        actionBtn.classList.toggle('on', V2.marine.scan);
       } else {
         actionBtn.textContent = m.actionLabelOn;
         actionBtn.classList.add('on');
@@ -2814,7 +2851,8 @@ function initStylizedLab3D(container) {
     droneRoot.visible = key === 'drone';
     nanoRoot.visible = key === 'nano';
     flipperRoot.visible = key === 'flipper';
-    terrainRoot.visible = isDrone;
+    terrainRoot.visible = key === 'drone' || key === 'nano';
+    if (V2 && V2.marine) V2.marine.show(key);
     v3HoloGroup.visible = key === 'drone' && scanConeVisible;
     posiHoloGroup.visible = key === 'nano' && posiHoloVisible;
     floorGrid.visible = !isDrone;
@@ -2832,6 +2870,10 @@ function initStylizedLab3D(container) {
       targetTheta = -0.52;
       targetPhi = 1.06;
       targetRadius = 5.3;
+    } else if (V2 && V2.marine && V2.marine.has(key)) {
+      targetTheta = V2.marine.cam[key][0];
+      targetPhi = V2.marine.cam[key][1];
+      targetRadius = V2.marine.cam[key][2];
     } else {
       targetTheta = 0.62;
       targetPhi = 1.1;
@@ -2876,6 +2918,9 @@ function initStylizedLab3D(container) {
         posiHoloVisible = !posiHoloVisible;
         posiHoloGroup.visible = posiHoloVisible;
         applyMeta('nano');
+      } else if (V2 && V2.marine && V2.marine.has(activeModel)) {
+        V2.marine.scan = !V2.marine.scan;
+        applyMeta(activeModel);
       } else {
         oledModeIdx = (oledModeIdx + 1) % OLED_MODES.length;
       }
@@ -2957,6 +3002,7 @@ function initStylizedLab3D(container) {
   function animate() {
     requestAnimationFrame(animate);
     if (!inView && !isDown) return;
+    if (!panelEl.hidden) return; // bilgi paneli açıkken 3D çizim bekler
     const dt = Math.min(0.05, clock.getDelta());
     const t = clock.getElapsedTime();
 
@@ -2991,6 +3037,7 @@ function initStylizedLab3D(container) {
     });
     // v3: gruplar arası kablolar patlatmada havada kopuk kalmasın
     if (V2) V2.links.forEach((g) => (g.visible = explodeAmount < 0.03));
+    if (V2 && V2.marine) V2.marine.explode(explodeAmount);
 
     if (activeModel === 'drone') {
       droneRoot.position.y = Math.sin(t * 2.1) * 0.07;
@@ -3034,6 +3081,8 @@ function initStylizedLab3D(container) {
           updateDrapedBoxRing(targetCell, nx, nz, 1, 0.045);
         }
       }
+    } else if (V2 && V2.marine && V2.marine.has(activeModel)) {
+      V2.marine.tick(activeModel, t, dt);
     } else {
       flipperRoot.position.y = Math.sin(t * 1.8) * 0.05;
       drawOled(t);

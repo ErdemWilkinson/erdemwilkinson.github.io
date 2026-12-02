@@ -133,7 +133,9 @@
         <div class="lab-tabs" role="tablist" aria-label="3D model seçimi">
           <button type="button" class="lab3d-tab active" data-model="drone" role="tab" aria-selected="true"><span class="pix">01</span> VoxHOD v3 SAR Drone</button>
           <button type="button" class="lab3d-tab" data-model="nano" role="tab" aria-selected="false"><span class="pix">02</span> VoxHOD Nano + Flâneur</button>
-          <button type="button" class="lab3d-tab" data-model="flipper" role="tab" aria-selected="false"><span class="pix">03</span> makeshift-flipper (ESP32-C6)</button>
+          <button type="button" class="lab3d-tab" data-model="offshore" role="tab" aria-selected="false"><span class="pix">03</span> Vox-Offshore</button>
+          <button type="button" class="lab3d-tab" data-model="subsea" role="tab" aria-selected="false"><span class="pix">04</span> Vox-Subsea</button>
+          <button type="button" class="lab3d-tab" data-model="flipper" role="tab" aria-selected="false"><span class="pix">05</span> makeshift-flipper (ESP32-C6)</button>
         </div>
       </div>
 
@@ -155,7 +157,7 @@
         <aside class="lab3d-specs win">
           <p id="lab3d-kicker" class="tag">HAVA ARACI · TINYML PAYLOAD</p>
           <h3 id="lab3d-title">VoxHOD / Flâneur SAR Drone</h3>
-          <p id="lab3d-desc" class="lab3d-desc">ESP32-P4 üzerinde 197 KB tam int8 kişi tespit modeli (VoxHOD v3) ve 60,8 KB arama politikası (Flâneur) taşımak üzere kurgulanmış dört pervaneli arama-kurtarma drone konsepti.</p>
+          <p id="lab3d-desc" class="lab3d-desc">ESP32-P4 üzerinde 197 KB tam int8 kişi tespit modeli (VoxHOD v3) ve 60,2 KB arama politikası (Flâneur) taşımak üzere kurgulanmış dört pervaneli arama-kurtarma drone konsepti.</p>
           <dl id="lab3d-dl" class="lab3d-dl"></dl>
           <div class="lab3d-note" id="lab3d-note"></div>
         </aside>
@@ -220,19 +222,22 @@
         <div class="ledger">
           <div class="ok"><h4>ölçüldü</h4><ul>
             <li>Nicemleme farkındalıklı eğitim (QAT) ile int8 sürüm float modelden en fazla yarım puan geride.</li>
-            <li>Yayımlanan dosyalar ESP32-P4'te birebir ölçüldü.</li>
+            <li>v1.0 ısı haritası dosyaları: 75 KB'lık nano, %80 bulma oranında yanlış alarmı 0,50'den 0,23'e indirdi; ESP32-P4'te karo başına 155 ms ölçüldü.</li>
+            <li>VoxHOD-Offshore (SeaDronesSee, CC0): görülmemiş testte karo başına 0,3 yanlış alarmda yüzücülerin %88,9'u bulundu; P4'te Flâneur ve ses modeliyle aynı kartta çalışıyor.</li>
             <li>Ticari olmayan VoxHOD-NC (v2): Türk drone görüntülerinde bulunan kişi oranı %32,9'dan %62,2'ye çıktı.</li>
           </ul></div>
           <div class="no"><h4>ölçülmedi / geçemedi</h4><ul>
             <li>Henüz uçuşta denenmedi.</li>
             <li>Başka bir kamerada (WiSARD) oran %61,3'e düşüyor.</li>
             <li>Damıtma (8'e karşı 8 koşu) ve SARD verisi eşiği geçemedi, yayımlanmadı.</li>
+            <li>Su altı sürümü (VoxHOD-Subsea) ilk denemede %9,7'de kaldı; v1.1 hazırlanıyor.</li>
           </ul></div>
         </div>
         <footer class="card-links">
           <a href="https://github.com/ErdemWilkinson/VoxHOD" target="_blank" rel="noopener">GitHub ↗</a>
           <a href="https://huggingface.co/inviolus/VoxHOD" target="_blank" rel="noopener">Model ↗</a>
           <a href="https://github.com/ErdemWilkinson/VoxHOD-NC" target="_blank" rel="noopener">VoxHOD-NC ↗</a>
+          <a href="https://huggingface.co/inviolus/VoxHOD-Offshore" target="_blank" rel="noopener">Offshore ↗</a>
         </footer>
       </div>
       </article>
@@ -335,22 +340,24 @@
         </header>
         <p class="card-lede">Bir kurtarma drone'u için arama beyni. İnsanın yerini bilmeden harita taramayı sıfır ağırlıktan, hızlı ve görselsiz bir simülasyonda öğreniyor; sonra int8'e nicemleniyor.</p>
         <div class="card-stats">
-          <div><b>60,8 KB</b><span>int8 · 52 bin parametre</span></div>
-          <div><b>21,8 KB</b><span>yarım genişlik, elle yazılmış kuralla başa baş</span></div>
-          <div><b>1 km</b><span>tek dronda en iyi kuralı küçük farkla geçti</span></div>
+          <div><b>60,2 KB</b><span>int8 · 52 bin parametre · ESP32-P4'te 1,65 ms</span></div>
+          <div><b>21,2 KB</b><span>yarım genişlik · P4'te 0,89 ms · kuralla başa baş</span></div>
+          <div><b>%83,2</b><span>1 km'de int8 başarı · en iyi kural %80,6</span></div>
         </div>
         <div class="ledger">
           <div class="ok"><h4>sonuç</h4><ul>
-            <li>int8 boyutları gerçek dosya boyutları.</li>
+            <li>Hız ve bellek gerçek ESP32-P4'te ölçüldü: 1,65 ms, 12 KB arena.</li>
             <li>Öğrenen ajan, en iyi elle yazılmış kuralı (yüksek irtifada tara) simülasyonda küçük bir farkla geçti.</li>
+            <li>Yeni deniz üstü ve su altı ortamlarında 1.000 görülmemiş bölümde %97,3 ve %97,4 başarı (simülasyon).</li>
           </ul></div>
           <div class="no"><h4>başarısız / ölçülmedi</h4><ul>
-            <li>Her şey simülasyon: drone'da ya da mikrodenetleyicide hiç çalışmadı.</li>
+            <li>Politika yalnızca simülasyonda sınandı; gerçek bir drone'da uçmadı.</li>
             <li>Çoklu dron, başarı olasılığı head'i ve budama denemeleri başarısız ya da kötü çıktı.</li>
           </ul></div>
         </div>
         <footer class="card-links">
           <a href="https://github.com/ErdemWilkinson/Flaneur" target="_blank" rel="noopener">GitHub ↗</a>
+          <a href="https://huggingface.co/inviolus/Flaneur" target="_blank" rel="noopener">Model ↗</a>
         </footer>
       </div>
       </article>

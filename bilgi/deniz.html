@@ -1,0 +1,549 @@
+<meta charset="utf-8">
+<meta charset="utf-8">
+<title>Dron Bilgisi · Deniz Paneli</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Düzen: sitedeki 3D görüş alanının birebir boyutu (814×480). Solda sitenin proje kartı başlığı (sekme, 16×16 sprite,
+   üst satır, #px2 pikselli serif ad) ve özellikler; sağda sitenin pine()/tone() piksel diliyle çizilen orman sahneleri:
+   yandan (gövdelerin arasından uçuş) ve üstten (aynı an, harita). Altta olay günlüğü penceresi ve irtifa kaydırıcısı. */
+@font-face { font-family: 'Geist Pixel'; src: url(../fonts/GeistPixel-Square.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Geist Serif'; src: url(../fonts/GeistSerif-Regular.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Pixelify Local'; src: url(../fonts/PixelifySans-latin.woff2) format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF; }
+@font-face { font-family: 'Pixelify Local'; src: url(../fonts/PixelifySans-latin-ext.woff2) format('woff2'); font-display: swap; unicode-range: U+0100-024F; }
+:root {
+  --bg: #0b0907; --bg-2: #15110e; --bg-3: #201c19;
+  --line: rgba(246,245,241,.11); --line-2: rgba(246,245,241,.24);
+  --ink: #f6f5f1; --ink-2: #cecdc9; --mute: #9f9b92;
+  --hot: #ed670f; --hot-ink: #160a02; --hot-dim: rgba(237,103,15,.15); --ice: #e6e5e0;
+  --display: 'Geist Serif', Georgia, serif;
+  --mono: 'Geist Pixel', ui-monospace, 'Cascadia Mono', monospace;
+  --pix: 'Pixelify Local', 'Geist Pixel', ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(0deg, rgba(246,245,241,.028) 0 1px, transparent 1px 4px);
+  color: var(--ink); font-family: var(--mono); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.2rem 3.5rem;
+}
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 1.2rem; }
+.eyebrow { font-family: var(--pix); font-size: .76rem; color: var(--hot); margin: 0; }
+.eyebrow span { color: var(--mute); }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6vw, 2.8rem); line-height: 1.02; letter-spacing: -.02em; margin: .2rem 0 .45rem; filter: url(#px3); }
+.lede { color: var(--ink-2); margin: 0; max-width: 66ch; font-size: .9rem; }
+.switch { display: flex; gap: .5rem; flex-wrap: wrap; }
+.chip { font: inherit; font-size: .76rem; border: 1px solid var(--line-2); background: transparent; color: var(--ink); padding: .4rem .8rem; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+
+.fit { width: 100%; }
+.vp { width: 814px; height: 480px; position: relative; overflow: hidden; border: 1px solid var(--line-2); background: var(--bg-2); transform-origin: 0 0; }
+.below { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .55rem; }
+.below span { font-size: .64rem; padding: .42rem .7rem; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--ink-2); text-transform: uppercase; }
+.below span.on { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+
+/* künye: sitenin proje kartı başlığı */
+.side { position: absolute; left: 12px; top: 10px; width: 222px; bottom: 12px; display: flex; flex-direction: column; }
+.tabname { display: flex; align-items: center; gap: 6px; font-family: var(--pix); font-size: 11px; color: var(--ink-2); text-transform: uppercase; margin-bottom: 7px; }
+.tabname i { width: 7px; height: 7px; background: var(--hot); }
+.head { display: flex; gap: 10px; align-items: center; }
+.head canvas { width: 48px; height: 48px; padding: 5px; border: 1px solid var(--line-2); background: var(--bg); box-sizing: content-box; image-rendering: pixelated; flex: none; }
+.head .kick { font-size: 11px; color: var(--mute); margin: 0 0 3px; line-height: 1.25; }
+.head h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 27px; font-stretch: 86%; letter-spacing: -.015em; line-height: .98; filter: url(#px2); }
+.side .ld { margin: 7px 0 3px; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
+.grp h3 { margin: 5px 0 1px; font-family: var(--pix); font-weight: 400; font-size: 11px; color: var(--mute); }
+.grp h3 b { color: var(--hot); font-weight: 400; }
+.grp ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.grp li { display: grid; grid-template-columns: 72px 1fr; gap: 6px; padding: 2px 4px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 1.28; cursor: default; }
+.grp li .k { color: var(--mute); }
+.grp li .v { color: var(--ink); }
+.grp li.hl, .grp li:hover, .grp li:focus-visible { background: var(--hot-dim); }
+.dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; vertical-align: 1px; border: 1px solid var(--mute); }
+.dot.o { background: var(--ice); border-color: var(--ice); }
+.dot.h { border-color: var(--hot); }
+.reads { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); }
+.reads div { padding: 5px 6px 5px 0; }
+.reads div + div { padding-left: 8px; border-left: 1px solid var(--line-2); }
+.reads b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.reads span { font-size: 10.5px; color: var(--mute); }
+
+/* sahne */
+.scene { position: absolute; left: 244px; top: 10px; width: 558px; bottom: 12px; display: flex; flex-direction: column; gap: 7px; }
+.sbar { height: 22px; display: flex; justify-content: space-between; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
+.sbar b { color: var(--hot); font-weight: 400; }
+.dots { display: flex; gap: 4px; }
+.dots button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-2); background: var(--bg); color: var(--mute); font: inherit; font-size: 11px; cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
+.view { position: relative; border: 1px solid var(--line-2); background: var(--bg); }
+.view canvas { display: block; width: 556px; image-rendering: pixelated; }
+.olab { position: absolute; transform: translate(-50%, -100%); font-family: var(--pix); font-size: 11px; color: var(--ink); background: rgba(11,9,7,.78); padding: 0 4px; pointer-events: none; display: none; white-space: nowrap; }
+.view .tag { position: absolute; left: 6px; top: 4px; font-family: var(--pix); font-size: 11px; color: var(--ink-2); pointer-events: none; text-shadow: 0 1px 0 #000; }
+.view .scale { position: absolute; right: 6px; bottom: 4px; font-size: 11px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; pointer-events: none; text-shadow: 0 1px 0 #000; }
+.view .scale i { display: inline-block; height: 4px; border: 1px solid var(--ink-2); border-top: 0; }
+/* olay günlüğü: sitenin pencere dili */
+.log { border: 1px solid var(--line-2); background: var(--bg-2); }
+.log .wb { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-bottom: 1px solid var(--line); background: var(--bg-3); font-family: var(--pix); font-size: 11px; color: var(--mute); }
+.log .wb i { width: 6px; height: 6px; background: var(--line-2); }
+.log .wb i:first-child { background: var(--hot); }
+.log .wb span { margin-left: 4px; color: var(--ink-2); text-transform: uppercase; }
+.log .wb em { margin-left: auto; font-style: normal; color: var(--hot); }
+.log .lb { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 5px 8px; min-height: 44px; align-items: center; }
+.log .st { font-family: var(--pix); font-size: 11px; color: var(--hot); }
+.log p { margin: 0; font-size: 12px; line-height: 1.36; color: var(--ink); }
+.ctrl { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
+.ctrl output { color: var(--hot); min-width: 4.5ch; text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
+input[type=range]::-moz-range-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; background: var(--hot); margin-top: -5px; border: 0; }
+input[type=range]::-moz-range-thumb { width: 12px; height: 14px; background: var(--hot); border: 0; border-radius: 0; }
+footer { color: var(--mute); font-size: .7rem; max-width: 80ch; }
+.embed body { padding: 0; background: transparent; overflow: hidden; }
+.embed .wrap { max-width: none; display: block; }
+.embed .wrap > header, .embed .switch, .embed .below, .embed footer { display: none; }
+.embed .vp { border: 0; }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="px2" x="-2%" y="-12%" width="104%" height="124%" color-interpolation-filters="sRGB"><feFlood x="1" y="1" width="1" height="1"/><feComposite width="2" height="2"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1.0"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1"/></feComponentTransfer></filter><filter id="px3" x="-2%" y="-12%" width="104%" height="124%" color-interpolation-filters="sRGB"><feFlood x="1" y="1" width="1" height="1"/><feComposite width="3" height="3"/><feTile result="t"/><feComposite in="SourceGraphic" in2="t" operator="in"/><feMorphology operator="dilate" radius="1.5"/><feComponentTransfer><feFuncA type="discrete" tableValues="0 1 1 1 1"/></feComponentTransfer></filter></defs></svg>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow"><span>03–04 /</span> 3D atölye · dron bilgisi</p>
+    <h1>Dron Bilgisi, denizde</h1>
+    <p class="lede">Çerçeve, sitedeki 3D görüş alanının tam boyutu (814 × 480); orman paneliyle aynı düzen. Vox-Offshore denizin üstünde, Vox-Subsea tabana yakın arar. Bir özelliğin üstüne gel, olay numarasına tıkla, yüksekliği kaydır. Offshore’da aya tıklayıp gündüze geç; Subsea’de sahneye tıklayıp suyu bulandır.</p>
+  </header>
+  <div class="switch" role="group" aria-label="Dron seçimi">
+    <button class="chip" aria-pressed="true" data-m="offshore">03 · Vox-Offshore</button>
+    <button class="chip" aria-pressed="false" data-m="subsea">04 · Vox-Subsea</button>
+  </div>
+  <div class="fit" id="fit"><div class="vp" id="vp">
+    <aside class="side" id="side"></aside>
+    <section class="scene" aria-label="Kameraların gördüğü alan, canlı">
+      <div class="sbar"><span><b id="badge"></b></span><div class="dots" id="dots" role="group" aria-label="Olaylar"></div></div>
+      <div class="view" id="vside"><canvas id="cs" width="278" height="76" aria-label="Yandan görünüm"></canvas><span class="olab" id="l-fs">tilki</span><span class="olab" id="l-ps">kişi</span><span class="tag">YANDAN</span><span class="scale"><i id="sc1"></i><span id="sc1t"></span></span></div>
+      <div class="view" id="vtop"><canvas id="ct" width="278" height="64" aria-label="Üstten görünüm"></canvas><span class="olab" id="l-ft">tilki</span><span class="olab" id="l-pt">kişi</span><span class="tag">ÜSTTEN</span><span class="scale"><i id="sc2"></i><span id="sc2t"></span></span></div>
+      <div class="log" aria-live="polite"><div class="wb"><i></i><i></i><i></i><span id="logname">olay.log</span><em id="logn"></em></div><div class="lb"><div class="st" id="cst"></div><p id="ctx"></p></div></div>
+      <label class="ctrl" for="alt"><span id="altlbl">İRTİFA</span><input type="range" id="alt"><output id="altv"></output><span>örnek senaryo</span></label>
+    </section>
+  </div></div>
+  <div class="below"><span>⊞ Patlatılmış görünüm</span><span>◎ Kamera izi: açık</span><span class="on">▤ Dron bilgisi: açık</span><span>↻ Kamerayı sıfırla</span></div>
+  <footer>Açılar hesaptan: Offshore kamerası nadirden 20° öne (SC2336, f 4 mm: 66° × 40°), 3×3 karo merkezdeki 480 px pencere. Subsea kamerası −20° (+21°…−61°), LED’ler kanat uçlarında. Parlama, martı, yüzücü, vatoz, kaya ve dalgıç gösterim içindir, ölçülmüş tespit değildir. Dolu beyaz kare ölçüldü, turuncu çerçeve hesap demektir.</footer>
+</div>
+
+<script>
+// ===================== sitenin piksel sanat çekirdeği (pixelart.js / main.js'ten) =====================
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+const PX = (h) => { const n = parseInt(h.slice(1), 16); return (255 << 24) | ((n & 255) << 16) | (((n >> 8) & 255) << 8) | ((n >> 16) & 255); };
+function tone(pal, v, x, y) { const n = pal.length - 1, l = Math.max(0, Math.min(1, v)) * n, b = Math.floor(l); if (b >= n) return pal[n]; return l - b > BAYER[(y & 3) * 4 + (x & 3)] ? pal[b + 1] : pal[b]; }
+function makeBuf(w, h) { const data = new Uint32Array(w * h); return { w, h, data, set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < w && y < h) data[y * w + x] = c; } }; }
+function flush(buf, cv) { cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf.data.buffer), buf.w, buf.h), 0, 0); }
+// çam: sitenin pine() fonksiyonu; ek olarak rüzgârda salınım (sway) ve uzun çıplak gövde (bare) payı
+function pine(buf, pal, cx, base, h, ls, vb, sway = 0, bare = 0.06) {
+  const tiers = Math.max(3, Math.round(h * (1 - bare) / 9)), maxHalf = h * 0.2 * (1 - bare * 0.5);
+  const trunkH = Math.max(2, Math.round(h * bare)), crownH = h - trunkH, top = base - h;
+  for (let y = 0; y < crownH; y++) {
+    const tp = (y / crownH) * tiers, tier = Math.floor(tp), q = tp - tier;
+    const half = Math.max(0.6, (0.12 + 0.88 * ((tier + 0.25 + 0.75 * q) / tiers)) * maxHalf);
+    const sx = cx + sway * (1 - y / crownH) ** 2, yy = Math.round(top + y);
+    for (let x = Math.ceil(sx - half); x <= Math.floor(sx + half); x++) { const u = (x - sx) / half; let v = vb + 0.5 * u * ls; if (q > 0.78) v -= 0.3; buf.set(x, yy, tone(pal, v, x, yy)); }
+  }
+  for (let y = crownH; y < h; y++) { const yy = Math.round(top + y); buf.set(Math.round(cx), yy, pal[1] || pal[0]); buf.set(Math.round(cx) - 1, yy, pal[0]); if (bare > 0.2) buf.set(Math.round(cx) + 1, yy, pal[0]); }
+}
+// ===================== deniz sprite'ları (sanat yönetmeni, 16×16; W mürekkep, O turuncu, G açık gri) =====================
+const SPRITE_OFF = ['OOOO........OOOO', '.GWW........WWG.', '.G..WW....WW..G.', '.G...WWWWWW...G.', '.G..WOOOOOOW..G.', '.G..WOOWWOOW..G.', '.G..WOOOOOOW..G.', '.G..WOOOOOOW..G.', '.G...WWWWWW...G.', '.G..WW....WW..G.', '.GWW........WWG.', 'OOOO........OOOO', '.G............G.', '................', '..GG...GG...GG..', '.G..G.G..G.G..G.'];
+const SPRITE_SUB = ['.......WW....G..', '......WWWW..G.G.', '.....WGWWGW..G..', '....WGGWWGGW....', '..WWGGGWWGGGWW..', 'WWGGGGGWWGGGGGWW', 'OGGGGGGWWGGGGGGO', 'WWGGGGGWWGGGGGWW', '..WWGGGWWGGGWW..', '.WW..WGWWGW..WW.', '.WW...WWWW...WW.', '.......WW.......', '.......WW.......', '........W.......', '........W.......', '.........W......'];
+const SC = { W: '#f6f5f1', '1': '#f6f5f1', O: '#ed670f', '2': '#ed670f', G: '#9f9b92' };
+function drawSprite(cv, grid, s) { cv.width = 16 * s; cv.height = 16 * s; const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); grid.forEach((row, y) => [...row].forEach((ch, x) => { if (SC[ch]) { g.fillStyle = SC[ch]; g.fillRect(x * s, y * s, s, s); } })); }
+
+// ===================== içerik =====================
+const D2R = Math.PI / 180;
+const DR = {
+  offshore: {
+    file: 'vox-offshore / readme', kick: 'TinyML · Deniz üstü arama', name: 'Vox-Offshore', sprite: SPRITE_OFF, badge: 'VOX-OFFSHORE // DENİZ-SAR',
+    v: 9, alt: [20, 80, 40], dip: 0.5, rate: 4, ppm: 1.2, sweep: 0.32, vmax: 6, step: 5,
+    altLabel: 'İRTİFA (DENİZDEN)', reads: ['denizden yükseklik', 'çözünürlük'], lbl: ['parlama', 'yüzücü'], log: 'offshore',
+    ld: 'Denizin 20–80 m üstünde arar; pili biterse suya konar, batmaz.',
+    groups: [['Görüş', [['Kamera', 'SC2336 · 20° öne', '', 'cam'], ['Filtre', 'CPL · polarize', '', 'cam'], ['Karo', '3×3 pencere', '', 'cam']]],
+      ['Zekâ', [['Tespit', 'VoxHOD-Offshore', 'o', 'ai'], ['Doğrulama', '+25° dön · 3 kare', '', 'ai'], ['Rota', 'Flâneur · 1,65 ms', 'o', 'fl']]],
+      ['Gövde', [['Dingil', '360 mm · 7″', '', 'body'], ['Yüzer', '2× Ø56 ponton', 'h', 'body'], ['Kütle', '≈1.050 g', 'h', 'body']]]],
+    map: ['fl', 'cam', 'ai', 'cam', 'ai', 'fl'],
+    ev: [
+      ['YOLUNU SEÇER', () => 'Hazır bir yol yok: Flâneur güneşi arkaya alan, rüzgârla kaymayı düzelten bir tarama hattı seçer. Kamera nadirden 20° öne bakar.'],
+      ['ALÇALIR', (c) => `Şüpheli bir karo: dron ${c.hb} m’den ${c.lo} m’ye iner. Çözünürlük ${c.g1}’den ${c.g2} cm/px’e iner, kişi daha çok pikselle görünür.`],
+      ['PARLAMAYI ELER', () => 'Dalgada parlak bir leke aday olur. Dron tek kareye güvenmez: +25° döner, 3 m kayar; parlama yer değiştirir, aday düşer.'],
+      ['KAÇAR', () => 'Rotayı bir martı keser. Dron 1–2 sn içinde yana kayar, martı geçip gider (engelden kaçınma planlanan özellik).'],
+      ['BULUR', () => 'Can yelekli bir yüzücü (örnek) 3 karede aynı yerde kalır. Dron üstünde durur, GPS konumunu 868 MHz ile kıyıya yollar.'],
+      ['EVE DÖNER', (c) => `Dönüş payı doldu: dron ${c.hb} m’ye çıkar, burnunu rüzgâra çevirir; dönüş enerjisi rüzgâra göre canlı hesaplanır.`],
+    ],
+  },
+  subsea: {
+    file: 'vox-subsea / readme', kick: 'TinyML · Su altı arama', name: 'Vox-Subsea', sprite: SPRITE_SUB, badge: 'VOX-SUBSEA // MİNİ-AUV',
+    v: 0.6, alt: [0.6, 4, 2], dip: 0.55, rate: 0.35, ppm: 10, sweep: 0.3, vmax: 0.5, step: 0.1,
+    altLabel: 'TABANDAN YÜKSEKLİK', reads: ['tabandan yükseklik', 'derinlik (taban 20)'], lbl: ['vatoz', 'dalgıç'], log: 'subsea',
+    ld: 'Tabana yakın süzülür. Motorlar susunca pasif hidrofonla dinler.',
+    groups: [['Görüş', [['Göz', 'Ø86 kubbe · −20°', '', 'cam'], ['Işık', '2× 500 lm, uçta', '', 'led'], ['Karanlık', 'önde ≈0,10 m', 'h', 'led']]],
+      ['Zekâ', [['Tespit', 'Subsea · hazırlanıyor', '', 'ai'], ['Hareket', 'darbe ve süzül', '', 'fl'], ['Kulak', 'PZT hidrofon', '', 'ear']]],
+      ['Gövde', [['Boyut', '340 × 310 mm', '', 'body'], ['Derinlik', '0–50 m · 6 bar', '', 'body'], ['Yüzerlik', '+50 g · dik durur', 'h', 'body']]]],
+    map: ['fl', 'cam', 'ai', 'cam', 'ear', 'body'],
+    ev: [
+      ['YOLUNU SEÇER', () => 'Flâneur tarama hattını seçer. İticiler 1,6 sn çalışır, sonra 0 rpm’e iner: araç süzülür, hidrofon dinler.'],
+      ['ALÇALIR', (c) => `Taban yaklaşır: araç ${c.hb} m’den ${c.lo} m’ye iner. Kameranın tabandaki izi ${c.near} m önde başlar.`],
+      ['YAKLAŞIR', () => 'Kumda koyu bir şekil (örnek: vatoz). VoxHOD zayıf bir aday verir, eşiği geçmez; vatoz kanat çırpıp uzaklaşır.'],
+      ['KAÇAR', () => 'Önde bir kaya sivrisi. Kameranın üst kenarı (+21°) uzaktan görür, araç süzülerek yanından geçer.'],
+      ['DUYAR, BULUR', () => 'Süzülürken hidrofon kabarcık sesini duyar, araç o yöne döner. LED’ler kısılır; dalgıç (örnek) 3 karede doğrulanır.'],
+      ['YÜZEYE ÇIKAR', () => 'Görev bitti: motorlar kesilir, +50 g yüzerlik aracı yavaşça yüzeye taşır. Yüzeyde GPS alır, özeti LoRa ile yollar.'],
+    ],
+  },
+};
+
+// ===================== durum ve senaryo =====================
+// Tek dünya modeli (orman panelindeki gibi): her nesnenin (s ileri, lat yanal) konumu var; yandan ve üstten
+// görünüm aynı ölçeği ve aynı dron x'ini kullanır.
+let cur = 'offshore', AGL = 40, BASE = 40, lastNow = performance.now(), HL = null, T0 = performance.now(), frozen = null, holdUntil = 0, DAY = false, MURK = false;
+const LOOP = 30, EV = 5, TOP_H = 64;
+const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+let P = null;
+const cycle = (t) => t % 7; // darbe-ve-süzül: 0–1,6 s itki, sonra süzülme
+function prepare() {
+  const d = DR[cur], sub = cur === 'subsea';
+  const vAt = (t) => {
+    let v = d.v;
+    if (sub) { const p = cycle(t); v *= p < 1.6 ? 0.35 + 0.65 * sm(0, 1.2, p) : Math.exp(-(p - 1.6) * 0.32); if (t > 25.2) v *= 0.25; }
+    if (t > 21 && t < 24.6) v *= t < 22 ? 1 - sm(21, 22, t) : t < 23.6 ? 0 : sm(23.6, 24.6, t);
+    return v;
+  };
+  const N = 3001, S = new Float32Array(N); for (let i = 1; i < N; i++) S[i] = S[i - 1] + vAt((i - 0.5) * 0.01) * 0.01;
+  const Lp = S[N - 1], idx = (t) => { t = ((t % LOOP) + LOOP) % LOOP; return Math.min(N - 1, Math.max(0, t * 100)); };
+  const sAt = (t) => { const i = idx(t), a = Math.floor(i); return S[a] + (S[Math.min(a + 1, N - 1)] - S[a]) * (i - a); };
+  const R = (TOP_H / 2 - 3) / d.ppm;
+  const L0 = (t) => d.sweep * R * Math.sin(((2 * Math.PI * t) / LOOP) * 2);
+  const agl = sub
+    ? (t, b) => b * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(28, 29.5, t))) + 6 * sm(25.4, 29.2, t) * (1 - sm(29.4, 30, t))
+    : (t, b) => b * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(25.3, 28.3, t)));
+  const zAt = sub ? (s) => 0.12 * Math.sin(s * 0.9) + 0.06 * Math.sin(s * 2.7 + 1) : () => 0;
+  const Hlo = d.alt[2] * d.dip;
+  let rs = 11; const r = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
+  const sim = (targets) => {
+    const Lt = new Float32Array(N); let L = 0, vL = 0;
+    for (let i = 0; i < N; i++) {
+      const t = i * 0.01; let want = L0(t);
+      targets.forEach((g) => { if (t >= g.t0 && t <= g.t1) want = g.lat; });
+      vL += ((want - L) * 2.6 - vL * 2.9) * 0.01; vL = Math.max(-d.vmax, Math.min(d.vmax, vL)); L += vL * 0.01;
+      Lt[i] = L * (1 - sm(28.6, 30, t));
+    }
+    return Lt;
+  };
+  const O = {};
+  if (!sub) {
+    O.cand = { s: sAt(11.2) + 0.364 * Hlo, lat: L0(10.5) }; // güneş parlaması (yanlış aday)
+    O.gull = { s: sAt(17) + 0.6 * Hlo, lat0: L0(17) };
+    O.person = { s: sAt(22.5) + 0.364 * Hlo, lat: L0(20) + 0.25 * R };
+  } else {
+    O.cand = { s: sAt(12.2) + 1.0, lat: L0(10) + 0.3 * R }; // vatoz (yanlış aday)
+    O.pin = { s: sAt(17.8) + 1.2, lat: L0(17) };
+    O.person = { s: sAt(22.5) + 0.9, lat: L0(19.5) - 0.25 * R };
+  }
+  const Lt = sim(sub
+    ? [{ t0: 10.2, t1: 12.6, lat: O.cand.lat }, { t0: 15.6, t1: 18.6, lat: O.pin.lat + 0.9 }, { t0: 19.6, t1: 25.2, lat: O.person.lat }]
+    : [{ t0: 9.8, t1: 11.5, lat: O.cand.lat }, { t0: 11.5, t1: 13.0, lat: O.cand.lat + 3 }, { t0: 15.6, t1: 18.4, lat: O.gull.lat0 - 7 }, { t0: 19.4, t1: 25.2, lat: O.person.lat }]);
+  const latAt = (t) => { const i = idx(t), a = Math.floor(i); return Lt[a] + (Lt[Math.min(a + 1, N - 1)] - Lt[a]) * (i - a); };
+
+  // baş yönü: hız yönünden türetilir ama yumuşak — durunca yönünü korur, ±34° ile sınırlı, saniyede en çok ~50° döner
+  const HD = new Float32Array(N);
+  { let h = 0, hv = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < N; i++) {
+      const a = Math.max(0, i - 30), b = Math.min(N - 1, i + 30), vf = S[b] - S[a], vl = Lt[b] - Lt[a], sp = Math.hypot(vf, vl);
+      let want = sp > 1e-5 ? Math.atan2(vl, Math.max(vf, 1e-6)) : h;
+      want = Math.max(-0.6, Math.min(0.6, want)) + (sub ? 0 : 25 * D2R * (sm(11.4, 11.9, i * 0.01) - sm(12.6, 13.2, i * 0.01)));
+      want = h + (want - h) * Math.min(1, sp / (d.v * 0.3));
+      hv += ((want - h) * 7 - hv * 5.3) * 0.01; hv = Math.max(-0.9, Math.min(0.9, hv)); h += hv * 0.01; HD[i] = h;
+    } }
+  const yawAt = (t) => { const i = idx(t), a = Math.floor(i); return HD[a] + (HD[Math.min(a + 1, N - 1)] - HD[a]) * (i - a); };
+  const floor = [];
+  if (sub) for (let s2 = 0; s2 < Lp; s2 += 0.35 + 0.6 * r()) {
+    const lat = (r() * 2 - 1) * R * 1.1, k = r();
+    if (Math.abs(s2 - O.person.s) < 0.6 && Math.abs(lat - O.person.lat) < 0.6) continue;
+    if (Math.abs(s2 - O.pin.s) < 0.7 && Math.abs(lat - O.pin.lat) < 0.7) continue;
+    floor.push(k < 0.55 ? { k: 'grass', s: s2, lat, h: 0.25 + 0.4 * r(), ph: r() * 6 } : { k: 'rock', s: s2, lat, w: 0.12 + 0.16 * r() });
+  }
+  P = { d, sub, sAt, latAt, yawAt, agl, zAt, O, Lp, R, floor, Hlo };
+}
+
+// ===================== paletler (sitenin) =====================
+const PAL = {
+  far: ['#0b0907', '#1d1814', '#2c2621', '#463e36'].map(PX), ground: ['#0b0907', '#15110e', '#2c2621'].map(PX),
+  hot: PX('#ed670f'), ink: PX('#f6f5f1'), mute: PX('#9f9b92'), ink2: PX('#cecdc9'), dark: PX('#0b0907'),
+};
+const SEA_N = ['#0b0907', '#15110e', '#1d1814', '#2c2621'].map(PX), SEA_D = ['#2c2621', '#463e36', '#5c554e', '#8d8a83'].map(PX);
+const WATER = ['#0b0907', '#120e0c', '#1d1814', '#2c2621'].map(PX), SAND = ['#15110e', '#2c2621', '#3b342d', '#463e36'].map(PX), STONE = ['#1d1814', '#3b342d', '#5c554e', '#8d8a83'].map(PX);
+const cs = document.getElementById('cs'), ct = document.getElementById('ct');
+const BS = makeBuf(cs.width, cs.height), BT = makeBuf(ct.width, ct.height);
+const dim = (layer) => HL && layer !== HL;
+function dither(buf, x, y, col, density) { if (BAYER[(y & 3) * 4 + (x & 3)] < density) buf.set(x, y, col); }
+function lineB(buf, x0, y0, x1, y1, col, dash = 0) { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy, n = 0; for (let k = 0; k < 1500; k++) { if (!dash || n++ % (dash * 2) < dash) buf.set(x0, y0, col); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } }
+function fillPoly(buf, pts, fn) { let y0 = Infinity, y1 = -Infinity; pts.forEach(([, y]) => { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); for (let y = Math.max(0, Math.ceil(y0)); y <= Math.min(buf.h - 1, y1); y++) { const xs = []; for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; if ((ay <= y && by > y) || (by <= y && ay > y)) xs.push(ax + ((y - ay) / (by - ay)) * (bx - ax)); } xs.sort((a, b) => a - b); for (let i = 0; i + 1 < xs.length; i += 2) for (let x = Math.max(0, Math.ceil(xs[i])); x <= Math.min(buf.w - 1, xs[i + 1]); x++) fn(x, y); } }
+const hash = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const SIDE_SP = { offshore: ['OO.......OO', '.W..OOO..W.', 'WWWWWWWWWWW', '.W.......W.', '.GGGGGGGGG.'], subsea: ['..GGGGGG...', 'WGGGGGGGGGW', '..WWGGGGO..'] };
+const TOP_SP = { offshore: ['O.....O', 'GW...WG', 'G.OOO.G', 'G.OWO.G', 'G.OOO.G', 'GW...WG', 'O.....O'], subsea: ['...W...', '..GWG..', '.GGWGG.', 'OGGWGGO', '.W.W.W.', '...W...', '...W...'] };
+const SWIM_A = ['W.W', '.W.', 'ooo'], SWIM_B = ['..W', '.WW', 'ooo'], SWIM_TOP = ['.o.', 'oWo', '.o.'];
+const GULL_A = ['W...W', '.W.W.'], GULL_B = ['.WWW.', 'W...W'], GULL_TOP = ['W...W', '.WWW.'];
+const RAY_SIDE = ['...WW....', '.WGGGGW..', 'WGGGGGGWW'], RAY_SIDE2 = ['W.......W', '.WGGGGW..', '..GGGGGWW'], RAY_TOP = ['..W..', '.WWW.', 'WWWWW', '.WWW.', '..W..', '..W..'];
+const DIVER_SIDE = ['.W..', 'kok.', 'kkk.', 'k.kk'], DIVER_TOP = ['.W.', 'kok', '.k.', 'k.k'];
+function art(buf, rows, x0, y0, flip = false) { for (const pass of [0, 1]) rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; const ii = flip ? r.length - 1 - i : i, c = ch === 'o' ? PX('#ff7a1f') : ch === 'W' ? PAL.ink : ch === 'k' ? PX('#3b342d') : ch === 'G' ? PAL.ink2 : PAL.mute; if (pass === 0) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) buf.set(x0 + ii + a, y0 + j + b, PAL.dark); } else buf.set(x0 + ii, y0 + j, c); })); }
+function stamp(buf, rows, cx, cy, light = true) { const w = rows[0].length, h = rows.length; rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '.') return; const c = ch === 'O' ? PAL.hot : ch === 'G' ? (light ? PAL.ink2 : PAL.far[3]) : light ? PAL.ink : PAL.mute; buf.set(cx - (w >> 1) + i, cy - (h >> 1) + j, c); })); }
+function box(buf, x, y, r, rejected, dashed, ry = r) { const c = rejected ? PAL.mute : PAL.hot, dl = dashed ? 1 : 0; lineB(buf, x - r, y - ry, x + r, y - ry, c, dl); lineB(buf, x - r, y + ry, x + r, y + ry, c, dl); lineB(buf, x - r, y - ry, x - r, y + ry, c, dl); lineB(buf, x + r, y - ry, x + r, y + ry, c, dl); if (rejected) lineB(buf, x - r, y + ry, x + r, y - ry, c); }
+// aday çerçevesi: model bir şey yakaladığında (gerçek olsun ya da olmasın) turuncu izde yalnız o nesnenin sığacağı kadar alan açılır,
+// çerçeve tam o alanı sarar. Öğe: [merkez x, merkez y, yarım genişlik, yarım yükseklik, reddedildi, kesikli]
+const inHole = (H, x, y) => H.some(([cx, cy, rx, ry]) => Math.abs(x - cx) <= rx && Math.abs(y - cy) <= ry);
+const drawHoles = (buf, H) => H.forEach(([x, y, rx, ry, rj, ds]) => box(buf, Math.round(x), Math.round(y), rx + 1, rj, ds, ry + 1));
+function flag(buf, x, y) { for (let k = 0; k < 3; k++) buf.set(x, y - k, PAL.hot); buf.set(x + 1, y - 2, PAL.hot); buf.set(x + 2, y - 2, PAL.hot); }
+
+// ===================== gökyüzü (Offshore): gece ay / gündüz güneş; tıklayınca değişir =====================
+let SKY = null, SKYKEY = '';
+const sunPos = (W) => [Math.round(W * 0.88), 12];
+function skyBuf(W, H) {
+  const key = W + 'x' + H + DAY; if (SKYKEY === key) return SKY; SKYKEY = key;
+  const b = makeBuf(W, H);
+  const G = DAY ? ['#5c554e', '#8d8a83', '#b9b6af', '#cecdc9'].map(PX) : ['#0b0907', '#120b07', '#2a1409', '#6e2f08'].map(PX);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) b.data[y * W + x] = tone(G, DAY ? 0.15 + 0.75 * (y / H) : Math.pow(y / H, 2.2) * 0.62, x, y);
+  const [mx, my] = sunPos(W), mr = 6;
+  if (DAY) { const SP = ['#b24d0a', '#ed670f', '#ffb98a'].map(PX); for (let a = -mr - 3; a <= mr + 3; a++) for (let c = -mr - 3; c <= mr + 3; c++) { const d = Math.hypot(a, c); if (d <= mr) b.set(mx + a, my + c, tone(SP, 0.5 + 0.5 * (1 - d / mr), mx + a, my + c)); else if (d <= mr + 3 && BAYER[((my + c) & 3) * 4 + ((mx + a) & 3)] < 0.25 * (1 - (d - mr) / 3)) b.set(mx + a, my + c, SP[2]); } }
+  else { const MP = ['#8d8a83', '#cecdc9', '#f6f5f1'].map(PX); for (let a = -mr; a <= mr; a++) for (let c = -mr; c <= mr; c++) { const d = Math.hypot(a, c); if (d <= mr) { const shade = Math.hypot(a + 2.5, c - 1.5) > mr * 0.95; b.set(mx + a, my + c, shade ? PX('#1d1814') : tone(MP, 0.55 + 0.4 * (1 - d / mr), mx + a, my + c)); } } [[1, -2], [-2, 2], [2, 3]].forEach(([a, c]) => b.set(mx + a, my + c, PX('#8d8a83'))); }
+  SKY = b.data; return SKY;
+}
+function cloudDraw(buf, cx, cy, w, h, seed, maxY) {
+  const pal = (DAY ? ['#8d8a83', '#b9b6af', '#cecdc9', '#f6f5f1'] : ['#0b0907', '#1d1814', '#3b342d', '#5c554e']).map(PX);
+  for (let y = Math.floor(cy - h); y <= cy + h && y < maxY; y++) for (let x = Math.floor(cx - w / 2); x <= cx + w / 2; x++) {
+    const u = (x - cx) / (w / 2), v = (y - cy) / h, bump = 0.35 * Math.sin(u * 3 + seed), k = 1 - (u * u + ((v - bump * 0.4) ** 2) * 1.6);
+    if (k > 0 && BAYER[(y & 3) * 4 + (x & 3)] < 0.55) buf.set(x, y, tone(pal, 0.2 + 0.6 * k - 0.3 * Math.max(0, v), x, y));
+  }
+}
+
+// ===================== kare =====================
+const OFF_CAM = { pitch: 20, v: 20.2, h: 33.2, win: 9.3 }; // nadirden 20° öne; SC2336 f4: 66°×40°; 480 px pencere ±9,3°
+const SUB_CAM = { tilt: 20, up: 21, down: 61, h: 59.7 };
+function frame(t) {
+  const d = P.d, S = P.sAt(t), Ld = P.latAt(t), ppm = d.ppm, xd = 40, W = BS.w, Hh = BS.h;
+  const agl = Math.max(P.agl(t, BASE), P.sub ? 0.3 : 6);
+  const yaw0 = P.yawAt(t);
+  const X = (s) => xd + (s - S) * ppm;
+  const C = { t, d, S, Ld, ppm, xd, W, Hh, agl, yaw0, X, LBL: {} };
+  return P.sub ? frameSub(C) : frameOff(C);
+}
+
+function frameOff(C) {
+  const { t, S, Ld, ppm, xd, W, Hh, agl: H, X, LBL } = C;
+  const yw = Hh - 16, Y = (z) => Math.max(5, yw - z * ppm);
+  // ---------- YANDAN ----------
+  BS.data.set(skyBuf(W, Hh));
+  if (!DAY) for (let i = 0; i < 40; i++) { const x = Math.floor(((hash(i) * W * 3 - S * ppm * 0.03) % W + W) % W), y = Math.floor(hash(i + 50) * yw * 0.7); if ((Math.floor(t * 2 + i * 3) % 7) !== 0 && hash(i + 7) > 0.3) BS.set(x, y, hash(i + 9) > 0.8 ? PAL.hot : PAL.mute); }
+  cloudDraw(BS, ((0.3 * W - t * 1.2) % (W + 60) + W + 60) % (W + 60) - 30, yw * 0.25, 34, 5, 3, yw);
+  cloudDraw(BS, ((0.7 * W - t * 0.8) % (W + 60) + W + 60) % (W + 60) - 30, yw * 0.42, 26, 4, 11, yw);
+  const SEA = DAY ? SEA_D : SEA_N, WY = new Int16Array(W), [sx] = sunPos(W);
+  for (let x = 0; x < W; x++) {
+    const ph = (x + S * ppm) * 0.21 + t * 2.2, wy = yw + Math.round(Math.sin(ph) * 0.8); WY[x] = wy;
+    for (let y = wy; y < Hh; y++) BS.set(x, y, tone(SEA, 0.62 - (y - yw) * 0.03 + 0.12 * Math.sin((x + S * ppm * 1.3) * 0.13 + y * 0.9 - t * 1.4), x, y));
+    if (Math.sin(ph) > 0.55) dither(BS, x, wy, PAL.ink2, 0.6);
+    const ds = Math.abs(x - sx); if (ds < 4) for (let y = wy + 1; y < Hh; y += 2) if (hash(x * 31 + y + Math.floor(t * 6)) > 0.45 + ds * 0.12) BS.set(x, y, DAY ? PAL.ink : PAL.ink2);
+  }
+  { const bx = Math.round(((0.62 * W - S * ppm * 0.08) % W + W) % W); art(BS, ['..k..', '.kkk.', 'kkkkk'], bx - 2, yw - 3); if (!DAY) BS.set(bx, yw - 4, PAL.hot); }
+  const above = { set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && x < W && y < WY[x]) BS.set(x, y, c); } };
+  const wAt = (x) => WY[Math.max(0, Math.min(W - 1, Math.round(x)))];
+  if (t > 25.2) for (let i = 0; i < 6; i++) { const x = W - ((t * 50 + i * 53) % (W + 20)), y = 8 + i * 7; lineB(BS, x, y, x + 5, y, PAL.mute); }
+  const lx = xd + 3, ly = Y(H), tn = (a) => Math.tan(a * D2R);
+  const nearX = H * tn(OFF_CAM.pitch - OFF_CAM.v), farX = H * tn(OFF_CAM.pitch + OFF_CAM.v);
+  const w0 = H * tn(OFF_CAM.pitch - OFF_CAM.win), w1 = H * tn(OFF_CAM.pitch + OFF_CAM.win);
+  const O = P.O, gs = { vis: t > 9.6 && t < 13.6, cand: t > 10.6 && t < 12.9, reject: t > 12.1 && t < 12.9 }, jump = t > 12.1 ? 6 : 0;
+  const ps = { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 }, px0 = Math.round(X(O.person.s));
+  const HS = [];
+  if (gs.cand && !dim('ai') && Math.abs(O.cand.lat - Ld) <= P.R) { const gx = Math.round(X(O.cand.s + jump)); HS.push([gx, wAt(gx) - 2, 3, 3, gs.reject]); }
+  if (ps.cand && !dim('ai') && Math.abs(O.person.lat - Ld) <= P.R) HS.push([px0, wAt(px0) - 2, 2, 2, false, !ps.conf]);
+  fillPoly(BS, [[lx, ly], [X(S + nearX), yw], [X(S + farX), yw]], (x, y) => { if (y < WY[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, dim('cam') ? 0.1 : 0.26); });
+  lineB(above, lx, ly, X(S + nearX), yw - 1, PAL.hot); lineB(above, lx, ly, X(S + farX), yw - 1, PAL.hot);
+  if (!dim('ai')) { const hx = X(S + nearX + (farX - nearX) * ((t % 1.5) / 1.5)); lineB(above, lx, ly, hx, wAt(hx) - 1, PAL.hot); }
+  // parlama (yanlış aday): döndükten sonra başka dalgaya kayar
+  if (gs.vis && Math.abs(O.cand.lat - Ld) <= P.R) { const gx = Math.round(X(O.cand.s + jump)); if (gs.cand || Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) { above.set(gx + k, wAt(gx) - 2, PAL.ink); above.set(gx, wAt(gx) - 2 + k, PAL.ink); } LBL.fs = [gx, wAt(gx) - 5]; }
+  // martı: rotayı yandan keser
+  const gullLat = O.gull.lat0 + (t - 17) * 6, gullOn = t > 14.8 && t < 19.4;
+  if (gullOn && Math.abs(gullLat - Ld) <= P.R) { const gx = Math.round(X(O.gull.s)), gy = Math.round(Y(P.Hlo * 1.05) + Math.sin(t * 5) * 1.5); art(BS, Math.floor(t * 6) % 2 ? GULL_A : GULL_B, gx - 2, gy); }
+  // yüzücü
+  if (Math.abs(O.person.lat - Ld) <= P.R && px0 > -3 && px0 < W + 2) { const g = wAt(px0); art(BS, Math.floor(t * 3) % 2 ? SWIM_A : SWIM_B, px0 - 1, g - 3); if (ps.conf) flag(BS, px0, g - 6); if (t > 18 && t < 25.5) LBL.ps = [px0, g - 7]; }
+  drawHoles(BS, HS);
+  stamp(BS, SIDE_SP.offshore, xd, Math.round(ly), !dim('body'));
+  flush(BS, cs);
+  // ---------- ÜSTTEN ----------
+  const W2 = BT.w, H2 = BT.h, cy = H2 / 2, T = (s, lat) => [X(s), cy - (lat - Ld) * ppm];
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(SEA, 0.34 + 0.22 * Math.sin((x + S * ppm) * 0.33 + y * 0.55 + t * 1.5) * Math.sin((x + S * ppm) * 0.07 - y * 0.2), x, y);
+  for (let k = 1; k <= 40; k++) { const tt = t - k * 0.2; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0) BT.set(x, y, PAL.far[3]); }
+  const yaw = C.yaw0; // +25° doğrulama dönüşü yumuşak baş yönünün içinde
+  const rot = (f, l) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [xd + (f * c - l * s2) * ppm, cy - (f * s2 + l * c) * ppm]; };
+  const hw = (x) => Math.hypot(H, x) * tn(OFF_CAM.h);
+  const HT = [];
+  if (gs.cand && !dim('ai')) { const [x, y] = T(O.cand.s + jump, O.cand.lat); HT.push([x, y, 3, 3, gs.reject]); }
+  if (ps.cand && !dim('ai')) { const [x, y] = T(O.person.s, O.person.lat); HT.push([x, y, 2, 2, false, !ps.conf]); }
+  { const Lf = [], Rr = []; for (let i = 0; i <= 14; i++) { const x = nearX + ((farX - nearX) * i) / 14; Lf.push(rot(x, hw(x))); Rr.push(rot(x, -hw(x))); } const poly = [...Lf, ...Rr.reverse()];
+    fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('cam') ? 0.08 : 0.18); }); for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); } }
+  if (gs.vis) { const [x, y] = T(O.cand.s + jump, O.cand.lat); if (gs.cand || Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) { BT.set(x + k, y, PAL.ink); BT.set(x, y + k, PAL.ink); } LBL.ft = [x, y - 6]; }
+  if (gullOn) { const [x, y] = T(O.gull.s, gullLat); art(BT, GULL_TOP, Math.round(x) - 2, Math.round(y) - 1); }
+  { const [x, y] = T(O.person.s, O.person.lat); art(BT, SWIM_TOP, Math.round(x) - 1, Math.round(y) - 1); if (ps.conf) for (let k = 5; k < 9; k++) BT.set(x, y - k, PAL.hot); if (t > 18 && t < 25.5) LBL.pt = [x, y - 8]; }
+  drawHoles(BT, HT);
+  if (t > 25.6) lineB(BT, xd - 4, cy, 2, cy, dim('fl') ? PAL.far[3] : PAL.hot, 2);
+  stamp(BT, TOP_SP.offshore, xd, Math.round(cy), !dim('body'));
+  flush(BT, ct);
+  const g = 0.0725 * H; // cm/px, merkez (SC2336, f 4 mm, ~2,72 µm)
+  return { agl: H, ppm, ppt: ppm, LBL, r2: g.toFixed(g < 10 ? 2 : 1).replace('.', ',') + ' cm/px' };
+}
+
+function frameSub(C) {
+  const { t, S, Ld, ppm, xd, W, Hh, agl, X, LBL } = C;
+  const Y = (z) => Hh - 9 - z * ppm, H = agl + P.zAt(S), ph = cycle(t), burst = ph < 1.6 && t < 25.2, vis = MURK ? 1.6 : 3.2;
+  // ---------- YANDAN ----------
+  const GT = new Int16Array(W);
+  for (let x = 0; x < W; x++) GT[x] = Math.round(Y(P.zAt(S + (x - xd) / ppm)));
+  for (let x = 0; x < W; x++) for (let y = 0; y < Hh; y++) {
+    if (y < GT[x]) BS.set(x, y, tone(WATER, 0.7 - 0.62 * (y / Hh) - (MURK ? 0.1 : 0) + 0.05 * Math.sin(x * 0.05 + y * 0.2 + t), x, y));
+    else BS.set(x, y, tone(SAND, 0.85 - (y - GT[x]) * 0.08 + ((x + Math.round(S * ppm)) % 5 === 0 && y === GT[x] + 1 ? -0.3 : 0), x, y));
+  }
+  for (let x = 0; x < W; x++) { BS.set(x, GT[x], PX('#5c554e')); for (let y = 0; y < 3; y++) dither(BS, x, y, PAL.ink2, (0.3 + 0.25 * Math.sin(x * 0.25 + t * 2.4 + y)) * (1 - y * 0.3)); }
+  if (!MURK) for (let x = 0; x < W; x++) for (let y = 3; y < GT[x]; y++) { const u = x - y * 0.45 + 10 * Math.sin(t * 0.3) + S * ppm * 0.1; if ((((u % 90) + 90) % 90) < 14) dither(BS, x, y, PAL.far[3], 0.35 * (1 - y / Hh)); }
+  for (let i = 0; i < (MURK ? 120 : 28); i++) { const x = Math.floor(((hash(i) * W * 2 - S * ppm * 0.6) % W + W) % W), y = Math.floor(((hash(i + 3) * Hh + t * 1.5) % Hh)); if (y < GT[x]) BS.set(x, y, hash(i + 5) > 0.75 ? PAL.mute : PAL.far[3]); }
+  const above = { set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && x < W && y < GT[x]) BS.set(x, y, c); } };
+  const gAt = (x) => GT[Math.max(0, Math.min(W - 1, Math.round(x)))];
+  const copies = (arr) => arr.flatMap((o) => { const k = Math.round((S - o.s) / P.Lp); return [-1, 0, 1].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
+  const floor = copies(P.floor).filter((o) => Math.abs(o.lat - Ld) <= P.R + 0.3 && X(o.s) > -10 && X(o.s) < W + 10);
+  const drawFloor = (o) => { const cx = Math.round(X(o.s)), g = gAt(cx);
+    if (o.k === 'grass') { const h = Math.round(o.h * ppm); for (let b = 1; b <= h; b++) { const sw = Math.round(Math.sin(t * 1.3 + o.ph + b * 0.3) * (b / h) * 2); above.set(cx + sw, g - b, b > h - 2 ? PX('#5c554e') : PX('#463e36')); above.set(cx + 2 + sw, g - Math.round(b * 0.8), PX('#3b342d')); } }
+    else { const w = Math.max(2, Math.round(o.w * ppm * 1.2)); for (let a = -w; a <= w; a++) { const hh = Math.max(1, Math.round(w * 0.75 * Math.sqrt(Math.max(0, 1 - (a / (w + 0.5)) ** 2)))); for (let b = 1; b <= hh; b++) above.set(cx + a, g - b, b === hh && a < 0 ? PX('#8d8a83') : b > hh * 0.5 ? PX('#5c554e') : PX('#3b342d')); } } };
+  floor.filter((o) => o.lat >= Ld).forEach(drawFloor);
+  const O = P.O;
+  // kaya sivrisi (engel)
+  { const cx = Math.round(X(O.pin.s)); if (Math.abs(O.pin.lat - Ld) <= P.R + 0.3 && cx > -20 && cx < W + 20) { const g = gAt(cx), h = Math.round(2.2 * ppm), wb = Math.round(0.45 * ppm); for (let b = 0; b < h; b++) { const hw2 = Math.max(1, Math.round(wb * (1 - b / h) + 1)); for (let a = -hw2; a <= hw2; a++) above.set(cx + a, g - b, tone(STONE, (dim('cam') ? 0.3 : 0.45) + 0.35 * (-a / hw2), cx + a, g - b)); } } }
+  const HS = [];
+  // vatoz (yanlış aday)
+  const rs = { vis: t > 9 && t < 15.5, cand: t > 10.8 && t < 12.7, reject: t > 11.9 && t < 12.7, flee: Math.max(0, t - 12.7) };
+  if (rs.vis && Math.abs(O.cand.lat - Ld) <= P.R) { const rx = Math.round(X(O.cand.s + rs.flee * 1.6)), g = gAt(rx) - 3 - Math.round(rs.flee * 0.5 * ppm); art(above, rs.flee > 0 && Math.floor(t * 4) % 2 ? RAY_SIDE2 : RAY_SIDE, rx - 4, g); if (rs.cand && !dim('ai')) HS.push([rx, g + 1, 5, 2, rs.reject]); LBL.fs = [rx, g - 2]; }
+  // dalgıç + kabarcıklar
+  const ps = { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 }, px0 = Math.round(X(O.person.s));
+  if (Math.abs(O.person.lat - Ld) <= P.R && px0 > -6 && px0 < W + 4) { const g = gAt(px0); art(above, DIVER_SIDE, px0 - 2, g - 4); if (ps.cand && !dim('ai')) HS.push([px0, g - 3, 3, 3, false, !ps.conf]); for (let i = 0; i < 7; i++) { const yy = g - 6 - ((t * 9 + i * 6) % 40); above.set(px0 + (Math.sin(i + t * 3) > 0 ? 1 : 0), yy, PAL.ink2); } if (ps.conf) flag(above, px0, g - 7); if (t > 18 && t < 25.5) LBL.ps = [px0, g - 8];
+    if (t > 19.8 && t < 21.4 && !dim('ear')) { const rr = 3 + ((t * 10) % 8); for (let a = 0; a < 20; a++) if (a % 2 === 0) above.set(Math.round(px0 + rr * Math.cos((a * Math.PI) / 10)), Math.round(g - 10 + rr * 0.6 * Math.sin((a * Math.PI) / 10)), PAL.ink2); } }
+  // kamera (−20°, +21°…−61°) ve kanat LED'leri
+  const lx = xd + 4, ly = Y(H);
+  const ray = (deg) => { const dx = Math.cos(deg * D2R), dz = Math.sin(deg * D2R); let r = 0; for (; r < vis; r += 0.03) { const s = S + 0.4 + dx * r, z = H + dz * r; if (z <= P.zAt(s)) break; } return [X(S + 0.4 + dx * r), Y(H + dz * r)]; };
+  const sector = [[lx, ly]]; for (let k = 0; k <= 16; k++) sector.push(ray(SUB_CAM.up - ((SUB_CAM.up + SUB_CAM.down) * k) / 16));
+  fillPoly(BS, sector, (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, dim('cam') ? 0.08 : 0.22); });
+  lineB(above, lx, ly, sector[1][0], sector[1][1], dim('cam') ? PAL.far[3] : PAL.ink2, 2); lineB(above, lx, ly, sector[17][0], sector[17][1], PAL.hot);
+  const led = (t > 20 && t < 25 ? 0.5 : 1) * (MURK ? 0.55 : 1), Lr = 1.2 * ppm;
+  if (!dim('led')) fillPoly(BS, [[lx, ly], [lx + Lr, ly - Lr * 0.55], [lx + Lr, ly + Lr * 0.55]], (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.ink, 0.14 * led); });
+  if (burst) for (let i = 0; i < 10; i++) { const f = (ph * 2 + i * 0.37) % 1.6; above.set(lx - 7 - Math.round(f * 18), Math.round(ly + 1 - f * 4 + Math.sin(i * 5 + t * 9)), PAL.ink2); }
+  if (!burst && t < 25.2 && !dim('ear')) { const rr = 3 + (((ph - 1.6) * 9) % 16); for (let a = 2; a <= 18; a++) if (a % 2 === 0) above.set(Math.round(lx + rr * Math.cos((a * Math.PI) / 20)), Math.round(ly + 2 + rr * 0.6 * Math.sin((a * Math.PI) / 20)), PAL.ink2); }
+  drawHoles(BS, HS);
+  stamp(above, SIDE_SP.subsea, xd, Math.round(ly), !dim('body'));
+  floor.filter((o) => o.lat < Ld).forEach(drawFloor);
+  if (t > 27.6) { const rr = ((t - 27.6) * 14) % 30; for (let a = 0; a < 30; a++) if (a % 2 === 0) BS.set(Math.round(xd + rr * Math.cos((a * Math.PI) / 30)), Math.round(1 + rr * 0.25 * Math.sin((a * Math.PI) / 30)), PAL.hot); }
+  flush(BS, cs);
+  // ---------- ÜSTTEN ----------
+  const W2 = BT.w, H2 = BT.h, cy = H2 / 2, T = (s, lat) => [X(s), cy - (lat - Ld) * ppm];
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(SAND, 0.42 + 0.18 * Math.sin((x + S * ppm) * 0.45 + y * 0.25) - (MURK ? 0.12 : 0), x, y);
+  for (let k = 1; k <= 40; k++) { const tt = t - k * 0.25; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0) BT.set(x, y, PAL.far[3]); }
+  copies(P.floor).forEach((o) => { const [x, y] = T(o.s, o.lat); if (x < -4 || x > W2 + 4) return;
+    if (o.k === 'grass') { for (let a = 0; a < 3; a++) BT.set(Math.round(x + a - 1 + Math.sin(t + o.ph)), Math.round(y + (a % 2)), PX('#463e36')); }
+    else { const r = Math.max(1, Math.round(o.w * ppm)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) BT.set(x + a, y + b, a + b < 0 ? PX('#8d8a83') : PX('#3b342d')); } });
+  { const [x, y] = T(O.pin.s, O.pin.lat), r = Math.round(0.45 * ppm); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const dd = Math.hypot(a, b); if (dd <= r) BT.set(x + a, y + b, tone(STONE, 0.3 + 0.6 * (1 - dd / r) + (a + b < 0 ? 0.15 : 0), x + a, y + b)); } }
+  const yaw = C.yaw0, rot = (f, l) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [xd + (f * c - l * s2) * ppm, cy - (f * s2 + l * c) * ppm]; };
+  const HT = [];
+  if (rs.cand && !dim('ai')) { const [x, y] = T(O.cand.s + rs.flee * 1.6, O.cand.lat + rs.flee * 0.4); HT.push([x, y, 3, 4, rs.reject]); }
+  if (ps.cand && !dim('ai')) { const [x, y] = T(O.person.s, O.person.lat); HT.push([x, y, 2, 3, false, !ps.conf]); }
+  // taban izi: kameranın alt kenarından görüş mesafesine (berrak 3,2 m / bulanık 1,6 m) kadar; taban görünmüyorsa iz yok
+  const nearX = agl / Math.tan(SUB_CAM.down * D2R), farX = Math.sqrt(Math.max(0, vis * vis - agl * agl));
+  if (farX > nearX + 0.05) { const Lf = [], Rr = []; for (let i = 0; i <= 16; i++) { const x = nearX + ((farX - nearX) * i) / 16, h2 = Math.min(Math.hypot(agl, x) * Math.tan(SUB_CAM.h * D2R), Math.sqrt(Math.max(0, vis * vis - agl * agl - x * x))); Lf.push(rot(0.4 + x, h2)); Rr.push(rot(0.4 + x, -h2)); } const poly = [...Lf, ...Rr.reverse()];
+    fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('cam') ? 0.08 : 0.2); }); for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); } }
+  if (!dim('led')) [-1, 1].forEach((s2) => { const a = rot(0.1, s2 * 0.14), b = rot(0.66, 0), c2 = rot(1.2, -s2 * 0.3); lineB(BT, a[0], a[1], b[0], b[1], led > 0.7 ? PAL.ink : PAL.mute, 1); lineB(BT, b[0], b[1], c2[0], c2[1], PAL.mute, 1); });
+  if (rs.vis) { const [x, y] = T(O.cand.s + rs.flee * 1.6, O.cand.lat + rs.flee * 0.4); art(BT, RAY_TOP, Math.round(x) - 2, Math.round(y) - 3); LBL.ft = [x, y - 6]; }
+  { const [x, y] = T(O.person.s, O.person.lat); art(BT, DIVER_TOP, Math.round(x) - 1, Math.round(y) - 2); if (ps.conf) for (let k = 5; k < 9; k++) BT.set(x, y - k, PAL.hot); if (t > 19.8 && t < 21.4 && !dim('ear')) lineB(BT, x, y, xd + 4, cy, PAL.ink2, 1); if (t > 18 && t < 25.5) LBL.pt = [x, y - 8]; }
+  drawHoles(BT, HT);
+  stamp(BT, TOP_SP.subsea, xd, Math.round(cy), !dim('body'));
+  flush(BT, ct);
+  return { agl, ppm, ppt: ppm, LBL, r2: fmt(Math.max(0, 20 - agl)) + ' m' };
+}
+
+// tıklama: Offshore'da ay/güneş gündüz↔gece; Subsea'da su berrak↔bulanık
+const hitSun = (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width); return Math.hypot(bx - mx, by - my) < 11; };
+cs.addEventListener('click', (e) => { if (cur === 'subsea') { MURK = !MURK; lastEv = -1; } else if (hitSun(e)) { DAY = !DAY; SKYKEY = ''; } });
+cs.addEventListener('mousemove', (e) => { const on = cur === 'subsea' || hitSun(e); cs.style.cursor = on ? 'pointer' : ''; cs.title = !on ? '' : cur === 'subsea' ? (MURK ? 'Suyu berraklaştır' : 'Suyu bulandır') : DAY ? 'Geceye geç' : 'Gündüze geç'; });
+
+// ===================== künye, günlük, ölçek =====================
+const fmt = (x) => (Math.abs(x) >= 10 ? Math.round(x).toString() : x.toFixed(1).replace('.', ','));
+function renderSide() {
+  const d = DR[cur];
+  document.getElementById('side').innerHTML = `<div class="tabname"><i></i>${d.file}</div>
+    <div class="head"><canvas id="spr" aria-hidden="true"></canvas><div><p class="kick">${d.kick}</p><h2>${d.name}</h2></div></div>
+    <p class="ld">${d.ld}</p>
+    ${d.groups.map(([g, rows], i) => `<section class="grp"><h3><b>0${i + 1} /</b> ${g.toUpperCase()}</h3><ul>${rows.map(([k, v, s, hl]) => `<li tabindex="0" data-hl="${hl}"><span class="k">${k}</span><span class="v">${v}${s ? `<i class="dot ${s}" title="${s === 'o' ? 'ölçüldü' : 'hesap'}"></i>` : ''}</span></li>`).join('')}</ul></section>`).join('')}
+    <div class="reads"><div><b id="r1">—</b><span>${d.reads[0]}</span></div><div><b id="r2">—</b><span>${d.reads[1]}</span></div></div>`;
+  drawSprite(document.getElementById('spr'), d.sprite, 3);
+  document.getElementById('badge').textContent = d.badge;
+  document.getElementById('logname').textContent = d.log + ' / olay.log';
+  document.getElementById('altlbl').textContent = d.altLabel;
+  ['l-fs', 'l-ft'].forEach((id) => (document.getElementById(id).textContent = d.lbl[0]));
+  ['l-ps', 'l-pt'].forEach((id) => (document.getElementById(id).textContent = d.lbl[1]));
+  document.getElementById('dots').innerHTML = d.ev.map((e, i) => `<button data-i="${i}" aria-label="Olay ${i + 1}: ${e[0].toLowerCase()}">${i + 1}</button>`).join('');
+  document.querySelectorAll('#side li').forEach((li) => { const on = () => (HL = li.dataset.hl), off = () => (HL = null); li.addEventListener('mouseenter', on); li.addEventListener('focus', on); li.addEventListener('mouseleave', off); li.addEventListener('blur', off); });
+  document.querySelectorAll('#dots button').forEach((b) => b.addEventListener('click', () => { frozen = +b.dataset.i * EV + 2.6; holdUntil = performance.now() + 6000; }));
+  const r = document.getElementById('alt'); r.min = d.alt[0]; r.max = d.alt[1]; r.step = d.step; r.value = AGL; document.getElementById('altv').textContent = fmt(AGL) + ' m';
+}
+let lastEv = -1, lastTxt = 0;
+function hud(t, R) {
+  const d = DR[cur], e = Math.floor(t / EV) % 6, now = performance.now();
+  if (now - lastTxt > 150) { lastTxt = now; document.getElementById('r1').textContent = fmt(R.agl) + ' m'; document.getElementById('r2').textContent = R.r2; }
+  if (e !== lastEv) {
+    lastEv = e;
+    const lo = AGL * d.dip, g2 = (x) => (0.0725 * x).toFixed(2).replace('.', ',');
+    const c = { hb: fmt(AGL), lo: fmt(lo), g1: g2(AGL), g2: g2(lo), near: fmt(lo / Math.tan(61 * D2R)) };
+    document.getElementById('cst').textContent = d.ev[e][0];
+    document.getElementById('logn').textContent = `${e + 1}/6` + (cur === 'subsea' ? (MURK ? ' · bulanık' : ' · berrak') : '');
+    document.getElementById('ctx').textContent = d.ev[e][1](c);
+    document.querySelectorAll('#dots button').forEach((b) => b.setAttribute('aria-current', +b.dataset.i === e));
+    document.querySelectorAll('#side li').forEach((li) => li.classList.toggle('hl', li.dataset.hl === d.map[e]));
+  }
+}
+function scales(R) {
+  const pick = (p) => { for (const m of [0.5, 1, 2, 5, 10, 20, 50]) if (m * p * 2 >= 34) return m; return 100; };
+  const a = pick(R.ppm);
+  ['sc1', 'sc2'].forEach((id) => (document.getElementById(id).style.width = (a * R.ppm * 2).toFixed(0) + 'px'));
+  ['sc1t', 'sc2t'].forEach((id) => (document.getElementById(id).textContent = fmt(a) + ' m'));
+}
+function labels(L) {
+  [['l-fs', 'fs'], ['l-ps', 'ps'], ['l-ft', 'ft'], ['l-pt', 'pt']].forEach(([id, k]) => { const el = document.getElementById(id), p = L[k]; if (!p || p[0] < 4 || p[0] > 274) { el.style.display = 'none'; return; } el.style.display = 'block'; el.style.left = p[0] * 2 + 'px'; el.style.top = Math.max(16, p[1] * 2) + 'px'; });
+}
+// ===================== döngü =====================
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hoverPause = false;
+function loop() {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastNow) / 1000); lastNow = now;
+  const step = DR[cur].rate * 1.6 * dt; BASE += Math.max(-step, Math.min(step, AGL - BASE)); if (reduce) BASE = AGL;
+  let t;
+  if (frozen != null && (now < holdUntil || hoverPause || reduce)) { t = frozen; T0 = now - t * 1000; }
+  else { frozen = null; t = ((now - T0) / 1000) % LOOP; }
+  if (reduce && frozen == null) t = 2.6;
+  const R = frame(t); hud(t, R); scales(R); labels(R.LBL);
+  if (!reduce) requestAnimationFrame(loop);
+}
+function boot() { prepare(); renderSide(); lastEv = -1; }
+document.getElementById('alt').addEventListener('input', (e) => { AGL = +e.target.value; document.getElementById('altv').textContent = fmt(AGL) + ' m'; lastEv = -1; if (reduce) loop(); });
+document.querySelectorAll('.switch .chip').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.m; AGL = BASE = DR[cur].alt[2]; T0 = performance.now(); frozen = null; document.querySelectorAll('.switch .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); boot(); if (reduce) loop(); }));
+['vside', 'vtop'].forEach((id) => { const el = document.getElementById(id); el.addEventListener('mouseenter', () => { hoverPause = true; if (frozen == null) frozen = ((performance.now() - T0) / 1000) % LOOP; }); el.addEventListener('mouseleave', () => { hoverPause = false; holdUntil = 0; }); });
+function fit() { const box = document.getElementById('fit'), vp = document.getElementById('vp'), s = Math.min(1, box.clientWidth / 816); vp.style.transform = `scale(${s})`; box.style.height = 480 * s + 2 + 'px'; }
+window.addEventListener('resize', fit);
+boot(); fit(); loop();
+
+// site içi gömme: ?embed=1&m=<dron>
+(() => {
+  const q = new URLSearchParams(location.search); if (!q.has('embed')) return;
+  document.documentElement.classList.add('embed');
+  const b = document.querySelector(`.switch .chip[data-m="${q.get('m')}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+  const ef = () => { const vp = document.getElementById('vp'), box = document.getElementById('fit'), s = Math.min(innerWidth / 814, innerHeight / 480);
+    vp.style.transform = `scale(${s})`; vp.style.marginLeft = Math.max(0, (innerWidth - 814 * s) / 2) + 'px'; box.style.height = 480 * s + 'px'; };
+  addEventListener('resize', ef); ef();
+})();
+</script>
