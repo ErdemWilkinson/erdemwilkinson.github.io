@@ -2547,14 +2547,90 @@ function initStylizedLab3D(container) {
   panelEl.hidden = true;
   panelEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:5;background:#15110e;';
   container.appendChild(panelEl);
+  // panel açılış/kapanış efekti: sitenin 4×4 Bayer dokusuyla alan kare kare kapanır (öndeki kareler turuncu),
+  // arkada panel değişir, aynı sırayla açılır. Hareketi azalt ayarında efekt yok.
+  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const fadeEl = document.createElement('canvas');
+  fadeEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;image-rendering:pixelated;display:none;';
+  container.appendChild(fadeEl);
+  let fadeRaf = 0;
+  function dissolve(swap) {
+    cancelAnimationFrame(fadeRaf);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fadeEl.style.display = 'none';
+      swap();
+      return;
+    }
+    const cw = Math.max(1, Math.ceil(container.clientWidth / 8));
+    const ch = Math.max(1, Math.ceil(container.clientHeight / 8));
+    fadeEl.width = cw;
+    fadeEl.height = ch;
+    fadeEl.style.display = 'block';
+    const g = fadeEl.getContext('2d');
+    const img = g.createImageData(cw, ch);
+    const D = 240;
+    let t0 = performance.now();
+    let swapped = false;
+    let waiting = false;
+    const paint = (lvl, closing) => {
+      for (let y = 0; y < ch; y++) {
+        for (let x = 0; x < cw; x++) {
+          const b = BAYER4[(y & 3) * 4 + (x & 3)];
+          const on = closing ? b < lvl : b >= lvl;
+          const edge = b === (closing ? lvl - 1 : lvl);
+          img.data.set(!on ? [0, 0, 0, 0] : edge ? [237, 103, 15, 255] : [21, 17, 14, 255], (y * cw + x) * 4);
+        }
+      }
+      g.putImageData(img, 0, 0);
+    };
+    const step = (now) => {
+      if (waiting) {
+        fadeRaf = requestAnimationFrame(step);
+        return;
+      }
+      const k = (now - t0) / D;
+      if (k < 1) paint(Math.floor(k * 17), true);
+      else if (!swapped) {
+        swapped = true;
+        paint(16, true);
+        const p = swap();
+        if (p && p.then) {
+          // yeni panel yüklenene kadar alan kapalı kalır; açılış ondan sonra akıcı başlar
+          waiting = true;
+          p.then(() => {
+            waiting = false;
+            t0 = performance.now() - D;
+          });
+        }
+      } else if (k < 2) paint(Math.floor((k - 1) * 17), false);
+      else {
+        fadeEl.style.display = 'none';
+        return;
+      }
+      fadeRaf = requestAnimationFrame(step);
+    };
+    fadeRaf = requestAnimationFrame(step);
+  }
   function renderInfo(key, show) {
     const pn = DRONE_DESIGN === 'v3' ? PANEL[key] : null;
-    if (show && pn) {
-      const src = `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}`;
-      if (panelEl.getAttribute('src') !== src) panelEl.setAttribute('src', src);
+    const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}` : null;
+    const wasOpen = !panelEl.hidden;
+    if (src ? !wasOpen || panelEl.getAttribute('src') !== src : wasOpen) dissolve(() => applyInfo(key, show, src));
+    else applyInfo(key, show, src);
+  }
+  function applyInfo(key, show, src) {
+    if (src) {
+      let ready = null;
+      if (panelEl.getAttribute('src') !== src) {
+        ready = new Promise((res) => {
+          panelEl.onload = () => res();
+          setTimeout(res, 1500);
+        });
+        panelEl.setAttribute('src', src);
+      }
       panelEl.hidden = false;
       infoEl.hidden = true;
-      return;
+      return ready;
     }
     panelEl.hidden = true;
     const d = INFO_V2[key];
@@ -2845,28 +2921,11 @@ function initStylizedLab3D(container) {
     }
   }
 
-  // dronlar arası geçiş: yeni model küçükten esneyerek büyür, alanı turuncu piksel bir şerit tarar
+  // dronlar arası geçiş: yeni model küçükten esneyerek büyür
   let switchT0 = -1e9;
-  if (!document.getElementById('lab3d-swipe-css')) {
-    const st = document.createElement('style');
-    st.id = 'lab3d-swipe-css';
-    st.textContent = '.lab3d-swipe{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}'
-      + '.lab3d-swipe i{position:absolute;top:0;bottom:0;left:0;width:12%;opacity:0;background:repeating-linear-gradient(0deg,#ed670f 0 2px,transparent 2px 4px),repeating-linear-gradient(90deg,rgba(11,9,7,.55) 0 2px,transparent 2px 4px)}'
-      + '.lab3d-swipe.on i{animation:lab3dSwipe .55s steps(14) both}'
-      + '@keyframes lab3dSwipe{0%{transform:translateX(-120%);opacity:.95}85%{opacity:.9}100%{transform:translateX(860%);opacity:0}}'
-      + '@media (prefers-reduced-motion: reduce){.lab3d-swipe.on i{animation:none}}';
-    document.head.appendChild(st);
-  }
-  const swipeEl = document.createElement('div');
-  swipeEl.className = 'lab3d-swipe';
-  swipeEl.appendChild(document.createElement('i'));
-  container.appendChild(swipeEl);
   function switchModel(key) {
     activeModel = key;
     switchT0 = performance.now();
-    swipeEl.classList.remove('on');
-    void swipeEl.offsetWidth;
-    swipeEl.classList.add('on');
     const isDrone = key !== 'flipper';
     droneRoot.visible = key === 'drone';
     nanoRoot.visible = key === 'nano';

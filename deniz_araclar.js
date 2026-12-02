@@ -339,11 +339,12 @@ export function buildVehicles(C, ENV) {
     root.visible = false;
     scene.add(root);
 
-    // ---- kamera izi: yalnız görüş alanının çerçevesi (ızgara ve örnek hedef yok)
+    // ---- kamera izi: görüş alanının tamamı ızgaralı (perspektifle daralan kareler), dalgaya oturur
     const holo = new THREE.Group();
-    const fpLine = drapedQuad(1, 14, 0xed670f, 0.9);
+    const fpLine = drapedQuad(1, 14, 0xed670f, 0.95);
+    const fpGrid = drapedQuad(8, 6, 0xed670f, 0.5);
     const fr = frustum(0xf6f5f1);
-    holo.add(fpLine, fr);
+    holo.add(fpLine, fpGrid, fr);
     holo.visible = false;
     scene.add(holo);
     const LENS = new THREE.Vector3(0, 0, 17 * K.k); // piv yerel sahne: lens ekseni +Z
@@ -363,6 +364,7 @@ export function buildVehicles(C, ENV) {
       const cn = [[-33.2, -20.2], [33.2, -20.2], [33.2, 20.2], [-33.2, 20.2]].map(([h, v]) => hitPlane(L, rayDir(piv, h, v), ENV.SEA_Y));
       fr.userData.update(L, cn);
       fpLine.userData.update(cn.map((q) => [q.x, q.z]), wy, 0.03);
+      fpGrid.userData.update(cn.map((q) => [q.x, q.z]), wy, 0.032);
     };
     const show = (on) => {
       root.visible = on;
@@ -553,7 +555,7 @@ export function buildVehicles(C, ENV) {
     });
 
     enableShadows(root);
-    root.position.set(0, -0.5, -0.95);
+    root.position.set(0, -0.95, -0.95);
     root.visible = false;
     scene.add(root);
 
@@ -578,23 +580,27 @@ export function buildVehicles(C, ENV) {
       return m;
     });
 
-    // ---- kamera izi: yalnız çerçeve, zeminin ve kayaların üstünde iz düşümü gibi (ızgara yok)
+    // ---- kamera izi: görüş alanının tamamı ızgaralı; çizgiler tabana ve kayaların ÜSTÜNE oturur (kamera kayanın üstünü görür)
     const holo = new THREE.Group();
-    const fpLine = drapedQuad(1, 16, 0xed670f, 0.8);
-    fpLine.material.depthTest = false;
+    const fpLine = drapedQuad(1, 28, 0xed670f, 0.95);
+    const fpGrid = drapedQuad(8, 10, 0xed670f, 0.5);
     const fr = frustum(0xf6f5f1);
-    holo.add(fpLine, fr);
+    holo.add(fpLine, fpGrid, fr);
     holo.visible = false;
     scene.add(holo);
     const HYD = K.V(0, 86, -61);
+    // ışın tabana (ya da kayanın üstüne) değdiği noktada biter; koni izin köşelerinde kapanır
     const bedHit = (L, d) => {
-      let q = L.clone();
-      for (let i = 0; i < 80; i++) {
-        q = L.clone().addScaledVector(d, i * 0.06);
-        if (q.y <= ENV.bedH(q.x, q.z) || Math.abs(q.x) > 2.8 || Math.abs(q.z) > 2.8) break;
+      const q = L.clone();
+      for (let i = 0; i < 500; i++) {
+        q.addScaledVector(d, 0.012);
+        if (Math.abs(q.x) > 2.75 || Math.abs(q.z) > 2.75) {
+          q.addScaledVector(d, -0.012);
+          q.y = ENV.topH(q.x, q.z);
+          break;
+        }
+        if (q.y <= ENV.topH(q.x, q.z)) break;
       }
-      q.x = Math.max(-2.8, Math.min(2.8, q.x));
-      q.z = Math.max(-2.8, Math.min(2.8, q.z));
       return q;
     };
     // darbe ve süzül, yumuşak: itki 9 s'lik bir dalgayla %15 ile %100 arasında süzülerek değişir
@@ -605,7 +611,7 @@ export function buildVehicles(C, ENV) {
       const thrust = thrustAt(t);
       spinV += (thrust * 22 - spinV) * Math.min(1, dt * 1.5);
       props.forEach(({ group, dir }) => (group.rotation.y += dt * spinV * dir));
-      root.position.y = -0.5 + Math.sin(t * 0.9) * 0.03 + 0.22 * EXP.a; // patlatmada araç yükselir, kızak tabana girmez
+      root.position.y = -0.95 + Math.sin(t * 0.9) * 0.03 + 0.5 * EXP.a; // tabana yakın; patlatmada yükselir, kızak tabana girmez
       root.rotation.x = -0.025 * thrust + Math.sin(t * 0.6) * 0.01;
       root.rotation.z = Math.sin(t * 0.7) * 0.012;
       root.updateMatrixWorld(true);
@@ -639,9 +645,10 @@ export function buildVehicles(C, ENV) {
       holo.visible = scan;
       if (!scan) return;
       const L = lensWorld(piv, new THREE.Vector3(0, 0, 0));
-      const cn = [[-59.7, -61], [59.7, -61], [59.7, -14], [-59.7, -14]].map(([h, v]) => bedHit(L, rayDir(piv, h, v)));
+      const cn = [[-59.7, -61], [59.7, -61], [59.7, -28], [-59.7, -28]].map(([h, v]) => bedHit(L, rayDir(piv, h, v)));
       fr.userData.update(L, cn);
-      fpLine.userData.update(cn.map((q) => [q.x, q.z]), ENV.bedH, 0.03);
+      fpLine.userData.update(cn.map((q) => [q.x, q.z]), ENV.topH, 0.03);
+      fpGrid.userData.update(cn.map((q) => [q.x, q.z]), ENV.topH, 0.034);
     };
     const show = (on) => {
       root.visible = on;

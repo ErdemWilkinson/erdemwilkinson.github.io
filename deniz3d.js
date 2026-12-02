@@ -141,6 +141,7 @@ export function buildMarine(C) {
     bedRoot.add(bottom);
   }
   // kayalar (düz gölgeli, ışık alan üst yüz) ve sallanan yosun
+  const ROCKS = [];
   const rockMat = toonMat(0x463e36);
   const rockMat2 = toonMat(0x3b342d);
   [[-1.7, -0.9, 0.24], [1.9, 1.6, 0.3], [-0.9, 2.1, 0.18], [2.2, -1.9, 0.2], [-2.1, 1.4, 0.15], [0.6, -2.2, 0.17]].forEach(([x, z, s], i) => {
@@ -148,6 +149,7 @@ export function buildMarine(C) {
     m.scale.set(1.25, 0.62, 1);
     m.rotation.y = i * 1.3;
     m.position.set(x, bedH(x, z) + s * 0.28, z);
+    ROCKS.push({ x, z, y: bedH(x, z) + s * 0.28, s });
     m.castShadow = true;
     bedRoot.add(m);
   });
@@ -221,7 +223,16 @@ export function buildMarine(C) {
     sp.needsUpdate = true;
   };
   scene.add(bedRoot);
+  // kameranın gördüğü yüzey: taban + kayaların üstü (iz ve ızgara kayanın içinden değil üstünden geçer)
+  const topH = (x, z) => {
+    let h = bedH(x, z);
+    for (const r of ROCKS) {
+      const u = (x - r.x) / (1.2 * r.s), w = (z - r.z) / (1.2 * r.s), q = 1 - u * u - w * w;
+      if (q > 0) h = Math.max(h, r.y + 0.62 * r.s * Math.sqrt(q) + 0.015);
+    }
+    return h;
+  };
 
-  return buildVehicles(C, { seaRoot, bedRoot, wave, SEA_Y, bedH, updateSea, updateBed, WATER_TOP });
+  return buildVehicles(C, { seaRoot, bedRoot, wave, SEA_Y, bedH, topH, updateSea, updateBed, WATER_TOP });
 }
 

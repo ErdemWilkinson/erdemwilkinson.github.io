@@ -191,7 +191,7 @@ const DR = {
       ['ALÇALIR', (c) => `Taban yaklaşır: araç ${c.hb} m’den ${c.lo} m’ye iner. Kameranın tabandaki izi ${c.near} m önde başlar.`],
       ['YAKLAŞIR', () => 'Kumda koyu bir şekil (örnek: vatoz). VoxHOD zayıf bir aday verir, eşiği geçmez; vatoz kanat çırpıp uzaklaşır.'],
       ['KAÇAR', () => 'Önde bir kaya sivrisi. Kameranın üst kenarı (+21°) uzaktan görür, araç süzülerek yanından geçer.'],
-      ['DUYAR, BULUR', () => 'Süzülürken hidrofon kabarcık sesini duyar, araç o yöne döner. LED’ler kısılır; dalgıç (örnek) 3 karede doğrulanır.'],
+      ['DUYAR, BULUR', () => 'Uzakta yüzen bir dalgıcın (örnek) kabarcık sesini hidrofon duyar; araç o yöne süzülür, dalgıç 3 karede doğrulanır ve işaretlenir.'],
       ['YÜZEYE ÇIKAR', () => 'Görev bitti: motorlar kesilir, +50 g yüzerlik aracı yavaşça yüzeye taşır. Yüzeyde GPS alır, özeti LoRa ile yollar.'],
     ],
   },
@@ -396,73 +396,91 @@ function frameOff(C) {
 }
 
 function frameSub(C) {
-  const { t, S, Ld, ppm, xd, W, Hh, agl, X, LBL } = C;
+  const { t, S, Ld, ppm, xd, W, Hh, agl, LBL } = C;
+  // dalgıca yaklaşırken dron ekranda ileri süzülür, dünya yerinde kalır (kamera dronun gerisinde kalır)
+  const sh = 70 * sm(19.4, 21.8, t) * (1 - sm(25.8, 28.8, t)), Sc = S - sh / ppm, dx0 = xd + sh;
+  const X = (s) => xd + (s - Sc) * ppm;
   const Y = (z) => Hh - 9 - z * ppm, H = agl + P.zAt(S), ph = cycle(t), burst = ph < 1.6 && t < 25.2, vis = MURK ? 1.6 : 3.2;
   // ---------- YANDAN ----------
   const GT = new Int16Array(W);
-  for (let x = 0; x < W; x++) GT[x] = Math.round(Y(P.zAt(S + (x - xd) / ppm)));
+  for (let x = 0; x < W; x++) GT[x] = Math.round(Y(P.zAt(Sc + (x - xd) / ppm)));
   for (let x = 0; x < W; x++) for (let y = 0; y < Hh; y++) {
     if (y < GT[x]) BS.set(x, y, tone(WATER, 0.7 - 0.62 * (y / Hh) - (MURK ? 0.1 : 0) + 0.05 * Math.sin(x * 0.05 + y * 0.2 + t), x, y));
-    else BS.set(x, y, tone(SAND, 0.85 - (y - GT[x]) * 0.08 + ((x + Math.round(S * ppm)) % 5 === 0 && y === GT[x] + 1 ? -0.3 : 0), x, y));
+    else BS.set(x, y, tone(SAND, 0.85 - (y - GT[x]) * 0.08 + ((x + Math.round(Sc * ppm)) % 5 === 0 && y === GT[x] + 1 ? -0.3 : 0), x, y));
   }
   for (let x = 0; x < W; x++) { BS.set(x, GT[x], PX('#5c554e')); for (let y = 0; y < 3; y++) dither(BS, x, y, PAL.ink2, (0.3 + 0.25 * Math.sin(x * 0.25 + t * 2.4 + y)) * (1 - y * 0.3)); }
-  if (!MURK) for (let x = 0; x < W; x++) for (let y = 3; y < GT[x]; y++) { const u = x - y * 0.45 + 10 * Math.sin(t * 0.3) + S * ppm * 0.1; if ((((u % 90) + 90) % 90) < 14) dither(BS, x, y, PAL.far[3], 0.35 * (1 - y / Hh)); }
-  for (let i = 0; i < (MURK ? 120 : 28); i++) { const x = Math.floor(((hash(i) * W * 2 - S * ppm * 0.6) % W + W) % W), y = Math.floor(((hash(i + 3) * Hh + t * 1.5) % Hh)); if (y < GT[x]) BS.set(x, y, hash(i + 5) > 0.75 ? PAL.mute : PAL.far[3]); }
+  if (!MURK) for (let x = 0; x < W; x++) for (let y = 3; y < GT[x]; y++) { const u = x - y * 0.45 + 10 * Math.sin(t * 0.3) + Sc * ppm * 0.1; if ((((u % 90) + 90) % 90) < 14) dither(BS, x, y, PAL.far[3], 0.35 * (1 - y / Hh)); }
+  for (let i = 0; i < (MURK ? 120 : 28); i++) { const x = Math.floor(((hash(i) * W * 2 - Sc * ppm * 0.6) % W + W) % W), y = Math.floor(((hash(i + 3) * Hh + t * 1.5) % Hh)); if (y < GT[x]) BS.set(x, y, hash(i + 5) > 0.75 ? PAL.mute : PAL.far[3]); }
   const above = { set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && x < W && y < GT[x]) BS.set(x, y, c); } };
   const gAt = (x) => GT[Math.max(0, Math.min(W - 1, Math.round(x)))];
-  const copies = (arr) => arr.flatMap((o) => { const k = Math.round((S - o.s) / P.Lp); return [-1, 0, 1].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
+  const copies = (arr) => arr.flatMap((o) => { const k = Math.round((Sc - o.s) / P.Lp); return [-1, 0, 1].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
   const floor = copies(P.floor).filter((o) => Math.abs(o.lat - Ld) <= P.R + 0.3 && X(o.s) > -10 && X(o.s) < W + 10);
   const drawFloor = (o) => { const cx = Math.round(X(o.s)), g = gAt(cx);
     if (o.k === 'grass') { const h = Math.round(o.h * ppm); for (let b = 1; b <= h; b++) { const sw = Math.round(Math.sin(t * 1.3 + o.ph + b * 0.3) * (b / h) * 2); above.set(cx + sw, g - b, b > h - 2 ? PX('#5c554e') : PX('#463e36')); above.set(cx + 2 + sw, g - Math.round(b * 0.8), PX('#3b342d')); } }
     else { const w = Math.max(2, Math.round(o.w * ppm * 1.2)); for (let a = -w; a <= w; a++) { const hh = Math.max(1, Math.round(w * 0.75 * Math.sqrt(Math.max(0, 1 - (a / (w + 0.5)) ** 2)))); for (let b = 1; b <= hh; b++) above.set(cx + a, g - b, b === hh && a < 0 ? PX('#8d8a83') : b > hh * 0.5 ? PX('#5c554e') : PX('#3b342d')); } } };
   floor.filter((o) => o.lat >= Ld).forEach(drawFloor);
   const O = P.O;
+  // balık sürüsü: arka planda sağdan sola yüzer
+  const FISH = ['G..GG.', '.GGGGG', 'G..GG.'];
+  const fishX0 = W + 30 - ((t * 11) % (W + 90));
+  const fishes = [0, 1, 2, 3, 4, 5].map((i) => [Math.round(fishX0 + (i % 3) * 9 + (i > 2 ? 5 : 0)), Math.round(Hh * 0.26 + (i > 2 ? 6 : 0) + (i % 3) * 2 + Math.sin(t * 2 + i) * 1.5), i]);
+  fishes.forEach(([fx, fy]) => { if (fy < gAt(fx) - 4) art(BS, FISH, fx, fy, true); });
   // kaya sivrisi (engel)
   { const cx = Math.round(X(O.pin.s)); if (Math.abs(O.pin.lat - Ld) <= P.R + 0.3 && cx > -20 && cx < W + 20) { const g = gAt(cx), h = Math.round(2.2 * ppm), wb = Math.round(0.45 * ppm); for (let b = 0; b < h; b++) { const hw2 = Math.max(1, Math.round(wb * (1 - b / h) + 1)); for (let a = -hw2; a <= hw2; a++) above.set(cx + a, g - b, tone(STONE, (dim('cam') ? 0.3 : 0.45) + 0.35 * (-a / hw2), cx + a, g - b)); } } }
   const HS = [];
   // vatoz (yanlış aday)
   const rs = { vis: t > 9 && t < 15.5, cand: t > 10.8 && t < 12.7, reject: t > 11.9 && t < 12.7, flee: Math.max(0, t - 12.7) };
   if (rs.vis && Math.abs(O.cand.lat - Ld) <= P.R) { const rx = Math.round(X(O.cand.s + rs.flee * 1.6)), g = gAt(rx) - 3 - Math.round(rs.flee * 0.5 * ppm); art(above, rs.flee > 0 && Math.floor(t * 4) % 2 ? RAY_SIDE2 : RAY_SIDE, rx - 4, g); if (rs.cand && !dim('ai')) HS.push([rx, g + 1, 5, 2, rs.reject]); LBL.fs = [rx, g - 2]; }
-  // dalgıç + kabarcıklar
-  const ps = { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 }, px0 = Math.round(X(O.person.s));
-  if (Math.abs(O.person.lat - Ld) <= P.R && px0 > -6 && px0 < W + 4) { const g = gAt(px0); art(above, DIVER_SIDE, px0 - 2, g - 4); if (ps.cand && !dim('ai')) HS.push([px0, g - 3, 3, 3, false, !ps.conf]); for (let i = 0; i < 7; i++) { const yy = g - 6 - ((t * 9 + i * 6) % 40); above.set(px0 + (Math.sin(i + t * 3) > 0 ? 1 : 0), yy, PAL.ink2); } if (ps.conf) flag(above, px0, g - 7); if (t > 18 && t < 25.5) LBL.ps = [px0, g - 8];
-    if (t > 19.8 && t < 21.4 && !dim('ear')) { const rr = 3 + ((t * 10) % 8); for (let a = 0; a < 20; a++) if (a % 2 === 0) above.set(Math.round(px0 + rr * Math.cos((a * Math.PI) / 10)), Math.round(g - 10 + rr * 0.6 * Math.sin((a * Math.PI) / 10)), PAL.ink2); } }
-  // kamera (−20°, +21°…−61°) ve kanat LED'leri
-  const lx = xd + 4, ly = Y(H);
+  // dalgıç: uzaktan (sağdan) yüzerek gelir; dron sesini duyar, ona doğru süzülür, işaretler
+  const dD = 1.4 + 22 * (1 - sm(13.5, 21.5, t)), dvS = S + dD, dvZ = P.zAt(dvS) + 0.95 + 0.2 * Math.sin(t * 0.8);
+  const dvL = Ld + 0.25 + 0.9 * (1 - sm(14, 21.5, t)), dvOn = t > 13.2 && t < 28.5 && Math.abs(dvL - Ld) <= P.R;
+  const ps = { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 };
+  const DSW = Math.floor(t * 3) % 2 ? ['..ooo...', 'Wmmmmmmm', '.m...mGG'] : ['..ooo...', 'Wmmmmmmm', '..m.m.GG'];
+  if (dvOn) { const px0 = Math.round(X(dvS)), py0 = Math.round(Y(dvZ));
+    if (px0 > -10 && px0 < W + 10) {
+      art(above, DSW, px0 - 1, py0 - 1);
+      for (let i = 0; i < 6; i++) above.set(px0 - 1 + (Math.sin(i + t * 3) > 0 ? 1 : 0), py0 - 3 - ((t * 8 + i * 6) % 34), PAL.ink2);
+      if (ps.cand && !dim('ai')) HS.push([px0 + 3, py0, 5, 2, false, !ps.conf]);
+      if (ps.conf) flag(above, px0 + 3, py0 - 4);
+      if (t > 15 && t < 26) LBL.ps = [px0 + 3, py0 - 5];
+      if (t > 19.8 && t < 21.4 && !dim('ear')) { const rr = 3 + ((t * 10) % 8); for (let a = 0; a < 20; a++) if (a % 2 === 0) above.set(Math.round(px0 + rr * Math.cos((a * Math.PI) / 10)), Math.round(py0 + rr * 0.6 * Math.sin((a * Math.PI) / 10)), PAL.ink2); }
+    } }
+  // kamera (−20°, +21°…−61°)
+  const lx = dx0 + 4, ly = Y(H);
   const ray = (deg) => { const dx = Math.cos(deg * D2R), dz = Math.sin(deg * D2R); let r = 0; for (; r < vis; r += 0.03) { const s = S + 0.4 + dx * r, z = H + dz * r; if (z <= P.zAt(s)) break; } return [X(S + 0.4 + dx * r), Y(H + dz * r)]; };
   const sector = [[lx, ly]]; for (let k = 0; k <= 16; k++) sector.push(ray(SUB_CAM.up - ((SUB_CAM.up + SUB_CAM.down) * k) / 16));
   fillPoly(BS, sector, (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, dim('cam') ? 0.08 : 0.22); });
   lineB(above, lx, ly, sector[1][0], sector[1][1], dim('cam') ? PAL.far[3] : PAL.ink2, 2); lineB(above, lx, ly, sector[17][0], sector[17][1], PAL.hot);
-  const led = (t > 20 && t < 25 ? 0.5 : 1) * (MURK ? 0.55 : 1), Lr = 1.2 * ppm;
-  if (!dim('led')) fillPoly(BS, [[lx, ly], [lx + Lr, ly - Lr * 0.55], [lx + Lr, ly + Lr * 0.55]], (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.ink, 0.14 * led); });
+  const led = (t > 20 && t < 25 ? 0.5 : 1) * (MURK ? 0.55 : 1);
   if (burst) for (let i = 0; i < 10; i++) { const f = (ph * 2 + i * 0.37) % 1.6; above.set(lx - 7 - Math.round(f * 18), Math.round(ly + 1 - f * 4 + Math.sin(i * 5 + t * 9)), PAL.ink2); }
   if (!burst && t < 25.2 && !dim('ear')) { const rr = 3 + (((ph - 1.6) * 9) % 16); for (let a = 2; a <= 18; a++) if (a % 2 === 0) above.set(Math.round(lx + rr * Math.cos((a * Math.PI) / 20)), Math.round(ly + 2 + rr * 0.6 * Math.sin((a * Math.PI) / 20)), PAL.ink2); }
   drawHoles(BS, HS);
-  stamp(above, SIDE_SP.subsea, xd, Math.round(ly), !dim('body'));
+  stamp(above, SIDE_SP.subsea, dx0, Math.round(ly), !dim('body'));
   floor.filter((o) => o.lat < Ld).forEach(drawFloor);
-  if (t > 27.6) { const rr = ((t - 27.6) * 14) % 30; for (let a = 0; a < 30; a++) if (a % 2 === 0) BS.set(Math.round(xd + rr * Math.cos((a * Math.PI) / 30)), Math.round(1 + rr * 0.25 * Math.sin((a * Math.PI) / 30)), PAL.hot); }
+  if (t > 27.6) { const rr = ((t - 27.6) * 14) % 30; for (let a = 0; a < 30; a++) if (a % 2 === 0) BS.set(Math.round(dx0 + rr * Math.cos((a * Math.PI) / 30)), Math.round(1 + rr * 0.25 * Math.sin((a * Math.PI) / 30)), PAL.hot); }
   flush(BS, cs);
   // ---------- ÜSTTEN ----------
   const W2 = BT.w, H2 = BT.h, cy = H2 / 2, T = (s, lat) => [X(s), cy - (lat - Ld) * ppm];
-  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(SAND, 0.42 + 0.18 * Math.sin((x + S * ppm) * 0.45 + y * 0.25) - (MURK ? 0.12 : 0), x, y);
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(SAND, 0.42 + 0.18 * Math.sin((x + Sc * ppm) * 0.45 + y * 0.25) - (MURK ? 0.12 : 0), x, y);
   for (let k = 1; k <= 40; k++) { const tt = t - k * 0.25; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0) BT.set(x, y, PAL.far[3]); }
   copies(P.floor).forEach((o) => { const [x, y] = T(o.s, o.lat); if (x < -4 || x > W2 + 4) return;
     if (o.k === 'grass') { for (let a = 0; a < 3; a++) BT.set(Math.round(x + a - 1 + Math.sin(t + o.ph)), Math.round(y + (a % 2)), PX('#463e36')); }
     else { const r = Math.max(1, Math.round(o.w * ppm)); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (a * a + b * b <= r * r) BT.set(x + a, y + b, a + b < 0 ? PX('#8d8a83') : PX('#3b342d')); } });
   { const [x, y] = T(O.pin.s, O.pin.lat), r = Math.round(0.45 * ppm); for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const dd = Math.hypot(a, b); if (dd <= r) BT.set(x + a, y + b, tone(STONE, 0.3 + 0.6 * (1 - dd / r) + (a + b < 0 ? 0.15 : 0), x + a, y + b)); } }
-  const yaw = C.yaw0, rot = (f, l) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [xd + (f * c - l * s2) * ppm, cy - (f * s2 + l * c) * ppm]; };
+  const yaw = C.yaw0, rot = (f, l) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [dx0 + (f * c - l * s2) * ppm, cy - (f * s2 + l * c) * ppm]; };
   const HT = [];
   if (rs.cand && !dim('ai')) { const [x, y] = T(O.cand.s + rs.flee * 1.6, O.cand.lat + rs.flee * 0.4); HT.push([x, y, 3, 4, rs.reject]); }
-  if (ps.cand && !dim('ai')) { const [x, y] = T(O.person.s, O.person.lat); HT.push([x, y, 2, 3, false, !ps.conf]); }
+  if (ps.cand && dvOn && !dim('ai')) { const [x, y] = T(dvS, dvL); HT.push([x + 1, y, 3, 2, false, !ps.conf]); }
   // taban izi: kameranın alt kenarından görüş mesafesine (berrak 3,2 m / bulanık 1,6 m) kadar; taban görünmüyorsa iz yok
   const nearX = agl / Math.tan(SUB_CAM.down * D2R), farX = Math.sqrt(Math.max(0, vis * vis - agl * agl));
   if (farX > nearX + 0.05) { const Lf = [], Rr = []; for (let i = 0; i <= 16; i++) { const x = nearX + ((farX - nearX) * i) / 16, h2 = Math.min(Math.hypot(agl, x) * Math.tan(SUB_CAM.h * D2R), Math.sqrt(Math.max(0, vis * vis - agl * agl - x * x))); Lf.push(rot(0.4 + x, h2)); Rr.push(rot(0.4 + x, -h2)); } const poly = [...Lf, ...Rr.reverse()];
     fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('cam') ? 0.08 : 0.2); }); for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); } }
   if (!dim('led')) [-1, 1].forEach((s2) => { const a = rot(0.1, s2 * 0.14), b = rot(0.66, 0), c2 = rot(1.2, -s2 * 0.3); lineB(BT, a[0], a[1], b[0], b[1], led > 0.7 ? PAL.ink : PAL.mute, 1); lineB(BT, b[0], b[1], c2[0], c2[1], PAL.mute, 1); });
   if (rs.vis) { const [x, y] = T(O.cand.s + rs.flee * 1.6, O.cand.lat + rs.flee * 0.4); art(BT, RAY_TOP, Math.round(x) - 2, Math.round(y) - 3); LBL.ft = [x, y - 6]; }
-  { const [x, y] = T(O.person.s, O.person.lat); art(BT, DIVER_TOP, Math.round(x) - 1, Math.round(y) - 2); if (ps.conf) for (let k = 5; k < 9; k++) BT.set(x, y - k, PAL.hot); if (t > 19.8 && t < 21.4 && !dim('ear')) lineB(BT, x, y, xd + 4, cy, PAL.ink2, 1); if (t > 18 && t < 25.5) LBL.pt = [x, y - 8]; }
+  fishes.forEach(([fx, , i]) => { const [x, y] = T(Sc + (fx - xd) / ppm, Ld - 1.5 - (i > 2 ? 0.35 : 0) - (i % 3) * 0.12); BT.set(x, y, PAL.ink2); BT.set(x + 1, y, PAL.ink2); BT.set(x + 2, y, PAL.mute); });
+  if (dvOn) { const [x, y] = T(dvS, dvL); art(BT, ['.o..', 'Wmmm', '.m.m'], Math.round(x) - 1, Math.round(y) - 1); if (ps.conf) for (let k = 4; k < 8; k++) BT.set(x + 1, y - k, PAL.hot); if (t > 19.8 && t < 21.4 && !dim('ear')) lineB(BT, x, y, dx0 + 4, cy, PAL.ink2, 1); if (t > 15 && t < 26) LBL.pt = [x + 1, y - 6]; }
   drawHoles(BT, HT);
-  stamp(BT, TOP_SP.subsea, xd, Math.round(cy), !dim('body'));
+  stamp(BT, TOP_SP.subsea, dx0, Math.round(cy), !dim('body'));
   flush(BT, ct);
   return { agl, ppm, ppt: ppm, LBL, r2: fmt(Math.max(0, 20 - agl)) + ' m' };
 }
