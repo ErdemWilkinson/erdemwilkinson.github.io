@@ -26,7 +26,7 @@
 <link rel="preload" href="fonts/PixelifySans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/PixelifySans-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css?v=20261122c">
-<link rel="stylesheet" href="font-compat.css?v=20261122d">
+<link rel="stylesheet" href="font-compat.css?v=20261202">
 <noscript><style>#boot{display:none}body.is-loading{overflow:auto}</style></noscript>
 </head>
 <body class="is-loading">
@@ -223,7 +223,8 @@
           <div class="ok"><h4>ölçüldü</h4><ul>
             <li>Nicemleme farkındalıklı eğitim (QAT) ile int8 sürüm float modelden en fazla yarım puan geride.</li>
             <li>v1.0 ısı haritası dosyaları: 75 KB'lık nano, %80 bulma oranında yanlış alarmı 0,50'den 0,23'e indirdi; ESP32-P4'te karo başına 155 ms ölçüldü.</li>
-            <li>VoxHOD-Offshore (SeaDronesSee, CC0): görülmemiş testte karo başına 0,3 yanlış alarmda yüzücülerin %88,9'u bulundu; P4'te Flâneur ve ses modeliyle aynı kartta çalışıyor.</li>
+            <li>VoxHOD-Offshore (SeaDronesSee, CC0): 191 KB FV_SOUP görülmemiş testte karo başına 0,3 yanlış alarmda yüzücülerin %88,9'unu (8–16 px küçüklerde %97,9) yakaladı.</li>
+            <li>ESP32-P4 üçlü yığın (gerçek kartta ölçüldü): VoxHOD-Offshore Nano (74,7 KB · 155,4 ms) + Flâneur (60,2 KB · 1,65 ms) + Türkçe ses modeli (177,6 KB · 630,5 ms) tek çipte 268,8 KB arenayla birlikte çalışıyor.</li>
             <li>Ticari olmayan VoxHOD-NC (v2): Türk drone görüntülerinde bulunan kişi oranı %32,9'dan %62,2'ye çıktı.</li>
           </ul></div>
           <div class="no"><h4>ölçülmedi / geçemedi</h4><ul>
@@ -342,7 +343,7 @@
         <div class="card-stats">
           <div><b>60,2 KB</b><span>int8 · 52 bin parametre · ESP32-P4'te 1,65 ms</span></div>
           <div><b>21,2 KB</b><span>yarım genişlik · P4'te 0,89 ms · kuralla başa baş</span></div>
-          <div><b>%83,2</b><span>1 km'de int8 başarı · en iyi kural %80,6</span></div>
+          <div><b>%81,8</b><span>1 km'de 3-tohum ort. (en iyi tohum %83,7 · kural %80,6)</span></div>
         </div>
         <div class="ledger">
           <div class="ok"><h4>sonuç</h4><ul>
@@ -571,7 +572,7 @@
   <canvas id="forest" class="forest" aria-hidden="true"></canvas>
 </footer>
 
-<script src="i18n.js?v=20261122b" defer></script>
+<script src="i18n.js?v=20261202" defer></script>
 <script src="main.js" defer></script>
 <script src="ambient.js" defer></script>
 <script src="pixelart.js" defer></script>
@@ -580,7 +581,7 @@
 <script src="cursorfx.js" defer></script>
 <script src="ember.js?v=20261122g" defer></script>
 <script src="wk-pixel-text.js?v=20261122d" defer></script>
-<script type="module" src="models3d.js"></script>
+<script type="module" src="models3d.js?v=20261202"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "4a34f09c74ef40f6b2937d8ceb8c170d"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

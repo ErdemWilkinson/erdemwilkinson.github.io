@@ -352,7 +352,26 @@ html.wk .lab3d-viewport canvas {
     font-size: 0.76rem;
   }
 
-  /* 4. 3D kontrol düğmeleri & ok etiketleri dar ekranda sıkışıp çakışmasın */
+  /* 4. 3D sekmeleri, kontrol düğmeleri & ok etiketleri dar ekranda düzenli kalsın */
+  .lab-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .lab-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lab3d-tab {
+    flex: none;
+    white-space: nowrap;
+    font-size: 0.72rem;
+    padding: 0.45rem 0.65rem;
+  }
+
   .lab3d-controls {
     gap: 0.4rem;
     padding: 0.6rem;

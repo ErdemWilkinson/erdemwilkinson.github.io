@@ -2547,9 +2547,24 @@ function initStylizedLab3D(container) {
   panelEl.hidden = true;
   panelEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:5;background:#15110e;';
   container.appendChild(panelEl);
-  // panel açılış/kapanış efekti: sitenin 4×4 Bayer dokusuyla alan kare kare kapanır (öndeki kareler turuncu),
-  // arkada panel değişir, aynı sırayla açılır. Hareketi azalt ayarında efekt yok.
-  const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  // Bilgi ekranı geçiş animasyonu (#06): ember.js tarzı yırtık kâğıt etiket sökümü
+  const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+  const PAPER = [236, 230, 218];
+  const PAPER_D = [196, 186, 168];
+  const PAPER_BACK = [250, 246, 238];
+  const SHADOW = [59, 36, 23];
+  const pHash = (x, y) => {
+    let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const pNoise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const fx = x - xi, fy = y - yi;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const a = pHash(xi, yi), b = pHash(xi + 1, yi), c = pHash(xi, yi + 1), d = pHash(xi + 1, yi + 1);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+  };
   const fadeEl = document.createElement('canvas');
   fadeEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;image-rendering:pixelated;display:none;';
   container.appendChild(fadeEl);
@@ -2561,49 +2576,76 @@ function initStylizedLab3D(container) {
       swap();
       return;
     }
-    const cw = Math.max(1, Math.ceil(container.clientWidth / 8));
-    const ch = Math.max(1, Math.ceil(container.clientHeight / 8));
+    const cw = Math.max(24, Math.ceil(container.clientWidth / 4));
+    const ch = Math.max(16, Math.ceil(container.clientHeight / 4));
     fadeEl.width = cw;
     fadeEl.height = ch;
     fadeEl.style.display = 'block';
     const g = fadeEl.getContext('2d');
     const img = g.createImageData(cw, ch);
-    const D = 240;
+    const data = img.data;
+    // Satır başına yırtık kenar + kâğıt dokusunu bir kez hesapla
+    const tearRow = new Int16Array(ch);
+    for (let y = 0; y < ch; y++) tearRow[y] = Math.round((pNoise(0.5, y * 0.16) - 0.5) * 9);
+    const grainMap = new Uint8Array(cw * ch);
+    for (let y = 0; y < ch; y++) {
+      for (let x = 0; x < cw; x++) {
+        grainMap[y * cw + x] = (pNoise(x * 0.06, y * 0.06) > 0.55 || B4[(y & 3) * 4 + (x & 3)] > 0.35) ? 1 : 0;
+      }
+    }
+    const D_HALF = 310;
     let t0 = performance.now();
     let swapped = false;
     let waiting = false;
-    const paint = (lvl, closing) => {
+
+    const paint = (k, closing) => {
+      const ep = k * k * (3 - 2 * k);
+      const edgeX = Math.round((1 - ep) * (cw + 24) - 12);
+      data.fill(0);
       for (let y = 0; y < ch; y++) {
+        const ex = edgeX + tearRow[y];
+        const rowOff = y * cw;
         for (let x = 0; x < cw; x++) {
-          const b = BAYER4[(y & 3) * 4 + (x & 3)];
-          const on = closing ? b < lvl : b >= lvl;
-          const edge = b === (closing ? lvl - 1 : lvl);
-          img.data.set(!on ? [0, 0, 0, 0] : edge ? [237, 103, 15, 255] : [21, 17, 14, 255], (y * cw + x) * 4);
+          const on = closing ? x >= ex : x < ex;
+          const distEdge = Math.abs(x - ex);
+          const o = (rowOff + x) * 4;
+          if (on) {
+            let rgb;
+            if (distEdge < 2) rgb = PAPER_BACK;
+            else if (distEdge < 7) rgb = PAPER;
+            else if (distEdge < 12) rgb = PAPER_D;
+            else rgb = grainMap[rowOff + x] ? PAPER : PAPER_D;
+            data[o] = rgb[0]; data[o + 1] = rgb[1]; data[o + 2] = rgb[2]; data[o + 3] = 255;
+          } else if (distEdge < 4) {
+            data[o] = SHADOW[0]; data[o + 1] = SHADOW[1]; data[o + 2] = SHADOW[2]; data[o + 3] = 180;
+          }
         }
       }
       g.putImageData(img, 0, 0);
     };
+
     const step = (now) => {
       if (waiting) {
         fadeRaf = requestAnimationFrame(step);
         return;
       }
-      const k = (now - t0) / D;
-      if (k < 1) paint(Math.floor(k * 17), true);
-      else if (!swapped) {
+      const elapsed = now - t0;
+      if (elapsed < D_HALF) {
+        paint(elapsed / D_HALF, true);
+      } else if (!swapped) {
         swapped = true;
-        paint(16, true);
+        paint(1, true);
         const p = swap();
         if (p && p.then) {
-          // yeni panel yüklenene kadar alan kapalı kalır; açılış ondan sonra akıcı başlar
           waiting = true;
           p.then(() => {
             waiting = false;
-            t0 = performance.now() - D;
+            t0 = performance.now() - D_HALF;
           });
         }
-      } else if (k < 2) paint(Math.floor((k - 1) * 17), false);
-      else {
+      } else if (elapsed < D_HALF * 2) {
+        paint((elapsed - D_HALF) / D_HALF, false);
+      } else {
         fadeEl.style.display = 'none';
         return;
       }
@@ -2613,7 +2655,7 @@ function initStylizedLab3D(container) {
   }
   function renderInfo(key, show) {
     const pn = DRONE_DESIGN === 'v3' ? PANEL[key] : null;
-    const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}` : null;
+    const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}#embed=1&m=${pn[1]}` : null;
     const wasOpen = !panelEl.hidden;
     if (src ? !wasOpen || panelEl.getAttribute('src') !== src : wasOpen) dissolve(() => applyInfo(key, show, src));
     else applyInfo(key, show, src);
@@ -2633,6 +2675,12 @@ function initStylizedLab3D(container) {
       return ready;
     }
     panelEl.hidden = true;
+    // Gizli iframe arka planda rAF yakmasın ve tekrar açılışta onload garanti ateşlesin
+    const curSrc = panelEl.getAttribute('src');
+    if (curSrc && curSrc !== 'about:blank') {
+      panelEl.onload = null;
+      panelEl.setAttribute('src', 'about:blank');
+    }
     const d = INFO_V2[key];
     if (!d || !show) {
       infoEl.hidden = true;
@@ -2716,7 +2764,7 @@ function initStylizedLab3D(container) {
       desc: '90 mm koruma halkalı mikro dron: 1S 400 mAh LiPo (BT2.0), 8520 fırçalı motorlar ve tek taşıyıcı kart üstünde ESP32-S3 uçuş kartı + sürücüler. Göz XIAO ESP32S3 Sense: VoxHOD Nano (75 KB) 40° öne-aşağı bakan kamerayla kişi arar; lens yerden 15 mm yukarıda.',
       specs: [
         ['Dedektör', 'VoxHOD Nano · 75 KB int8'],
-        ['Hız (ESP32-S3)', '~151 ms/karo'],
+        ['Hız (ESP32-P4)', '151 ms/karo (Nano)'],
         ['Kütle (hesap)', '≈58 g · 1S 400 mAh'],
         ['Uçuş Süresi (hesap)', '≈4–5 dk'],
       ],
@@ -3007,7 +3055,19 @@ function initStylizedLab3D(container) {
   }
 
   if (resetBtn) {
-    resetBtn.addEventListener('click', () => switchModel(activeModel));
+    resetBtn.addEventListener('click', () => {
+      if (activeModel === 'flipper') {
+        targetTheta = 0.55; targetPhi = 1.02; targetRadius = 5.0;
+      } else if (activeModel === 'nano') {
+        targetTheta = -0.52; targetPhi = 1.06; targetRadius = 5.3;
+      } else if (V2 && V2.marine && V2.marine.has(activeModel)) {
+        targetTheta = V2.marine.cam[activeModel][0];
+        targetPhi = V2.marine.cam[activeModel][1];
+        targetRadius = V2.marine.cam[activeModel][2];
+      } else {
+        targetTheta = 0.62; targetPhi = 1.1; targetRadius = 5.7;
+      }
+    });
   }
 
   let isDown = false;

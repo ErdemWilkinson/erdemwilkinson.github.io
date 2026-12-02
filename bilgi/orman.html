@@ -99,7 +99,7 @@ input[type=range]::-moz-range-track { height: 4px; background: repeating-linear-
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; background: var(--hot); margin-top: -5px; border: 0; }
 input[type=range]::-moz-range-thumb { width: 12px; height: 14px; background: var(--hot); border: 0; border-radius: 0; }
 footer { color: var(--mute); font-size: .7rem; max-width: 80ch; }
-.embed body { padding: 0; background: transparent; overflow: hidden; }
+.embed body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
 .embed .wrap { max-width: none; display: block; }
 .embed .wrap > header, .embed .switch, .embed .below, .embed footer { display: none; }
 .embed .vp { border: 0; }
@@ -432,7 +432,7 @@ function renderSide() {
   document.getElementById('logname').textContent = (cur === 'scout' ? 'voxscout' : 'nano') + ' / olay.log';
   document.getElementById('dots').innerHTML = d.ev.map((e, i) => `<button data-i="${i}" aria-label="Olay ${i + 1}: ${e[0].toLowerCase()}">${i + 1}</button>`).join('');
   document.querySelectorAll('#side li').forEach((li) => { const on = () => (HL = li.dataset.hl), off = () => (HL = null); li.addEventListener('mouseenter', on); li.addEventListener('focus', on); li.addEventListener('mouseleave', off); li.addEventListener('blur', off); });
-  document.querySelectorAll('#dots button').forEach((b) => b.addEventListener('click', () => { frozen = +b.dataset.i * EV + 2.6; holdUntil = performance.now() + 6000; }));
+  document.querySelectorAll('#dots button').forEach((b) => b.addEventListener('click', () => { T0 = performance.now() - (+b.dataset.i * EV + 0.35) * 1000; frozen = null; holdUntil = 0; lastEv = -1; if (reduce) { frozen = +b.dataset.i * EV + 2.6; loop(); } }));
   const r = document.getElementById('alt'); r.min = d.alt[0]; r.max = d.alt[1]; r.step = cur === 'scout' ? 1 : 0.5; r.value = AGL; document.getElementById('altv').textContent = fmt(AGL) + ' m';
 }
 let lastEv = -1, lastTxt = 0;
@@ -478,18 +478,26 @@ function loop() {
 function boot() { prepare(); renderSide(); lastEv = -1; }
 document.getElementById('alt').addEventListener('input', (e) => { AGL = +e.target.value; document.getElementById('altv').textContent = fmt(AGL) + ' m'; lastEv = -1; if (reduce) loop(); });
 document.querySelectorAll('.switch .chip').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.m; AGL = BASE = DR[cur].alt[2]; T0 = performance.now(); frozen = null; document.querySelectorAll('.switch .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); boot(); if (reduce) loop(); }));
-['vside', 'vtop'].forEach((id) => { const el = document.getElementById(id); el.addEventListener('mouseenter', () => { hoverPause = true; if (frozen == null) frozen = ((performance.now() - T0) / 1000) % LOOP; }); el.addEventListener('mouseleave', () => { hoverPause = false; holdUntil = 0; }); });
+// Üstten ve yandan görünüm fare üstüne gelince donmasın (sürekli akıcı kalsın)
+window.addEventListener('blur', () => { hoverPause = false; holdUntil = 0; });
 function fit() { const box = document.getElementById('fit'), vp = document.getElementById('vp'), s = Math.min(1, box.clientWidth / 816); vp.style.transform = `scale(${s})`; box.style.height = 480 * s + 2 + 'px'; }
 window.addEventListener('resize', fit);
 boot(); fit(); loop();
 
-// site içi gömme: ?embed=1&m=<dron>
+// site içi gömme: ?embed=1&m=<dron> (veya #embed=1&m=<dron> ya da iframe içi)
 (() => {
-  const q = new URLSearchParams(location.search); if (!q.has('embed')) return;
+  const q = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+  if (!q.has('embed') && !h.has('embed') && !inFrame) return;
   document.documentElement.classList.add('embed');
-  const b = document.querySelector(`.switch .chip[data-m="${q.get('m')}"]`); if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+  const m = q.get('m') || h.get('m');
+  if (m) {
+    const b = document.querySelector(`.switch .chip[data-m="${m}"]`);
+    if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+  }
   const ef = () => { const vp = document.getElementById('vp'), box = document.getElementById('fit'), s = Math.min(innerWidth / 814, innerHeight / 480);
-    vp.style.transform = `scale(${s})`; vp.style.marginLeft = Math.max(0, (innerWidth - 814 * s) / 2) + 'px'; box.style.height = 480 * s + 'px'; };
+    vp.style.transform = `scale(${s})`; vp.style.marginLeft = Math.max(0, (innerWidth - 814 * s) / 2) + 'px'; vp.style.marginTop = Math.max(0, (innerHeight - 480 * s) / 2) + 'px'; box.style.height = 480 * s + 'px'; };
   addEventListener('resize', ef); ef();
 })();
 </script>

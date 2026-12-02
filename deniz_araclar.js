@@ -714,7 +714,7 @@ export function buildVehicles(C, ENV) {
         ['Kütle (hesap)', '≈1.050 g · itki/ağırlık ≈4,2'],
         ['Uçuş süresi (hesap)', '≈32 dk sakin · ≈24 dk 45 km/s rüzgâr'],
       ],
-      flow: 'Akış: kamera → P4 (VoxHOD aday) → +25° dön, 3 kare doğrula (parlama kayar, kişi kalmaz) → GPS konumu 868 MHz ile · Flâneur rüzgâr-pil bütçesiyle rota ve eve dönüş → F405.',
+      flow: 'Akış: kamera → P4 (VoxHOD aday) → +25° dön, 3 kare doğrula (parlama kayar, kişi kalır) → GPS konumu 868 MHz ile · Flâneur rüzgâr-pil bütçesiyle rota ve eve dönüş → F405.',
       note: 'Tasarım şartnamesinden; ölçü denetiminde ponton Ø48→Ø56 (Ø48 aracı taşımıyordu) ve çözünürlük tablosu düzeltildi. Kütle ve süre hesaptır.',
     },
     subsea: {
