@@ -11,6 +11,7 @@ export function buildVehicles(C, ENV) {
   const { THREE, scene, mkKit, toonMat, registerExplode, enableShadows, M, tex } = C;
   const D2R = Math.PI / 180;
   const links = [];
+  const EXP = { a: 0 }; // patlatma miktarı (0–1)
 
   /* ---------- yardımcılar ---------- */
   const grid = (nu, nv, fn, wrap = false) => {
@@ -338,39 +339,11 @@ export function buildVehicles(C, ENV) {
     root.visible = false;
     scene.add(root);
 
-    // ---- su yüzeyindeki örnek hedefler: can yelekli yüzücü + güneş parlaması
-    const swim = new THREE.Group();
-    const vest = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.022, 8, 14), toonMat(0xed670f));
-    vest.rotation.x = Math.PI / 2;
-    swim.add(vest);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), toonMat(0xcecdc9));
-    head.position.y = 0.06;
-    swim.add(head);
-    const armR = new THREE.Group();
-    armR.position.set(-0.05, 0.03, 0);
-    const armM = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.12, 0.018), toonMat(0xcecdc9));
-    armM.position.y = 0.06;
-    armR.add(armM);
-    swim.add(armR);
-    let SW = [0.28, 1.25];
-    let placed = false;
-    swim.visible = false;
-    scene.add(swim);
-    const glintMat = new THREE.PointsMaterial({ color: 0xf6f5f1, size: 7, sizeAttenuation: false, transparent: true, opacity: 0.9, depthWrite: false });
-    const glintGeo = new THREE.BufferGeometry();
-    glintGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.05, 0, 0, -0.05, 0, 0, 0, 0, 0.05, 0, 0, -0.05], 3));
-    const glint = new THREE.Points(glintGeo, glintMat);
-    glint.visible = false;
-    scene.add(glint);
-    let GL = [-0.55, 1.75];
-
-    // ---- kamera izi: tam kare yamuk (bone) + merkezdeki 480×480 pencerede 3×3 karo (turuncu)
+    // ---- kamera izi: yalnız görüş alanının çerçevesi (ızgara ve örnek hedef yok)
     const holo = new THREE.Group();
-    const fpLine = drapedQuad(1, 10, 0xf6f5f1, 0.55);
-    const tiles = drapedQuad(3, 6, 0xed670f, 0.8);
-    const hit = drapedQuad(1, 4, 0xed670f, 1);
+    const fpLine = drapedQuad(1, 14, 0xed670f, 0.9);
     const fr = frustum(0xf6f5f1);
-    holo.add(fpLine, tiles, hit, fr);
+    holo.add(fpLine, fr);
     holo.visible = false;
     scene.add(holo);
     const LENS = new THREE.Vector3(0, 0, 17 * K.k); // piv yerel sahne: lens ekseni +Z
@@ -384,35 +357,15 @@ export function buildVehicles(C, ENV) {
       props.forEach(({ group, dir }) => (group.rotation.y += dt * 30 * dir));
       strobeMat.color.setHex(t % 1.4 < 0.12 ? 0xf6f5f1 : 0x3b342d);
       const wy = (x, z) => ENV.SEA_Y + ENV.wave(x, z, t);
-      swim.position.set(SW[0], wy(SW[0], SW[1]) - 0.01, SW[1]);
-      armR.rotation.z = 0.35 + Math.sin(t * 5) * 0.45;
-      glint.position.set(GL[0], wy(GL[0], GL[1]) + 0.02, GL[1]);
-      glintMat.opacity = Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 2.1)) * 1.0;
       holo.visible = scan;
       if (!scan) return;
       const L = lensWorld(piv, LENS);
       const cn = [[-33.2, -20.2], [33.2, -20.2], [33.2, 20.2], [-33.2, 20.2]].map(([h, v]) => hitPlane(L, rayDir(piv, h, v), ENV.SEA_Y));
       fr.userData.update(L, cn);
-      fpLine.userData.update(cn.map((p) => [p.x, p.z]), wy, 0.025);
-      const wn = [[-9.3, -9.3], [9.3, -9.3], [9.3, 9.3], [-9.3, 9.3]].map(([h, v]) => hitPlane(L, rayDir(piv, h, v), ENV.SEA_Y));
-      const W4 = wn.map((p) => [p.x, p.z]);
-      tiles.userData.update(W4, wy, 0.03);
-      if (!placed && t > 0.5) {
-        placed = true; // hedefler yer: yüzücü orta karoda, parlama tam karenin uzak-sol köşesine yakın
-        SW = tiles.userData.bil(W4, 0.5, 0.5);
-        GL = fpLine.userData.bil(cn.map((p) => [p.x, p.z]), 0.22, 0.78);
-      }
-      // yüzücünün düştüğü karo turuncu çerçeve ile işaretlenir (yanıp söner)
-      const i = 1;
-      const j = 1;
-      const b = (u, v) => tiles.userData.bil(W4, u, v);
-      hit.userData.update([b(i / 3, j / 3), b((i + 1) / 3, j / 3), b((i + 1) / 3, (j + 1) / 3), b(i / 3, (j + 1) / 3)], wy, 0.04);
-      hit.material.opacity = 0.5 + 0.5 * Math.sin(t * 6);
+      fpLine.userData.update(cn.map((q) => [q.x, q.z]), wy, 0.03);
     };
     const show = (on) => {
       root.visible = on;
-      swim.visible = on;
-      glint.visible = on;
       if (!on) holo.visible = false;
     };
     return { root, parts, tick, show };
@@ -445,7 +398,7 @@ export function buildVehicles(C, ENV) {
     registerExplode(parts, shellTop, [0, 0.55, 0]);
     const belly = K.grp(root, [0, 0, -30]);
     K.geo(belly, new THREE.LatheGeometry(RP, 24, Math.PI / 2, Math.PI).scale(1, 1, 0.98), mBelly);
-    registerExplode(parts, belly, [0, -0.45, 0]);
+    registerExplode(parts, belly, [0, -0.28, 0]);
 
     // ---- vatoz kanatları NACA0018 (üst koyu / alt açık), yatay kuyruk
     const LE = [[46, 135], [80, 122], [110, 104], [135, 86], [155, 66]];
@@ -479,7 +432,7 @@ export function buildVehicles(C, ENV) {
     const bat = K.grp(tube);
     K.box(bat, -22, 22, -60, 86, -32, -10.5, toonMat(0x2a2420), true, 2);
     K.box(bat, -8, 8, -60.6, 86.6, -33, -31.5, M.matHot, false);
-    registerExplode(parts, bat, [0, -0.2, 0]);
+    registerExplode(parts, bat, [0, -0.12, 0]);
     const sled = K.grp(tube);
     K.box(sled, -27, 27, -50, 95, -9, -7, M.matDark);
     K.board(sled, -25, 25, 30, 80, -7, -5.4, 0x15110e, tex.texP4());
@@ -535,7 +488,7 @@ export function buildVehicles(C, ENV) {
     K.box(skid, -12, 12, 14.4, 60, -57, -49, M.matSilver);
     K.cyl(skid, 0, 86, -59, 24, 10, M.matDark, true, 20);
     K.cyl(skid, 0, 86, -59.6, 25, 1.2, M.matBone, false, 20);
-    registerExplode(parts, skid, [0, -0.6, 0]);
+    registerExplode(parts, skid, [0, -0.34, 0]);
 
     // ---- kanat ucu LED podları (±140, 92), 12° içe; ışık konileri
     const leds = [];
@@ -604,40 +557,18 @@ export function buildVehicles(C, ENV) {
     root.visible = false;
     scene.add(root);
 
-    // ---- örnek hedef: tabanda diz çökmüş dalgıç (turuncu tüp) + yükselen kabarcıklar
-    const diver = new THREE.Group();
-    const dk = toonMat(0x2c2621);
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.12, 0.05), dk);
-    torso.position.y = 0.1;
-    diver.add(torso);
-    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 10), toonMat(0xed670f));
-    tank.position.set(0, 0.11, -0.04);
-    diver.add(tank);
-    const dhead = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), toonMat(0xcecdc9));
-    dhead.position.y = 0.19;
-    diver.add(dhead);
-    const legs = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.12), dk);
-    legs.position.set(0, 0.03, -0.03);
-    diver.add(legs);
-    [-1, 1].forEach((s) => {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.008, 0.08), toonMat(0xcecdc9));
-      fin.position.set(s * 0.02, 0.01, -0.12);
-      diver.add(fin);
-    });
-    const DV = [0.32, 1.55];
-    diver.position.set(DV[0], ENV.bedH(DV[0], DV[1]), DV[1]);
-    diver.rotation.y = 2.4;
-    diver.visible = false;
-    scene.add(diver);
-    const NB = 70;
+    // ---- itici kabarcıkları: her kabarcık doğduğu andaki itkiye göre çıkar ve ömrünü tamamlar (aniden başlayıp kesilmez)
+    const NB = 48;
+    const LIFE = 1.8;
     const bubPos = new Float32Array(NB * 3);
     const bubGeo = new THREE.BufferGeometry();
     bubGeo.setAttribute('position', new THREE.BufferAttribute(bubPos, 3));
-    const bubbles = new THREE.Points(bubGeo, new THREE.PointsMaterial({ color: 0xf6f5f1, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.7, depthWrite: false }));
+    const bubbles = new THREE.Points(bubGeo, new THREE.PointsMaterial({ color: 0xf6f5f1, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.6, depthWrite: false }));
     bubbles.frustumCulled = false;
     bubbles.visible = false;
     scene.add(bubbles);
-    // hidrofon dinleme halkaları (süzülme penceresinde)
+    const hsh = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    // hidrofon dinleme halkaları: itki azaldıkça yavaşça belirir, artınca söner
     const rings = [0, 1, 2].map(() => {
       const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40), faceMat(0xf6f5f1, 0.4));
       m.rotation.x = -Math.PI / 2;
@@ -647,93 +578,73 @@ export function buildVehicles(C, ENV) {
       return m;
     });
 
+    // ---- kamera izi: yalnız çerçeve, zeminin ve kayaların üstünde iz düşümü gibi (ızgara yok)
     const holo = new THREE.Group();
-    const fpLine = drapedQuad(1, 12, 0xf6f5f1, 0.5);
-    const g6 = drapedQuad(6, 4, 0xed670f, 0.55);
-    const hit = drapedQuad(1, 6, 0xed670f, 1);
+    const fpLine = drapedQuad(1, 16, 0xed670f, 0.8);
+    fpLine.material.depthTest = false;
     const fr = frustum(0xf6f5f1);
-    holo.add(fpLine, g6, hit, fr);
+    holo.add(fpLine, fr);
     holo.visible = false;
     scene.add(holo);
     const HYD = K.V(0, 86, -61);
     const bedHit = (L, d) => {
-      let p = L.clone();
+      let q = L.clone();
       for (let i = 0; i < 80; i++) {
-        p = L.clone().addScaledVector(d, i * 0.06);
-        if (p.y <= ENV.bedH(p.x, p.z) || Math.abs(p.x) > 2.8 || Math.abs(p.z) > 2.8) break;
+        q = L.clone().addScaledVector(d, i * 0.06);
+        if (q.y <= ENV.bedH(q.x, q.z) || Math.abs(q.x) > 2.8 || Math.abs(q.z) > 2.8) break;
       }
-      p.x = Math.max(-2.8, Math.min(2.8, p.x));
-      p.z = Math.max(-2.8, Math.min(2.8, p.z));
-      return p;
+      q.x = Math.max(-2.8, Math.min(2.8, q.x));
+      q.z = Math.max(-2.8, Math.min(2.8, q.z));
+      return q;
     };
-    const T = 7.0; // darbe-ve-süzül döngüsü: 1,6 s itki, 5,4 s süzülme (0 rpm, hidrofon dinler)
-    let spinV = 0;
+    // darbe ve süzül, yumuşak: itki 9 s'lik bir dalgayla %15 ile %100 arasında süzülerek değişir
+    const thrustAt = (t) => 0.15 + 0.85 * (0.5 + 0.5 * Math.sin((t / 9) * Math.PI * 2));
+    let spinV = 10;
     const tick = (t, dt, scan) => {
       ENV.updateBed(t);
-      const ph = t % T;
-      const burst = ph < 1.6;
-      spinV += ((burst ? 22 : 0) - spinV) * Math.min(1, dt * (burst ? 3 : 1.2));
+      const thrust = thrustAt(t);
+      spinV += (thrust * 22 - spinV) * Math.min(1, dt * 1.5);
       props.forEach(({ group, dir }) => (group.rotation.y += dt * spinV * dir));
-      root.position.y = -0.5 + Math.sin(t * 0.9) * 0.03;
-      root.rotation.x = burst ? -0.03 : Math.sin(t * 0.6) * 0.015;
+      root.position.y = -0.5 + Math.sin(t * 0.9) * 0.03 + 0.22 * EXP.a; // patlatmada araç yükselir, kızak tabana girmez
+      root.rotation.x = -0.025 * thrust + Math.sin(t * 0.6) * 0.01;
       root.rotation.z = Math.sin(t * 0.7) * 0.012;
       root.updateMatrixWorld(true);
-      // bulanık suda LED kısma: dalgıç kabarcıkları görüşe girince ışık %40'a iner
       const dim = 0.55 + 0.45 * (0.5 + 0.5 * Math.cos((t / 14) * Math.PI * 2));
       leds.forEach(({ lm, cone }) => {
         lm.color.setRGB(0.96 * dim + 0.1, 0.94 * dim + 0.1, 0.9 * dim + 0.1);
         cone.material.opacity = 0.055 * dim;
         cone.visible = scan;
       });
-      // kabarcıklar: dalgıçtan sürekli, iticilerden yalnız itkide
-      const base = diver.position;
       for (let i = 0; i < NB; i++) {
-        let x;
-        let y;
-        let z;
-        if (i < 40) {
-          const f = ((t * 0.35 + i / 40) % 1 + 1) % 1;
-          x = base.x + Math.sin(i * 7.1 + t * 2) * 0.03 * (1 + f * 2);
-          y = base.y + 0.22 + f * 2.6;
-          z = base.z + Math.cos(i * 3.3 + t * 2) * 0.03 * (1 + f * 2);
-        } else {
-          const src = bubbleSrc[i % 2];
-          const p = src.localToWorld(tmpV.copy(K.V(0, -36, 0)));
-          const f = ((ph * 0.9 + (i - 40) / 30) % 1.6) / 1.6;
-          const on = burst || ph < 2.6;
-          x = p.x + Math.sin(i * 5.7) * 0.05 * f;
-          y = on ? p.y + f * 0.25 : -99;
-          z = p.z - f * 0.9;
-        }
-        bubPos.set([x, y, z], i * 3);
+        const seed = hsh(i + 3);
+        const u = t / LIFE + seed;
+        const cyc = Math.floor(u);
+        const f = u - cyc;
+        const on = hsh(i * 31 + cyc) < thrustAt((cyc - seed) * LIFE) * 0.9;
+        const src = bubbleSrc[i % 2];
+        const q = src.localToWorld(tmpV.copy(K.V(0, -36, 0)));
+        bubPos.set(on ? [q.x + Math.sin(i * 5.7 + t) * 0.04 * f, q.y + f * 0.28, q.z - f * 0.8] : [0, -99, 0], i * 3);
       }
       bubGeo.attributes.position.needsUpdate = true;
+      const listen = Math.max(0, Math.min(1, (0.5 - thrust) / 0.3));
       const hp = root.localToWorld(tmpV.copy(HYD)).clone();
       rings.forEach((m, k) => {
-        const f = ((ph - 1.9 - k * 0.6) / 2.2) % 1.0;
-        const on = !burst && ph > 1.9 + k * 0.6;
-        m.visible = on;
-        if (!on) return;
-        const ff = (f + 1) % 1;
+        const ff = (((t - k * 0.75) / 2.25) % 1 + 1) % 1;
+        m.visible = listen > 0.02;
+        if (!m.visible) return;
         m.position.copy(hp);
         m.scale.setScalar(0.06 + ff * 0.6);
-        m.material.opacity = 0.45 * (1 - ff);
+        m.material.opacity = 0.45 * (1 - ff) * listen;
       });
       holo.visible = scan;
       if (!scan) return;
       const L = lensWorld(piv, new THREE.Vector3(0, 0, 0));
       const cn = [[-59.7, -61], [59.7, -61], [59.7, -14], [-59.7, -14]].map(([h, v]) => bedHit(L, rayDir(piv, h, v)));
       fr.userData.update(L, cn);
-      const C4 = cn.map((p) => [p.x, p.z]);
-      fpLine.userData.update(C4, ENV.bedH, 0.025);
-      g6.userData.update(C4, ENV.bedH, 0.03);
-      const d = 0.13;
-      hit.userData.update([[DV[0] - d, DV[1] - d], [DV[0] + d, DV[1] - d], [DV[0] + d, DV[1] + d], [DV[0] - d, DV[1] + d]], ENV.bedH, 0.045);
-      hit.material.opacity = 0.5 + 0.5 * Math.sin(t * 6);
+      fpLine.userData.update(cn.map((q) => [q.x, q.z]), ENV.bedH, 0.03);
     };
     const show = (on) => {
       root.visible = on;
-      diver.visible = on;
       bubbles.visible = on;
       if (!on) {
         holo.visible = false;
@@ -835,7 +746,9 @@ export function buildVehicles(C, ENV) {
       ENV.seaRoot.visible = k === 'offshore';
       ENV.bedRoot.visible = k === 'subsea';
     },
+    roots: { offshore: off.root, subsea: sub.root },
     explode(a) {
+      EXP.a = a;
       [off, sub].forEach((v) => v.parts.forEach(({ obj, base, offset }) => obj.position.copy(base).addScaledVector(offset, a)));
       links.forEach((g) => (g.visible = a < 0.03));
     },

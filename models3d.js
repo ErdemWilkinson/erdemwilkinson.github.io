@@ -2845,8 +2845,28 @@ function initStylizedLab3D(container) {
     }
   }
 
+  // dronlar arası geçiş: yeni model küçükten esneyerek büyür, alanı turuncu piksel bir şerit tarar
+  let switchT0 = -1e9;
+  if (!document.getElementById('lab3d-swipe-css')) {
+    const st = document.createElement('style');
+    st.id = 'lab3d-swipe-css';
+    st.textContent = '.lab3d-swipe{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}'
+      + '.lab3d-swipe i{position:absolute;top:0;bottom:0;left:0;width:12%;opacity:0;background:repeating-linear-gradient(0deg,#ed670f 0 2px,transparent 2px 4px),repeating-linear-gradient(90deg,rgba(11,9,7,.55) 0 2px,transparent 2px 4px)}'
+      + '.lab3d-swipe.on i{animation:lab3dSwipe .55s steps(14) both}'
+      + '@keyframes lab3dSwipe{0%{transform:translateX(-120%);opacity:.95}85%{opacity:.9}100%{transform:translateX(860%);opacity:0}}'
+      + '@media (prefers-reduced-motion: reduce){.lab3d-swipe.on i{animation:none}}';
+    document.head.appendChild(st);
+  }
+  const swipeEl = document.createElement('div');
+  swipeEl.className = 'lab3d-swipe';
+  swipeEl.appendChild(document.createElement('i'));
+  container.appendChild(swipeEl);
   function switchModel(key) {
     activeModel = key;
+    switchT0 = performance.now();
+    swipeEl.classList.remove('on');
+    void swipeEl.offsetWidth;
+    swipeEl.classList.add('on');
     const isDrone = key !== 'flipper';
     droneRoot.visible = key === 'drone';
     nanoRoot.visible = key === 'nano';
@@ -3038,6 +3058,12 @@ function initStylizedLab3D(container) {
     // v3: gruplar arası kablolar patlatmada havada kopuk kalmasın
     if (V2) V2.links.forEach((g) => (g.visible = explodeAmount < 0.03));
     if (V2 && V2.marine) V2.marine.explode(explodeAmount);
+    {
+      const pk = reduceMotion ? 1 : Math.min(1, (performance.now() - switchT0) / 700);
+      const ar = activeModel === 'drone' ? droneRoot : activeModel === 'nano' ? nanoRoot : activeModel === 'flipper' ? flipperRoot : V2 && V2.marine ? V2.marine.roots[activeModel] : null;
+      const x = pk - 1;
+      if (ar) ar.scale.setScalar(0.55 + 0.45 * (1 + 2.70158 * x * x * x + 1.70158 * x * x));
+    }
 
     if (activeModel === 'drone') {
       droneRoot.position.y = Math.sin(t * 2.1) * 0.07;

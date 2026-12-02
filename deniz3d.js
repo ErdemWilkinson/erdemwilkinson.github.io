@@ -186,7 +186,7 @@ export function buildMarine(C) {
   surfGeo.rotateX(-Math.PI / 2);
   const surf = new THREE.Mesh(
     surfGeo,
-    new THREE.MeshBasicMaterial({ color: 0xcecdc9, wireframe: true, transparent: true, opacity: 0.08, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xcecdc9, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide })
   );
   surf.position.y = WATER_TOP;
   bedRoot.add(surf);
