@@ -17,9 +17,12 @@
   --display: 'Geist Serif', Georgia, serif;
   --mono: 'Geist Pixel', ui-monospace, 'Cascadia Mono', monospace;
   --pix: 'Pixelify Local', 'Geist Pixel', ui-monospace, monospace;
+  --c-def: url('../cursors/cursor-default.svg') 0 0, auto;
+  --c-hov: url('../cursors/cursor-hover.svg') 14 2, pointer;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+html, body { cursor: var(--c-def); }
 body {
   background-color: var(--bg);
   background-image: repeating-linear-gradient(0deg, rgba(246,245,241,.028) 0 1px, transparent 1px 4px);
@@ -33,7 +36,7 @@ body {
 h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6vw, 2.8rem); line-height: 1.02; letter-spacing: -.02em; margin: .2rem 0 .45rem; filter: url(#px3); }
 .lede { color: var(--ink-2); margin: 0; max-width: 66ch; font-size: .9rem; }
 .switch { display: flex; gap: .5rem; flex-wrap: wrap; }
-.chip { font: inherit; font-size: .76rem; border: 1px solid var(--line-2); background: transparent; color: var(--ink); padding: .4rem .8rem; cursor: pointer; }
+.chip { font: inherit; font-size: .76rem; border: 1px solid var(--line-2); background: transparent; color: var(--ink); padding: .4rem .8rem; cursor: var(--c-hov); }
 .chip[aria-pressed="true"] { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
 :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
 
@@ -55,7 +58,7 @@ h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6
 .grp h3 { margin: 5px 0 1px; font-family: var(--pix); font-weight: 400; font-size: 11px; color: var(--mute); }
 .grp h3 b { color: var(--hot); font-weight: 400; }
 .grp ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.grp li { display: grid; grid-template-columns: 72px 1fr; gap: 6px; padding: 2px 4px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 1.28; cursor: default; }
+.grp li { display: grid; grid-template-columns: 72px 1fr; gap: 6px; padding: 2px 4px; border-bottom: 1px solid var(--line); font-size: 12px; line-height: 1.28; cursor: var(--c-def); }
 .grp li .k { color: var(--mute); }
 .grp li .v { color: var(--ink); }
 .grp li.hl, .grp li:hover, .grp li:focus-visible { background: var(--hot-dim); }
@@ -73,7 +76,7 @@ h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6
 .sbar { height: 22px; display: flex; justify-content: space-between; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
 .sbar b { color: var(--hot); font-weight: 400; }
 .dots { display: flex; gap: 4px; }
-.dots button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-2); background: var(--bg); color: var(--mute); font: inherit; font-size: 11px; cursor: pointer; }
+.dots button { width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-2); background: var(--bg); color: var(--mute); font: inherit; font-size: 11px; cursor: var(--c-hov); }
 .dots button[aria-current="true"] { background: var(--hot); color: var(--hot-ink); border-color: var(--hot); }
 .view { position: relative; border: 1px solid var(--line-2); background: var(--bg); }
 .view canvas { display: block; width: 556px; image-rendering: pixelated; }
@@ -93,7 +96,7 @@ h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6
 .log p { margin: 0; font-size: 12px; line-height: 1.36; color: var(--ink); }
 .ctrl { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
 .ctrl output { color: var(--hot); min-width: 4.5ch; text-align: right; }
-input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent; cursor: pointer; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent; cursor: var(--c-hov); }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
 input[type=range]::-moz-range-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; background: var(--hot); margin-top: -5px; border: 0; }
@@ -416,7 +419,7 @@ function foxState(t) { return { vis: t > 9 && t < 15, jump: t > 12.6 && t < 13.2
 function personState(t) { return { cand: t > 20.6 && t < 25, conf: t > 21.7 && t < 25 }; }
 // ay/güneşe tıklama: gündüz ↔ gece
 cs.addEventListener('click', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width); if (Math.hypot(bx - mx, by - my) < 11) { DAY = !DAY; SKYKEY = ''; } });
-cs.addEventListener('mousemove', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width), on = Math.hypot(bx - mx, by - my) < 11; cs.style.cursor = on ? 'pointer' : ''; cs.title = on ? (DAY ? 'Geceye geç' : 'Gündüze geç') : ''; });
+cs.addEventListener('mousemove', (e) => { const r = cs.getBoundingClientRect(), bx = ((e.clientX - r.left) / r.width) * cs.width, by = ((e.clientY - r.top) / r.height) * cs.height, [mx, my] = sunPos(cs.width), on = Math.hypot(bx - mx, by - my) < 11; cs.style.cursor = on ? 'var(--c-hov)' : ''; cs.title = on ? (DAY ? 'Geceye geç' : 'Gündüze geç') : ''; });
 
 // ===================== künye, günlük, ölçek =====================
 const fmt = (x) => (Math.abs(x) >= 10 ? Math.round(x).toString() : x.toFixed(1).replace('.', ','));

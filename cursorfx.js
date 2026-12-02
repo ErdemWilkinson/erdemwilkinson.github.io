@@ -72,7 +72,12 @@
     if (!t || !t.closest) return '';
     const c = t.closest('[data-cur]');
     if (c) return c.getAttribute('data-cur');
-    if (t.closest('.lab3d-viewport')) return 'sürükle';
+    if (t.tagName === 'IFRAME') return '';
+    if (t.closest('.lab3d-viewport')) {
+      const pf = t.closest('.lab3d-viewport').querySelector('iframe');
+      if (pf && !pf.hidden) return '';
+      return 'sürükle';
+    }
     if (t.closest('#scan-canvas')) return 'tara';
     if (t.closest('.fs-tile')) return 'dosyaya git';
     const a = t.closest('a[href]');
