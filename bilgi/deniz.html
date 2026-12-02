@@ -176,7 +176,7 @@ const DR = {
       ['PARLAMAYI ELER', () => 'Dalgada parlak bir leke aday olur. Dron tek kareye güvenmez: +25° döner, 3 m kayar; parlama yer değiştirir, aday düşer.'],
       ['KAÇAR', () => 'Rotayı bir martı keser. Dron 1–2 sn içinde yana kayar, martı geçip gider (engelden kaçınma planlanan özellik).'],
       ['BULUR', () => 'Can yelekli bir yüzücü (örnek) 3 karede aynı yerde kalır. Dron üstünde durur, GPS konumunu 868 MHz ile kıyıya yollar.'],
-      ['EVE DÖNER', (c) => `Dönüş payı doldu: dron ${c.hb} m’ye çıkar, burnunu rüzgâra çevirir; dönüş enerjisi rüzgâra göre canlı hesaplanır.`],
+      ['SUYA KONAR', () => 'Yüzücü doğrulandı: dron pontonlarıyla suya iner, dalgada yüzerken pili korur ve 868 MHz GPS işaretini kıyıya yollar.'],
     ],
   },
   subsea: {
@@ -211,7 +211,13 @@ function prepare() {
   const d = DR[cur], sub = cur === 'subsea';
   const vAt = (t) => {
     let v = d.v;
-    if (sub) { const p = cycle(t); v *= p < 1.6 ? 0.35 + 0.65 * sm(0, 1.2, p) : Math.exp(-(p - 1.6) * 0.32); if (t > 25.2) v *= 0.25; }
+    if (sub) {
+      const p = cycle(t);
+      v *= p < 1.6 ? 0.35 + 0.65 * sm(0, 1.2, p) : Math.exp(-(p - 1.6) * 0.32);
+      v *= sm(0.2, 1.6, t) * (1 - 0.82 * sm(25.2, 27.4, t));
+    } else {
+      v *= sm(0.4, 1.8, t) * (1 - sm(24.8, 27.0, t));
+    }
     if (t > 21 && t < 24.6) v *= t < 22 ? 1 - sm(21, 22, t) : t < 23.6 ? 0 : sm(23.6, 24.6, t);
     return v;
   };
@@ -221,8 +227,8 @@ function prepare() {
   const R = (TOP_H / 2 - 3) / d.ppm;
   const L0 = (t) => d.sweep * R * Math.sin(((2 * Math.PI * t) / LOOP) * 2);
   const agl = sub
-    ? (t, b) => b * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(28, 29.5, t))) + 6 * sm(25.4, 29.2, t) * (1 - sm(29.4, 30, t))
-    : (t, b) => b * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(25.3, 28.3, t)));
+    ? (t, b) => b * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(25.0, 26.8, t))) + 5.6 * (sm(25.2, 28.8, t) + (1 - sm(0.2, 2.8, t)))
+    : (t, b) => b * (1 - (1 - d.dip) * (sm(5.6, 8.2, t) - sm(24.0, 25.0, t))) * (1 - sm(24.8, 27.6, t)) * sm(0.2, 2.4, t);
   const zAt = sub ? (s) => 0.12 * Math.sin(s * 0.9) + 0.06 * Math.sin(s * 2.7 + 1) : () => 0;
   const Hlo = d.alt[2] * d.dip;
   let rs = 11; const r = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
@@ -262,14 +268,21 @@ function prepare() {
       hv += ((want - h) * 7 - hv * 5.3) * 0.01; hv = Math.max(-0.9, Math.min(0.9, hv)); h += hv * 0.01; HD[i] = h;
     } }
   const yawAt = (t) => { const i = idx(t), a = Math.floor(i); return HD[a] + (HD[Math.min(a + 1, N - 1)] - HD[a]) * (i - a); };
-  const floor = [];
+  const floor = [], seaObjs = [];
   if (sub) for (let s2 = 0; s2 < Lp; s2 += 0.35 + 0.6 * r()) {
     const lat = (r() * 2 - 1) * R * 1.1, k = r();
     if (Math.abs(s2 - O.person.s) < 0.6 && Math.abs(lat - O.person.lat) < 0.6) continue;
     if (Math.abs(s2 - O.pin.s) < 0.7 && Math.abs(lat - O.pin.lat) < 0.7) continue;
     floor.push(k < 0.55 ? { k: 'grass', s: s2, lat, h: 0.25 + 0.4 * r(), ph: r() * 6 } : { k: 'rock', s: s2, lat, w: 0.12 + 0.16 * r() });
+  } else {
+    for (let s2 = 12; s2 < Lp - 8; s2 += 24 + 26 * r()) {
+      const lat = (r() * 2 - 1) * R * 0.95;
+      if (Math.abs(s2 - O.person.s) < 12) continue;
+      const k = r();
+      seaObjs.push({ k: k < 0.38 ? 'buoy' : k < 0.62 ? 'boat' : 'foam', s: s2, lat, ph: r() * 6, sz: 2 + Math.floor(r() * 3) });
+    }
   }
-  P = { d, sub, sAt, latAt, yawAt, agl, zAt, O, Lp, R, floor, Hlo };
+  P = { d, sub, sAt, latAt, yawAt, agl, zAt, O, Lp, R, floor, seaObjs, Hlo };
 }
 
 // ===================== paletler (sitenin) =====================
@@ -327,7 +340,7 @@ const OFF_CAM = { pitch: 20, v: 20.2, h: 33.2, win: 9.3 }; // nadirden 20° öne
 const SUB_CAM = { tilt: 20, up: 21, down: 61, h: 59.7 };
 function frame(t) {
   const d = P.d, S = P.sAt(t), Ld = P.latAt(t), ppm = d.ppm, xd = 40, W = BS.w, Hh = BS.h;
-  const agl = Math.max(P.agl(t, BASE), P.sub ? 0.3 : 6);
+  const agl = Math.max(P.agl(t, BASE), P.sub ? 0.3 : 0);
   const yaw0 = P.yawAt(t);
   const X = (s) => xd + (s - S) * ppm;
   const C = { t, d, S, Ld, ppm, xd, W, Hh, agl, yaw0, X, LBL: {} };
@@ -349,11 +362,28 @@ function frameOff(C) {
     if (Math.sin(ph) > 0.55) dither(BS, x, wy, PAL.ink2, 0.6);
     const ds = Math.abs(x - sx); if (ds < 4) for (let y = wy + 1; y < Hh; y += 2) if (hash(x * 31 + y + Math.floor(t * 6)) > 0.45 + ds * 0.12) BS.set(x, y, DAY ? PAL.ink : PAL.ink2);
   }
-  { const bx = Math.round(((0.62 * W - S * ppm * 0.08) % W + W) % W); art(BS, ['..k..', '.kkk.', 'kkkkk'], bx - 2, yw - 3); if (!DAY) BS.set(bx, yw - 4, PAL.hot); }
+  // canlı hareketli deniz öğeleri: 1:1 hızla akan şamandıralar, ufukta süzülen tekneler ve dalga köpükleri
+  const seaCopies = (arr) => arr.flatMap((o) => { const k = Math.round((S - o.s) / P.Lp); return [-1, 0, 1].map((j) => ({ ...o, s: o.s + (k + j) * P.Lp })); });
+  const seaVis = seaCopies(P.seaObjs || []);
+  seaVis.forEach((o) => {
+    const ox = Math.round(X(o.s));
+    if (ox < -16 || ox > W + 16) return;
+    const wy0 = WY[Math.max(0, Math.min(W - 1, ox))];
+    if (o.k === 'buoy') {
+      const bob = Math.round(Math.sin(t * 2.6 + o.ph) * 0.7);
+      art(BS, ['.o.', 'GkG', 'kkk'], ox - 1, wy0 - 3 + bob);
+      if (Math.floor(t * 2 + o.ph) % 2 === 0) BS.set(ox, wy0 - 4 + bob, PAL.hot);
+    } else if (o.k === 'boat') {
+      const bx = Math.round(((ox - xd) * 0.48 + xd));
+      if (bx > -12 && bx < W + 12) art(BS, ['..G..', '..GG.', '.GGG.', 'kkkkk'], bx - 2, yw - 4);
+    } else {
+      for (let a = -o.sz; a <= o.sz; a++) if ((a + Math.floor(t * 3)) % 2 === 0) BS.set(ox + a, wy0, PAL.ink2);
+    }
+  });
   const above = { set(x, y, c) { x |= 0; y |= 0; if (x >= 0 && x < W && y < WY[x]) BS.set(x, y, c); } };
   const wAt = (x) => WY[Math.max(0, Math.min(W - 1, Math.round(x)))];
-  if (t > 25.2) for (let i = 0; i < 6; i++) { const x = W - ((t * 50 + i * 53) % (W + 20)), y = 8 + i * 7; lineB(BS, x, y, x + 5, y, PAL.mute); }
-  const lx = xd + 3, ly = Y(H), tn = (a) => Math.tan(a * D2R);
+  const onWater = H < 1.6, coneOpen = Math.max(0, Math.min(1, (H - 0.8) / 5.5));
+  const lx = xd + 3, ly = onWater ? wAt(xd) - 3 : Y(H), tn = (a) => Math.tan(a * D2R);
   const nearX = H * tn(OFF_CAM.pitch - OFF_CAM.v), farX = H * tn(OFF_CAM.pitch + OFF_CAM.v);
   const w0 = H * tn(OFF_CAM.pitch - OFF_CAM.win), w1 = H * tn(OFF_CAM.pitch + OFF_CAM.win);
   const O = P.O, gs = { vis: t > 9.6 && t < 13.6, cand: t > 10.6 && t < 12.9, reject: t > 12.1 && t < 12.9 }, jump = t > 12.1 ? 6 : 0;
@@ -361,9 +391,17 @@ function frameOff(C) {
   const HS = [];
   if (gs.cand && !dim('ai') && Math.abs(O.cand.lat - Ld) <= P.R) { const gx = Math.round(X(O.cand.s + jump)); HS.push([gx, wAt(gx) - 2, 3, 3, gs.reject]); }
   if (ps.cand && !dim('ai') && Math.abs(O.person.lat - Ld) <= P.R) HS.push([px0, wAt(px0) - 2, 2, 2, false, !ps.conf]);
-  fillPoly(BS, [[lx, ly], [X(S + nearX), yw], [X(S + farX), yw]], (x, y) => { if (y < WY[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, dim('cam') ? 0.1 : 0.26); });
-  lineB(above, lx, ly, X(S + nearX), yw - 1, PAL.hot); lineB(above, lx, ly, X(S + farX), yw - 1, PAL.hot);
-  if (!dim('ai')) { const hx = X(S + nearX + (farX - nearX) * ((t % 1.5) / 1.5)); lineB(above, lx, ly, hx, wAt(hx) - 1, PAL.hot); }
+  if (coneOpen > 0.04) {
+    fillPoly(BS, [[lx, ly], [X(S + nearX), yw], [X(S + farX), yw]], (x, y) => { if (y < WY[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, (dim('cam') ? 0.1 : 0.26) * coneOpen); });
+    lineB(above, lx, ly, X(S + nearX), yw - 1, PAL.hot); lineB(above, lx, ly, X(S + farX), yw - 1, PAL.hot);
+    if (!dim('ai') && coneOpen > 0.5) { const hx = X(S + nearX + (farX - nearX) * ((t % 1.5) / 1.5)); lineB(above, lx, ly, hx, wAt(hx) - 1, PAL.hot); }
+  }
+  if (onWater) {
+    // suya inince ponton etrafında köpük ve 868 MHz GPS sinyal halkası
+    for (let k = -8; k <= 8; k += 3) if (Math.abs(k) > 3 && ((Math.floor(t * 5) + k) & 1)) BS.set(xd + k, wAt(xd + k), PAL.ink2);
+    const rr = ((t * 14) % 24) + 3;
+    for (let a = 0; a < 20; a += 2) above.set(Math.round(xd + rr * Math.cos((a * Math.PI) / 20)), Math.round(ly - 2 - rr * 0.55 * Math.sin((a * Math.PI) / 20)), PAL.hot);
+  }
   // parlama (yanlış aday): döndükten sonra başka dalgaya kayar
   if (gs.vis && Math.abs(O.cand.lat - Ld) <= P.R) { const gx = Math.round(X(O.cand.s + jump)); if (gs.cand || Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) { above.set(gx + k, wAt(gx) - 2, PAL.ink); above.set(gx, wAt(gx) - 2 + k, PAL.ink); } LBL.fs = [gx, wAt(gx) - 5]; }
   // martı: rotayı yandan keser
@@ -378,14 +416,30 @@ function frameOff(C) {
   const W2 = BT.w, H2 = BT.h, cy = H2 / 2, T = (s, lat) => [X(s), cy - (lat - Ld) * ppm];
   for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) BT.data[y * W2 + x] = tone(SEA, 0.34 + 0.22 * Math.sin((x + S * ppm) * 0.33 + y * 0.55 + t * 1.5) * Math.sin((x + S * ppm) * 0.07 - y * 0.2), x, y);
   for (let k = 1; k <= 40; k++) { const tt = t - k * 0.2; if (tt < 0) break; const [x, y] = T(P.sAt(tt), P.latAt(tt)); if (k % 2 === 0) BT.set(x, y, PAL.far[3]); }
+  // üstten görünümde de akan şamandıralar, tekneler ve dalga köpükleri
+  seaVis.forEach((o) => {
+    const [x, y] = T(o.s, o.lat);
+    if (x < -8 || x > W2 + 8 || y < -4 || y > H2 + 4) return;
+    if (o.k === 'buoy') {
+      BT.set(x, y, PAL.hot); BT.set(x + 1, y, PAL.ink2); BT.set(x - 1, y, PAL.far[3]); BT.set(x, y + 1, PAL.far[3]);
+    } else if (o.k === 'boat') {
+      art(BT, ['..G..', '.GGG.', 'kkkkk'], Math.round(x) - 2, Math.round(y) - 1);
+    } else {
+      for (let a = -o.sz; a <= o.sz; a++) if ((a + o.sz) % 2 === 0) BT.set(x + a, y, PAL.far[3]);
+    }
+  });
   const yaw = C.yaw0; // +25° doğrulama dönüşü yumuşak baş yönünün içinde
   const rot = (f, l) => { const c = Math.cos(yaw), s2 = Math.sin(yaw); return [xd + (f * c - l * s2) * ppm, cy - (f * s2 + l * c) * ppm]; };
   const hw = (x) => Math.hypot(H, x) * tn(OFF_CAM.h);
   const HT = [];
   if (gs.cand && !dim('ai')) { const [x, y] = T(O.cand.s + jump, O.cand.lat); HT.push([x, y, 3, 3, gs.reject]); }
   if (ps.cand && !dim('ai')) { const [x, y] = T(O.person.s, O.person.lat); HT.push([x, y, 2, 2, false, !ps.conf]); }
-  { const Lf = [], Rr = []; for (let i = 0; i <= 14; i++) { const x = nearX + ((farX - nearX) * i) / 14; Lf.push(rot(x, hw(x))); Rr.push(rot(x, -hw(x))); } const poly = [...Lf, ...Rr.reverse()];
-    fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('cam') ? 0.08 : 0.18); }); for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); } }
+  if (coneOpen > 0.04) { const Lf = [], Rr = []; for (let i = 0; i <= 14; i++) { const x = nearX + ((farX - nearX) * i) / 14; Lf.push(rot(x, hw(x))); Rr.push(rot(x, -hw(x))); } const poly = [...Lf, ...Rr.reverse()];
+    fillPoly(BT, poly, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, (dim('cam') ? 0.08 : 0.18) * coneOpen); }); for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); } }
+  if (onWater) {
+    const rr = 5 + ((t * 10) % 14);
+    for (let a = 0; a < 24; a += 2) BT.set(Math.round(xd + rr * Math.cos((a * Math.PI) / 12)), Math.round(cy + rr * Math.sin((a * Math.PI) / 12)), a % 4 === 0 ? PAL.hot : PAL.ink2);
+  }
   if (gs.vis) { const [x, y] = T(O.cand.s + jump, O.cand.lat); if (gs.cand || Math.floor(t * 8) % 2) for (let k = -2; k <= 2; k++) { BT.set(x + k, y, PAL.ink); BT.set(x, y + k, PAL.ink); } LBL.ft = [x, y - 6]; }
   if (gullOn) { const [x, y] = T(O.gull.s, gullLat); art(BT, GULL_TOP, Math.round(x) - 2, Math.round(y) - 1); }
   { const [x, y] = T(O.person.s, O.person.lat); art(BT, SWIM_TOP, Math.round(x) - 1, Math.round(y) - 1); if (ps.conf) for (let k = 5; k < 9; k++) BT.set(x, y - k, PAL.hot); if (t > 18 && t < 25.5) LBL.pt = [x, y - 8]; }
@@ -447,12 +501,16 @@ function frameSub(C) {
       if (t > 15 && t < 26) LBL.ps = [px0 + 3, py0 - 5];
       if (t > 19.8 && t < 21.4 && !dim('ear')) { const rr = 3 + ((t * 10) % 8); for (let a = 0; a < 20; a++) if (a % 2 === 0) above.set(Math.round(px0 + rr * Math.cos((a * Math.PI) / 10)), Math.round(py0 + rr * 0.6 * Math.sin((a * Math.PI) / 10)), PAL.ink2); }
     } }
-  // kamera (−20°, +21°…−61°)
-  const lx = dx0 + 4, ly = Y(H);
-  const ray = (deg) => { const dx = Math.cos(deg * D2R), dz = Math.sin(deg * D2R); let r = 0; for (; r < vis; r += 0.03) { const s = S + 0.4 + dx * r, z = H + dz * r; if (z <= P.zAt(s)) break; } return [X(S + 0.4 + dx * r), Y(H + dz * r)]; };
-  const sector = [[lx, ly]]; for (let k = 0; k <= 16; k++) sector.push(ray(SUB_CAM.up - ((SUB_CAM.up + SUB_CAM.down) * k) / 16));
-  fillPoly(BS, sector, (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, dim('cam') ? 0.08 : 0.22); });
-  lineB(above, lx, ly, sector[1][0], sector[1][1], dim('cam') ? PAL.far[3] : PAL.ink2, 2); lineB(above, lx, ly, sector[17][0], sector[17][1], PAL.hot);
+  // kamera (−20°, +21°…−61°): 6. sahnede yüzeye çıkarken görüş yavaşça kısılır, 1. sahnede dalarken yavaşça açılır
+  const visOpen = sm(0.4, 2.8, t) * (1 - sm(25.0, 27.8, t));
+  const visEff = vis * visOpen;
+  const lx = dx0 + 4, ly = Math.max(4, Y(H));
+  if (visOpen > 0.03) {
+    const ray = (deg) => { const dx = Math.cos(deg * D2R), dz = Math.sin(deg * D2R); let r = 0; for (; r < visEff; r += 0.03) { const s = S + 0.4 + dx * r, z = H + dz * r; if (z <= P.zAt(s)) break; } return [X(S + 0.4 + dx * r), Math.max(2, Y(H + dz * r))]; };
+    const sector = [[lx, ly]]; for (let k = 0; k <= 16; k++) sector.push(ray(SUB_CAM.up - ((SUB_CAM.up + SUB_CAM.down) * k) / 16));
+    fillPoly(BS, sector, (x, y) => { if (y < GT[x] && !inHole(HS, x, y)) dither(BS, x, y, PAL.hot, (dim('cam') ? 0.08 : 0.22) * visOpen); });
+    lineB(above, lx, ly, sector[1][0], sector[1][1], dim('cam') ? PAL.far[3] : PAL.ink2, 2); lineB(above, lx, ly, sector[17][0], sector[17][1], PAL.hot);
+  }
   const led = (t > 20 && t < 25 ? 0.5 : 1) * (MURK ? 0.55 : 1);
   if (burst) for (let i = 0; i < 10; i++) { const f = (ph * 2 + i * 0.37) % 1.6; above.set(lx - 7 - Math.round(f * 18), Math.round(ly + 1 - f * 4 + Math.sin(i * 5 + t * 9)), PAL.ink2); }
   if (!burst && t < 25.2 && !dim('ear')) { const rr = 3 + (((ph - 1.6) * 9) % 16); for (let a = 2; a <= 18; a++) if (a % 2 === 0) above.set(Math.round(lx + rr * Math.cos((a * Math.PI) / 20)), Math.round(ly + 2 + rr * 0.6 * Math.sin((a * Math.PI) / 20)), PAL.ink2); }
@@ -473,12 +531,12 @@ function frameSub(C) {
   const HT = [];
   if (rs.cand && !dim('ai')) { const [x, y] = T(O.cand.s + rs.flee * 1.6, O.cand.lat + rs.flee * 0.4); HT.push([x, y, 3, 4, rs.reject]); }
   if (ps.cand && dvOn && !dim('ai')) { const [x, y] = T(dvS, dvL); HT.push([x + 1, y, 3, 2, false, !ps.conf]); }
-  // su içi kamera konisi (üstten iz düşümü): yandan görünümle birebir uyumlu, dron yükselince de kesilmez
-  { const ha = SUB_CAM.h * D2R, fan = [rot(0.4, 0)];
-    for (let i = 0; i <= 16; i++) { const a = -ha + (2 * ha * i) / 16; fan.push(rot(0.4 + vis * Math.cos(a), vis * Math.sin(a))); }
-    fillPoly(BT, fan, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, dim('cam') ? 0.08 : 0.2); });
+  // su içi kamera konisi (üstten iz düşümü): 6. sahnede kısılır, 1. sahnede yavaşça açılır
+  if (visOpen > 0.03) { const ha = SUB_CAM.h * D2R, fan = [rot(0.4, 0)];
+    for (let i = 0; i <= 16; i++) { const a = -ha + (2 * ha * i) / 16; fan.push(rot(0.4 + visEff * Math.cos(a), visEff * Math.sin(a))); }
+    fillPoly(BT, fan, (x, y) => { if (!inHole(HT, x, y)) dither(BT, x, y, PAL.hot, (dim('cam') ? 0.08 : 0.2) * visOpen); });
     for (let i = 0; i < fan.length; i++) { const a = fan[i], b = fan[(i + 1) % fan.length]; lineB(BT, a[0], a[1], b[0], b[1], PAL.hot); } }
-  if (!dim('led')) [-1, 1].forEach((s2) => { const a = rot(0.1, s2 * 0.14), b = rot(0.66, 0), c2 = rot(1.2, -s2 * 0.3); lineB(BT, a[0], a[1], b[0], b[1], led > 0.7 ? PAL.ink : PAL.mute, 1); lineB(BT, b[0], b[1], c2[0], c2[1], PAL.mute, 1); });
+  if (!dim('led') && visOpen > 0.08) [-1, 1].forEach((s2) => { const a = rot(0.1, s2 * 0.14), b = rot(0.66 * visOpen, 0), c2 = rot(1.2 * visOpen, -s2 * 0.3 * visOpen); lineB(BT, a[0], a[1], b[0], b[1], led > 0.7 ? PAL.ink : PAL.mute, 1); lineB(BT, b[0], b[1], c2[0], c2[1], PAL.mute, 1); });
   if (rs.vis) { const [x, y] = T(O.cand.s + rs.flee * 1.6, O.cand.lat + rs.flee * 0.4); art(BT, RAY_TOP, Math.round(x) - 2, Math.round(y) - 3); LBL.ft = [x, y - 6]; }
   fishes.forEach(([fx, , i]) => { const [x, y] = T(Sc + (fx - xd) / ppm, Ld - 1.5 - (i > 2 ? 0.35 : 0) - (i % 3) * 0.12); BT.set(x, y, PAL.ink2); BT.set(x + 1, y, PAL.ink2); BT.set(x + 2, y, PAL.mute); });
   if (dvOn) { const [x, y] = T(dvS, dvL); art(BT, ['.o..', 'Wmmm', '.m.m'], Math.round(x) - 1, Math.round(y) - 1); if (ps.conf) for (let k = 4; k < 8; k++) BT.set(x + 1, y - k, PAL.hot); if (t > 19.8 && t < 21.4 && !dim('ear')) lineB(BT, x, y, dx0 + 4, cy, PAL.ink2, 1); if (t > 15 && t < 26) LBL.pt = [x + 1, y - 6]; }
