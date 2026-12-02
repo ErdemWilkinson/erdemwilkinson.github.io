@@ -2656,7 +2656,7 @@ function initStylizedLab3D(container) {
   }
   function renderInfo(key, show) {
     const pn = DRONE_DESIGN === 'v3' ? PANEL[key] : null;
-    const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}#embed=1&m=${pn[1]}` : null;
+    const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}&v=20261202c#embed=1&m=${pn[1]}` : null;
     const wasOpen = !panelEl.hidden;
     if (src ? !wasOpen || panelEl.getAttribute('src') !== src : wasOpen) dissolve(() => applyInfo(key, show, src));
     else applyInfo(key, show, src);
