@@ -278,6 +278,128 @@
     'Henüz gerçek deniz uçuşunda / dalışında denenmedi.': 'Not yet tested in real sea flight or diving.',
     'Offshore Model ↗': 'Offshore Model ↗',
     'Subsea Model ↗': 'Subsea Model ↗',
+    'Canlı Demo ↗': 'Live Demo ↗',
+    'v4 FV_SOUP_V2 · 74,7 KB Nano (TERRA_FN_KD)': 'v4 FV_SOUP_V2 · 74.7 KB Nano (TERRA_FN_KD)',
+    'HERIDAL @ 0,3 yanlış alarm (Nano %83,3 · WiSARD %67,7)': 'HERIDAL @ 0.3 false alarms (Nano 83.3% · WiSARD 67.7%)',
+    'Nano ESP32-P4 · v4 335,7 ms · 211,9 KB arena': 'Nano ESP32-P4 · v4 335.7 ms · 211.9 KB arena',
+    "v4 ısı haritası (191 KB FV_SOUP_V2): HERIDAL'da 0,3 yanlış alarmda %84,1 yakalama, başka kamera (WiSARD) %67,7.":
+      'v4 heat-only (191 KB FV_SOUP_V2): 84.1% recall at 0.3 FA on HERIDAL, 67.7% on another camera (WiSARD).',
+    "74,7 KB Nano (TERRA_FN_KD): %80 yakalamada 0,193 FA/karo, 4.000 boş NOMAD karosunda 0,73 FA, ESP32-P4'te 155,1 ms/karo.":
+      '74.7 KB Nano (TERRA_FN_KD): 0.193 FA/tile at 80% recall, 0.73 FA across 4,000 empty NOMAD tiles, 155.1 ms/tile on ESP32-P4.',
+    'ESP32-P4 üçlü yığın (gerçek kartta ölçüldü): VoxHOD-Offshore Nano (74,7 KB · 155,4 ms) + Flâneur (60,5 KB · 1,65 ms) + DictarisASR (176,9 KB · 630,5 ms) tek çipte 268,8 KB arenayla çalışıyor.':
+      'ESP32-P4 triple stack (measured on real hardware): VoxHOD-Offshore Nano (74.7 KB · 155.4 ms) + Flâneur (60.5 KB · 1.65 ms) + DictarisASR (176.9 KB · 630.5 ms) run together on one chip in a 268.8 KB arena.',
+    "Su altı sürümü (VoxHOD-Subsea v0.1-alpha) görülmemiş Lokrum testinde %16,7 yakalamada.":
+      'Underwater variant (VoxHOD-Subsea v0.1-alpha) reaches 16.7% recall on unseen Lokrum test.',
+    'Offshore 191 KB FV_SOUP_V2 · 8–16 px yüzücüde %98,3': 'Offshore 191 KB FV_SOUP_V2 · 98.3% on 8–16 px swimmers',
+    'OFF_PICO_KD (SIMD) · 0,185 FA/karo · %84,6 @ 0,3 FA': 'OFF_PICO_KD (SIMD) · 0.185 FA/tile · 84.6% @ 0.3 FA',
+    '%80 yakalamada karo başına yanlış alarm (4.512 karo)': 'false alarms per tile at 80% recall (4,512 tiles)',
+    'SeaDronesSee (CC0 → Apache 2.0) 4.512 görülmemiş karoda FV_SOUP_V2 %90,7 yakalama (8–16 px küçüklerde %98,3) ve 0,089 FA/karo elde etti.':
+      'On 4,512 unseen SeaDronesSee (CC0 → Apache 2.0) tiles, FV_SOUP_V2 achieved 90.7% recall (98.3% on 8–16 px targets) and 0.089 FA/tile.',
+    '55,0 KB OFF_PICO_KD (w=0.375 SIMD hizalı) modeli 74,7 KB Nano performansını yakaladı (0,185 FA/karo · %84,6 @ 0,3 FA).':
+      '55.0 KB OFF_PICO_KD (w=0.375 SIMD-aligned) matched 74.7 KB Nano performance (0.185 FA/tile · 84.6% @ 0.3 FA).',
+    'Gerçek ESP32-P4 kartında üçlü yığın (Offshore Nano + Flâneur + DictarisASR) toplam 268,8 KB arenada birlikte ölçüldü.':
+      'Triple stack (Offshore Nano + Flâneur + DictarisASR) measured together on a real ESP32-P4 within a 268.8 KB arena.',
+    "VoxHOD-Subsea v0.1-alpha (SeaClear, görülmemiş Lokrum testi): t=0,20'de %16,7 yakalama (deneysel taban).":
+      'VoxHOD-Subsea v0.1-alpha (SeaClear, unseen Lokrum test): 16.7% recall at t=0.20 (experimental baseline).',
+    "Full int8 · ESP32-P4'te 1,65 ms · 12,0 KB arena": 'Full int8 · 1.65 ms on ESP32-P4 · 12.0 KB arena',
+    "Nano int8 · 0,89 ms · 2×2 km'de %60,7 (kural %34,0)": 'Nano int8 · 0.89 ms · 60.7% on 2×2 km (rule 34.0%)',
+    'Offshore Nano · Subsea %97,3 · Terra 1 km %82,8': 'Offshore Nano · Subsea 97.3% · Terra 1 km 82.8%',
+    '2×2 km Terra (2400 s pil, 1.000 görülmemiş tohum): 21,5 KB Nano %60,7 ile en iyi elle yazılmış kuralı (%34,0) +26,7 puan (1,79×) geçti.':
+      '2×2 km Terra (2,400 s battery, 1,000 unseen seeds): 21.5 KB Nano hit 60.7%, beating the best hand-written rule (34.0%) by +26.7 pts (1.79×).',
+    'Offshore (sürüklenme, rüzgâr, parlama) 21,5 KB Nano %97,8; Subsea (3B derinlik, akıntı, hidrofon) %97,3 (0,03 yanlış bildirim).':
+      'Offshore (leeway drift, wind, sun glint) 21.5 KB Nano 97.8%; Subsea (3D depth, currents, hydrophone) 97.3% (0.03 wrong reports).',
+    "Hız ve bellek gerçek ESP32-P4'te ölçüldü: Full 1,652 ms / 12,0 KB arena, Nano 0,888 ms / 10,9 KB arena.":
+      'Speed and memory measured on real ESP32-P4: Full 1.652 ms / 12.0 KB arena, Nano 0.888 ms / 10.9 KB arena.',
+    'TinyML · Çevrim dışı Türkçe ASR': 'TinyML · Offline Turkish ASR',
+    "95 bin ticari-temiz ses klibiyle eğitilmiş, 5 kademeli Pareto ailesi: 84,7 KB'tan 272,6 KB'a kadar açık sözcüklü tam int8 Türkçe CTC konuşma tanıyıcılar (fısıltı komut hattı dahil).":
+      'A 5-tier Pareto family trained on 95k commercial-clean clips: open-vocabulary full-int8 Turkish CTC speech recognizers from 84.7 KB to 272.6 KB (including a whispered-command pipeline).',
+    'Pico · 100 KB altı Türkçe ASR (FLEURS %40,52 CER)': 'Pico · sub-100 KB Turkish ASR (FLEURS 40.52% CER)',
+    "Flagship · ESP32-P4'te 630,5 ms / 4 sn (6,34× RT)": 'Flagship · 630.5 ms / 4 s on ESP32-P4 (6.34× RT)',
+    'v2.5 Large · FLEURS %27,76 int8 · 44,9 KB arena': 'v2.5 Large · FLEURS 27.76% int8 · 44.9 KB arena',
+    '5 kademeli int8 aile: v2.5 Large (272,6 KB · %27,76 FLEURS), Mid (221,9 KB · %29,69), Flagship (176,9 KB · %31,03), Slim (137,4 KB · %33,07) ve Pico (84,7 KB).':
+      '5-tier int8 family: v2.5 Large (272.6 KB · 27.76% FLEURS), Mid (221.9 KB · 29.69%), Flagship (176.9 KB · 31.03%), Slim (137.4 KB · 33.07%), and Pico (84.7 KB).',
+    "v2 Flagship gerçek ESP32-P4'te doğrulandı: 4 sn ses için 630,5 ms (6,34× gerçek zamanlı) ve 44,9 KB tensor arena.":
+      'v2 Flagship verified on real ESP32-P4: 630.5 ms per 4 s audio (6.34× real-time) and 44.9 KB tensor arena.',
+    'stride=2, ReLU6 ve 0-byte InterCTC ile tamamen mikrodenetleyici işlemlerine uygun.':
+      'Built with stride=2, ReLU6, and 0-byte InterCTC for full microcontroller op compatibility.',
+    'ölçülmedi / sınır': 'not measured / limits',
+    'Fısıltılı özel komut veri seti henüz kaydedilmedi.': 'The custom whispered-command dataset has not been recorded yet.',
+    'Büyük bulut ASR modellerinin yerini tutmaz; gömülü cihazlar için hafif çevrim dışı taban.':
+      'Not a replacement for large cloud ASR models; a lightweight offline baseline for embedded devices.',
+    'Yerel LLM · Uyku mekaniği · SymPy + DPO': 'Local LLM · Sleep mechanism · SymPy + DPO',
+    'Yerel dil modelleri için internete kapalı (air-gapped) Gündüz/Gece/Sabah durum makinesi. Model gece karantina konteynerinde yüksek entropide hipotez üretir, sabah SymPy ile denetlenir, çelişkiler DPO çifti olarak dışa aktarılır.':
+      'An air-gapped Day/Night/Morning state machine for local LLMs. At night the model generates hypotheses at high entropy inside a quarantined container; in the morning SymPy audits them and exports contradictions as DPO pairs.',
+    '4 faz': '4 phases',
+    'AWAKE → DREAM → AUDIT → EVOLVE durum makinesi': 'AWAKE → DREAM → AUDIT → EVOLVE state machine',
+    'Qwen2.5-0.5B 10 tur: 9 KNOWN · 13 DPO · 17 NOISE': 'Qwen2.5-0.5B 10 rounds: 9 KNOWN · 13 DPO · 17 NOISE',
+    '4/4 kilit': '4/4 locked',
+    'konteyner · non-root · internet kapalı · salt-okunur FS': 'container · non-root · air-gapped · read-only FS',
+    "Qwen2.5-0.5B-Instruct (Q4_K_M) + SymPy 1.14.0 ile 10 turluk air-gapped Docker karantina testi: 9 KNOWN, 13 CONTRADICTION (DPO'ya aktarıldı), 17 NOISE.":
+      '10-round air-gapped Docker quarantine test with Qwen2.5-0.5B-Instruct (Q4_K_M) + SymPy 1.14.0: 9 KNOWN, 13 CONTRADICTION (exported to DPO), 17 NOISE.',
+    'Deterministik LHS − RHS == 0 SymPy alt süreci zaman aşımı ve beyaz liste korumalı.':
+      'Deterministic LHS − RHS == 0 SymPy subprocess guarded by timeouts and an allowlist.',
+    'Canlı ağırlıklara dokunmaz; tüm DPO çiftleri dış benchmark kapısında (PENDING_BENCHMARK) bekler.':
+      'Never touches live weights; all DPO pairs wait at the external benchmark gate (PENDING_BENCHMARK).',
+    'yapmaz': 'does not',
+    'Genel sohbet üslubunu veya olgusal bilgi eksikliğini düzeltmez (deterministik doğrulayıcı yok).':
+      'Does not fix general chat style or factual gaps (no deterministic oracle exists for those).',
+    'Otomatik fine-tuning veya otomatik model değişimi yapmaz; çevrimdışı LoRA/DPO verisi üretir.':
+      'Does not auto-train or auto-swap models; exports verified datasets for offline LoRA/DPO training.',
+    'Canlı Uyku Döngüsü ↓': 'Live Sleep Cycle ↓',
+    'Uyku mekaniği · dreamcycle': 'Sleep mechanism · dreamcycle',
+    'Yerel dil modeli uyurken kendi hatalarını nasıl ayıklıyor?': 'How does a local LLM audit its own mistakes while sleeping?',
+    'Model gündüz uç örnekleri kaydeder, gece internetsiz Linux sandbox içinde yüksek entropide hipotez üretir, sabah SymPy denklemleri kontrol eder ve yalnızca doğrulanan çelişkiler DPO eğitim çifti olarak paketlenir.':
+      'By day the model logs edge cases, by night it samples hypotheses at high entropy inside an air-gapped Linux sandbox, by morning SymPy checks every equation, and only verified contradictions pack into DPO pairs.',
+    '01 Gündüz': '01 Day',
+    '02 Gece': '02 Night',
+    '03 Sabah': '03 Morning',
+    '04 Evrim': '04 Evolve',
+    '↻ sonraki örnek': '↻ next sample',
+    'Model uyurken kendi çelişkilerini nasıl yakalıyor?': 'How does a local LLM catch its own contradictions while sleeping?',
+    "Karantina kapaklarını kapat, çekirdeğin yüksek entropide ürettiği iddiayı gör, SymPy'nin cebirsel kanıtını izle ve canlı ağırlık kapısının neden kilitli olduğunu kendin dene.":
+      'Seal the quarantine blast doors, watch the core emit a high-entropy claim, run the SymPy algebraic proof, and try the locked live-weight upload gate yourself.',
+    '01 · AI CORE (AIR-GAPPED)': '01 · AI CORE (AIR-GAPPED)',
+    '02 · SYMPY HAVA KİLİDİ': '02 · SYMPY AIRLOCK',
+    '03 · DPO & KİLİT': '03 · DPO & LOCK',
+    '◎ SymPy Denetle': '◎ Run SymPy Audit',
+    '↻ Başka İddia': '↻ Another Claim',
+    '⛒ Canlı Ağırlığa Yükle': '⛒ Upload to Live Weights',
+    'MODEL İDDİASI': 'MODEL CLAIM',
+    'SYMPY KANITI': 'SYMPY PROOF',
+    'dreamcycle · deterministik öz-denetim': 'dreamcycle · deterministic self-audit',
+    'Modeli bilerek halüsinasyona sokup hatalarını saf kodla ayıklamak': 'Deliberately pushing a local model into hallucinations, then filtering mistakes with pure code',
+    'Ortada mistik bir “uyku” yok. Gündüz sıradan bir sohbet botu gibi çalışan modeli gece internetsiz konteynerde yüksek sıcaklıkla (temp 1,0 → 1,45) bilerek serbest bırakıyoruz; sabah ürettiklerini başka bir yapay zekâya değil, doğrudan deterministik matematik koduna (SymPy) denetletiyoruz.':
+      'There is no mystical "sleep" here. A model that runs like a normal chatbot by day is deliberately pushed to high temperature (temp 1.0 → 1.45) inside an air-gapped container at night; in the morning, deterministic math code (SymPy)—not another AI—audits what it produced.',
+    'SICAKLIK (TEMP)': 'TEMPERATURE (TEMP)',
+    'Gündüz (0.20)': 'Day (0.20)',
+    'Gece (1.35)': 'Night (1.35)',
+    '01 · Gündüz:': '01 · Day:',
+    'Normal sohbet botu. Takıldığı uç soruları günlüğe yazar.': 'Normal chatbot. Logs edge cases it struggles with.',
+    '02 · Gece (Delirtme):': '02 · Night (High-Temp):',
+    '03 · Sabah (Saf Kod):': '03 · Morning (Pure Code):',
+    'MODELİN ÜRETTİĞİ ÇIKTI': 'RAW MODEL OUTPUT',
+    'SYMPY KODUNUN KARARI (AI DEĞİL)': 'SYMPY CODE VERDICT (NOT AI)',
+    'Yerel LLM · SymPy + Python Code Arena · DPO': 'Local LLM · SymPy + Python Code Arena · DPO',
+    'Yerel dil modelleri (qwen2.5:7b / 0.5b) için internete kapalı Linux sandbox içinde çalışan deterministik öz-denetim ve DPO ihracı aracı. Matematikte SymPy + 100 noktalı sayısal çapraz kontrol, kodda Best-of-N Python birim testleriyle doğrulanmış DPO verisi üretir.':
+      'Deterministic self-audit and DPO export harness for local LLMs (qwen2.5:7b / 0.5b) inside an air-gapped Linux sandbox. Uses SymPy + 100-point numeric checks for math and Best-of-N Python unit tests for code.',
+    '2 arena': '2 arenas',
+    'SymPy + 100-nokta Matematik · Best-of-N Python Code Arena': 'SymPy + 100-pt Math · Best-of-N Python Code Arena',
+    'GPU Docker · non-root · internet kapalı · salt-okunur FS': 'GPU Docker · non-root · air-gapped · read-only FS',
+    'Qwen2.5-0.5B-Instruct + SymPy 1.14.0 air-gapped Docker testi (10 tur): 9 KNOWN, 13 CONTRADICTION → DPO, 17 NOISE.':
+      'Qwen2.5-0.5B-Instruct + SymPy 1.14.0 air-gapped Docker test (10 rounds): 9 KNOWN, 13 CONTRADICTION → DPO, 17 NOISE.',
+    'Yeni Python Code Arena (Best-of-N on-policy DPO): aynı prompttan N çözüm üretilip 3 sn zaman aşımlı birim testlerinden geçirilir (MBPP+ / 200+ görev destekli).':
+      'New Python Code Arena (Best-of-N on-policy DPO): samples N candidates per prompt and runs 3s-timeout unit tests (MBPP+ / 200+ tasks supported).',
+    'qwen2.5:7b (temp 0,7–0,9), 100 noktalı sayısal çapraz kontrol, Colab T4 Unsloth DPO eğitimi ve benchmark.py Eval Gate eklendi.':
+      'Upgraded to qwen2.5:7b (temp 0.7–0.9), 100-point numeric cross-check, Colab T4 Unsloth DPO training, and benchmark.py Eval Gate.',
+    'Canlı ağırlıklara asla otomatik dokunmaz; DPO çiftleri çevrimdışı eğitim + Eval Gate sonrası onaylanır.':
+      'Never edits live weights automatically; DPO pairs require offline training + Eval Gate approval.',
+    'Canlı Mekanik ↓': 'Live Mechanics ↓',
+    'Matematik (SymPy)': 'Math (SymPy)',
+    'Python (Code Arena)': 'Python (Code Arena)',
+    'Gece (Serbest)': 'Night (High-Temp)',
+    '↻ Başka Çıktı Üret': '↻ Sample Another Output',
+    'Gerçek Docker karantina testi (Qwen2.5-0.5B · 10 tur · SymPy 1.14.0):': 'Real Docker quarantine test (Qwen2.5-0.5B · 10 rounds · SymPy 1.14.0):',
+    'karantina:': 'quarantine:',
     "Fısıltı dahil çevrim dışı Türkçe sesli komutlar için TinyML hattı. ESP32-P4'te 177,6 KB int8 ses modeli 4 sn ses için 630,5 ms (6,34× gerçek zamanlı · 44,9 KB arena) ölçüldü; nihai komut veri seti kayıt aşamasında.":
       'TinyML pipeline for offline Turkish voice commands, including whispered speech. Measured on ESP32-P4: 177.6 KB int8 voice model runs in 630.5 ms per 4 s audio (6.34× real-time · 44.9 KB arena); final command dataset is still being recorded.',
     'İki bilgisayar arasında dosya, klasör ve uygulama açma komutlarını tek hamlede gönderip karşı tarafta açan Beamer çatallaması.':

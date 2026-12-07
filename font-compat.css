@@ -420,17 +420,27 @@ html.wk .lab3d-viewport canvas {
   }
 }
 
-/* Proje kartları yığını: sekme yüksekliği sabit, üst üste binerken başlıklar kesilmez ve alttaki kart içeriği sekme yanından taşmaz */
+/* Proje kartları yığını: 9 kartta sekme yüksekliği sabit, eş yükseklikle altta birbirinin üstüne binmez */
 .card > .win-bar {
-  height: 28px;
-  padding: 0 1.6rem 0 0.85rem;
+  height: 24px;
+  padding: 0 1.4rem 0 0.8rem;
   align-items: center;
   line-height: 1;
+  font-size: 0.68rem;
 }
 
 @media (min-width: 761px) {
+  .stack {
+    padding-bottom: 18vh;
+  }
+
   .card {
-    top: calc(74px + var(--i) * 32px);
+    top: calc(68px + var(--i) * 25px);
+    transform: none;
+  }
+
+  .card > .card-body {
+    min-height: 440px;
   }
 
   .card > .card-body > * {
@@ -447,4 +457,300 @@ html.wk .lab3d-viewport canvas {
   .card > .card-body > * {
     opacity: 1;
   }
+}
+
+/* dreamcycle · Uyku Mekaniği interaktif penceresi (hero VoxHOD .scan penceresiyle aynı dil) */
+.dream-sec {
+  padding: clamp(3.5rem, 8vh, 6rem) 0 clamp(2rem, 5vh, 4rem);
+}
+
+.dream-head {
+  margin-bottom: 1.6rem;
+}
+
+.dream-head h2 {
+  margin: 0.45rem 0 0.7rem;
+  font-size: clamp(1.8rem, 4.2vw, 3.1rem);
+  line-height: 1.04;
+  max-width: 24ch;
+}
+
+.dream-win {
+  max-width: 1000px;
+}
+
+.dream-split {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  background: var(--bg-2);
+}
+
+@media (max-width: 780px) {
+  .dream-split { grid-template-columns: 1fr; }
+}
+
+.dream-left {
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  padding: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  justify-items: center;
+}
+
+@media (max-width: 780px) {
+  .dream-left { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+
+#dream-canvas {
+  display: block;
+  width: 192px;
+  height: 192px;
+  image-rendering: pixelated;
+  border: 1px solid var(--line);
+}
+
+.dream-slider {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+  font-family: var(--pix);
+  font-size: 0.72rem;
+  color: var(--mute);
+}
+
+.dream-slider output {
+  color: var(--hot);
+  font-variant-numeric: tabular-nums;
+}
+
+.dream-slider input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--hot);
+  cursor: var(--c-hov, pointer);
+}
+
+.dream-presets,
+.dream-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  width: 100%;
+}
+
+.dream-presets .chip-btn,
+.dream-actions-row .chip-btn {
+  flex: 1 1 auto;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.72rem;
+  background: var(--bg);
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  cursor: var(--c-hov, pointer);
+}
+
+.dream-presets .chip-btn.is-on,
+.dream-actions-row .chip-btn.is-on,
+.dream-presets .chip-btn:hover,
+.dream-actions-row .chip-btn:hover {
+  background: var(--hot);
+  color: var(--hot-ink);
+  border-color: var(--hot);
+}
+
+.dream-right {
+  padding: 1rem 1.15rem;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.dream-mode-title {
+  margin: 0;
+  font-family: var(--pix);
+  font-size: 0.78rem;
+  color: var(--hot);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.dream-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.dream-steps li b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.dream-steps code {
+  color: var(--hot);
+  background: var(--bg);
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--line);
+}
+
+#dream-code[data-verdict="CONTRADICTION"] { color: var(--hot); }
+#dream-code[data-verdict="KNOWN"] { color: var(--ink); }
+#dream-code[data-verdict="NOISE"] { color: var(--mute); }
+
+.dream-io {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
+@media (max-width: 680px) {
+  .dream-io { grid-template-columns: 1fr; }
+}
+
+.dream-io > div {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0.55rem 0.75rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.dio-k {
+  font-family: var(--pix);
+  font-size: 0.68rem;
+  color: var(--mute);
+  letter-spacing: 0.05em;
+}
+
+.dream-io code {
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+#dream-proof[data-verdict="CONTRADICTION"] { color: var(--hot); }
+#dream-proof[data-verdict="KNOWN"] { color: var(--ink); }
+#dream-proof[data-verdict="NOISE"] { color: var(--mute); }
+
+.dream-dpo {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--hot);
+  background: rgba(237, 103, 15, 0.08);
+  font-size: 0.78rem;
+}
+
+.dream-dpo .rej {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+.dream-dpo .chs {
+  color: var(--ink);
+  border-left: 2px solid var(--hot);
+  padding-left: 0.5rem;
+}
+
+.dream-lock-msg {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed var(--hot);
+  background: rgba(237, 103, 15, 0.14);
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.dream-lock-btn {
+  border-style: dashed !important;
+}
+
+.dream-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.dream-phases,
+.dream-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.dream-controls .chip-btn {
+  padding: 0.42rem 0.7rem;
+  font-size: 0.72rem;
+  background: var(--bg);
+  color: var(--ink-2);
+  border: 1px solid var(--line-2);
+  cursor: var(--c-hov, pointer);
+}
+
+.dream-controls .chip-btn.is-on,
+.dream-controls .chip-btn:hover {
+  background: var(--hot);
+  color: var(--hot-ink);
+  border-color: var(--hot);
+}
+
+.dream-foot {
+  padding: 0.85rem 1rem 1rem;
+  display: grid;
+  gap: 0.45rem;
+  background: var(--bg-2);
+}
+
+.dream-status {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.dream-eq {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.dream-eq code {
+  color: var(--hot);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0.1rem 0.35rem;
+}
+
+.dream-eq b {
+  color: var(--hot);
+  font-weight: 600;
+}
+
+.dream-tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.2rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.74rem;
+  color: var(--mute);
+}
+
+.dream-tally b {
+  color: var(--ink);
+}
+
+.dream-tally b.hot {
+  color: var(--hot);
 }
