@@ -2659,15 +2659,18 @@ function initStylizedLab3D(container) {
     const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}&v=20261202d#embed=1&m=${pn[1]}` : null;
     const wasOpen = !panelEl.hidden;
     if (src ? !wasOpen || panelEl.getAttribute('src') !== src : wasOpen) dissolve(() => applyInfo(key, show, src));
-    else applyInfo(key, show, src);
+    else {
+      if (fadeRaf) { cancelAnimationFrame(fadeRaf); fadeRaf = 0; fadeEl.style.display = 'none'; }
+      applyInfo(key, show, src);
+    }
   }
   function applyInfo(key, show, src) {
     if (src) {
       let ready = null;
       if (panelEl.getAttribute('src') !== src) {
         ready = new Promise((res) => {
-          panelEl.onload = () => res();
-          setTimeout(res, 1500);
+          const timer = setTimeout(res, 1500);
+          panelEl.onload = () => { clearTimeout(timer); res(); };
         });
         panelEl.setAttribute('src', src);
       }
@@ -2864,9 +2867,11 @@ function initStylizedLab3D(container) {
     if (!calloutBtn) return;
     if (V2 && activeModel !== 'flipper') {
       calloutBtn.classList.toggle('on', showDroneInfo);
+      calloutBtn.classList.toggle('is-drone-open', showDroneInfo);
       calloutBtn.textContent = trText(showDroneInfo ? '▤ Dron Bilgisi: AÇIK' : '▤ Dron Bilgisi: KAPALI');
     } else {
       calloutBtn.classList.toggle('on', showCallouts);
+      calloutBtn.classList.remove('is-drone-open');
       calloutBtn.textContent = trText(showCallouts ? '↗ Oklar: AÇIK' : '↗ Oklar: KAPALI');
     }
   }
@@ -2893,18 +2898,19 @@ function initStylizedLab3D(container) {
     const placeSide = (list, isLeft) => {
       list.sort((a, b) => a.ay - b.ay);
       const count = list.length;
-      const topPad = 42;
+      const topPad = isLeft ? 42 : 86;
       const botPad = 42;
       const usableH = Math.max(40, h - topPad - botPad);
       const marginX = w < 520 ? 8 : 14;
 
+      const widths = list.map((it) => it.tagEl.offsetWidth || 120);
       list.forEach((it, idx) => {
         const ty = count === 1 ? h * 0.5 : topPad + (idx / (count - 1)) * usableH;
         const tx = isLeft ? marginX : w - marginX;
         it.tagEl.style.left = `${tx}px`;
         it.tagEl.style.top = `${ty}px`;
 
-        const tw = it.tagEl.offsetWidth || 120;
+        const tw = widths[idx];
         const startX = isLeft ? tx + tw : tx - tw;
         const elbowX = isLeft ? startX + 16 : startX - 16;
         // Ok ucunun noktadan 5px geride bitmesi için
@@ -3157,12 +3163,13 @@ function initStylizedLab3D(container) {
       targetTheta += dt * 0.2;
     }
 
-    curTheta += (targetTheta - curTheta) * 0.09;
-    curPhi += (targetPhi - curPhi) * 0.09;
-    curRadius += (targetRadius - curRadius) * 0.09;
+    const damp = Math.min(1, 1 - Math.pow(0.91, dt * 60));
+    curTheta += (targetTheta - curTheta) * damp;
+    curPhi += (targetPhi - curPhi) * damp;
+    curRadius += (targetRadius - curRadius) * damp;
 
     const targetExp = exploded ? 1 : 0;
-    explodeAmount += (targetExp - explodeAmount) * 0.09;
+    explodeAmount += (targetExp - explodeAmount) * damp;
 
     const effRadius = curRadius + explodeAmount * (activeModel === 'flipper' ? 0.85 : 1.55);
     const lookY = (activeModel === 'flipper' ? 0 : -0.32) + explodeAmount * 0.3;

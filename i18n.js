@@ -380,26 +380,46 @@
     'MODELİN ÜRETTİĞİ ÇIKTI': 'RAW MODEL OUTPUT',
     'SYMPY KODUNUN KARARI (AI DEĞİL)': 'SYMPY CODE VERDICT (NOT AI)',
     'Yerel LLM · SymPy + Python Code Arena · DPO': 'Local LLM · SymPy + Python Code Arena · DPO',
-    'Yerel dil modelleri (qwen2.5:7b / 0.5b) için internete kapalı Linux sandbox içinde çalışan deterministik öz-denetim ve DPO ihracı aracı. Matematikte SymPy + 100 noktalı sayısal çapraz kontrol, kodda Best-of-N Python birim testleriyle doğrulanmış DPO verisi üretir.':
-      'Deterministic self-audit and DPO export harness for local LLMs (qwen2.5:7b / 0.5b) inside an air-gapped Linux sandbox. Uses SymPy + 100-point numeric checks for math and Best-of-N Python unit tests for code.',
-    '2 arena': '2 arenas',
-    'SymPy + 100-nokta Matematik · Best-of-N Python Code Arena': 'SymPy + 100-pt Math · Best-of-N Python Code Arena',
-    'GPU Docker · non-root · internet kapalı · salt-okunur FS': 'GPU Docker · non-root · air-gapped · read-only FS',
-    'Qwen2.5-0.5B-Instruct + SymPy 1.14.0 air-gapped Docker testi (10 tur): 9 KNOWN, 13 CONTRADICTION → DPO, 17 NOISE.':
-      'Qwen2.5-0.5B-Instruct + SymPy 1.14.0 air-gapped Docker test (10 rounds): 9 KNOWN, 13 CONTRADICTION → DPO, 17 NOISE.',
-    'Yeni Python Code Arena (Best-of-N on-policy DPO): aynı prompttan N çözüm üretilip 3 sn zaman aşımlı birim testlerinden geçirilir (MBPP+ / 200+ görev destekli).':
-      'New Python Code Arena (Best-of-N on-policy DPO): samples N candidates per prompt and runs 3s-timeout unit tests (MBPP+ / 200+ tasks supported).',
-    'qwen2.5:7b (temp 0,7–0,9), 100 noktalı sayısal çapraz kontrol, Colab T4 Unsloth DPO eğitimi ve benchmark.py Eval Gate eklendi.':
-      'Upgraded to qwen2.5:7b (temp 0.7–0.9), 100-point numeric cross-check, Colab T4 Unsloth DPO training, and benchmark.py Eval Gate.',
-    'Canlı ağırlıklara asla otomatik dokunmaz; DPO çiftleri çevrimdışı eğitim + Eval Gate sonrası onaylanır.':
-      'Never edits live weights automatically; DPO pairs require offline training + Eval Gate approval.',
+    'Yerel dil modelleri için internete kapalı (air-gapped) Linux Docker sandbox içinde çalışan deterministik doğrulama ve on-policy DPO veri üretim düzeneği. Kodda 3 sn zaman aşımlı birim testleri, matematikte SymPy 1.14.0 + 100 farklı sayıda sağlama kullanır.':
+      'Air-gapped Linux Docker verification and on-policy DPO dataset generation harness for local LLMs. Uses 3s-timeout unit tests for Python code and SymPy 1.14.0 + 100-value numeric checks for math.',
+    '%70 → %90': '70% → 90%',
+    'RTX 4050 train pass@1 (7/10) → pass@4 (9/10) · 7 DPO': 'RTX 4050 train pass@1 (7/10) → pass@4 (9/10) · 7 DPO',
+    'Qwen2.5-0.5B SymPy 1.14.0: 9 KNOWN · 13 DPO · 17 NOISE': 'Qwen2.5-0.5B SymPy 1.14.0: 9 KNOWN · 13 DPO · 17 NOISE',
+    'internal · read_only · UID 1000 · cap_drop: ALL · 3s': 'internal · read_only · UID 1000 · cap_drop: ALL · 3s',
+    'doğrulandı': 'verified',
+    'RTX 4050 Code Arena pilotu (BlossomsAI/Qwen2.5-Coder-7B-Instruct-Uncensored, Q4_K_M, 10 train / 6 holdout, Best-of-4, temp=0,75, 15dk 28sn): train pass@1 7/10 (%70) → pass@4 9/10 (%90), 7 sıkı on-policy DPO çifti ve 0 çöp satır.':
+      'RTX 4050 Code Arena pilot (BlossomsAI/Qwen2.5-Coder-7B-Instruct-Uncensored, Q4_K_M, 10 train / 6 holdout, Best-of-4, temp=0.75, 15m 28s): train pass@1 7/10 (70%) → pass@4 9/10 (90%), 7 strict on-policy DPO pairs and 0 garbage rows.',
+    'Qwen2.5-0.5B-Instruct (Q4_K_M) + SymPy 1.14.0 10 turluk air-gapped test: 9 KNOWN, 13 CONTRADICTION → DPO, 17 NOISE.':
+      '10-round air-gapped test with Qwen2.5-0.5B-Instruct (Q4_K_M) + SymPy 1.14.0: 9 KNOWN, 13 CONTRADICTION → DPO, 17 NOISE.',
+    '200 görevlik (150 train / 50 holdout) algoritmik & uç-durum suite üreteci, Colab T4 Unsloth DPO eğitimi ve PENDING_BENCHMARK Eval Gate eklendi.':
+      'Added 200-task (150 train / 50 holdout) algorithmic & edge-case suite generator, Colab T4 Unsloth DPO training, and PENDING_BENCHMARK Eval Gate.',
+    'Canlı ağırlıklara asla otomatik dokunmaz; DPO çiftleri çevrimdışı eğitim + benchmark kapısı sonrası onaylanır.':
+      'Never edits live weights automatically; DPO pairs require offline training + benchmark gate approval.',
     'Canlı Mekanik ↓': 'Live Mechanics ↓',
     'Matematik (SymPy)': 'Math (SymPy)',
-    'Python (Code Arena)': 'Python (Code Arena)',
-    'Gece (Serbest)': 'Night (High-Temp)',
-    '↻ Başka Çıktı Üret': '↻ Sample Another Output',
-    'Gerçek Docker karantina testi (Qwen2.5-0.5B · 10 tur · SymPy 1.14.0):': 'Real Docker quarantine test (Qwen2.5-0.5B · 10 rounds · SymPy 1.14.0):',
-    'karantina:': 'quarantine:',
+    'Kod Testi (Python)': 'Code Test (Python)',
+    'dreamcycle · deterministik kanıt istasyonu': 'dreamcycle · deterministic verification station',
+    'Model gece serbestçe yazar, sabah saf kod kanıtlar': 'The model samples freely at night; pure code verifies by morning',
+    'Ortada mistik bir “uyku” yok. Gündüz sıradan çalışan modeli gece internetsiz Linux Docker konteynerinde yüksek sıcaklıkla serbest bırakıyoruz; sabah ürettiklerini başka bir yapay zekâ değil, doğrudan':
+      'There is no mystical "sleep" here. A model that runs normally by day is pushed to high temperature inside an air-gapped Linux Docker container at night; in the morning, deterministic',
+    'SymPy 1.14.0 + 100 farklı sayıda sağlama': 'SymPy 1.14.0 + 100-value cross-checking',
+    'veya': 'or',
+    '3 sn Python birim testleri': '3s Python unit tests',
+    'denetleyip yalnızca kanıtlı hatalardan DPO çifti çıkarıyor.': '—not another AI—audits the outputs and exports DPO pairs only from proven mistakes.',
+    '0.25 · Gündüz': '0.25 · Day',
+    '0.75 · Sınırda': '0.75 · Borderline',
+    '1.20 · Gece': '1.20 · Night',
+    '1.45 · Gürültü': '1.45 · Noise',
+    '↻ Başka Soru': '↻ Next Claim',
+    '100 FARKLI SAYIDA SAĞLAMA (SOL vs SAĞ)': '100-VALUE CROSS-CHECK (LHS vs RHS)',
+    '— SOL': '— LHS',
+    '— SAĞ (MODEL)': '— RHS (MODEL)',
+    'FAREYLE x SEÇ': 'HOVER TO PICK x',
+    'RTX 4050 pilot (': 'RTX 4050 pilot (',
+    'train pass@1 7/10 (%70) → pass@4 9/10 (%90) · 7 DPO / 0 çöp': 'train pass@1 7/10 (70%) → pass@4 9/10 (90%) · 7 DPO / 0 garbage',
+    'Canlı ağırlıklar kilitli — internetsiz Docker (': 'Live weights locked — DPO pairs produced inside air-gapped Docker (',
+    ') içinde üretilen DPO çiftleri çevrimdışı eğitilip': ') are trained offline and never promoted without passing',
+    'kapısını geçmeden asla güncellenmez.': 'gate.',
     "Fısıltı dahil çevrim dışı Türkçe sesli komutlar için TinyML hattı. ESP32-P4'te 177,6 KB int8 ses modeli 4 sn ses için 630,5 ms (6,34× gerçek zamanlı · 44,9 KB arena) ölçüldü; nihai komut veri seti kayıt aşamasında.":
       'TinyML pipeline for offline Turkish voice commands, including whispered speech. Measured on ESP32-P4: 177.6 KB int8 voice model runs in 630.5 ms per 4 s audio (6.34× real-time · 44.9 KB arena); final command dataset is still being recorded.',
     'İki bilgisayar arasında dosya, klasör ve uygulama açma komutlarını tek hamlede gönderip karşı tarafta açan Beamer çatallaması.':
@@ -512,8 +532,27 @@
 
     /* ---------- disket ---------- */
     'Modellerim bir diskete sığar mı?': 'Do my models fit on a floppy disk?',
-    "1,44 MB'lık bir disket bugün çok küçük. Mikrodenetleyici modellerimin hepsi yine de tek bir diskete sığıyor. Modelleri seçip toplamı kendin gör.":
-      'A 1.44 MB floppy is tiny today. Still, all my microcontroller models fit on a single one. Pick the models and see the total yourself.',
+    "1,44 MB'lık bir disket bugün çok küçük. Yine de ana TinyML modellerimin 7'si birden tek bir diskete sığıyor. Modelleri seçip toplamı kendin gör.":
+      'A 1.44 MB floppy is tiny today. Still, 7 of my core TinyML models fit on a single one together. Pick the models and see the total yourself.',
+    'Flâneur Nano (yarım genişlik)': 'Flâneur Nano (half width)',
+    'int8 · 2×2 km %60,7 · Offshore %97,8': 'int8 · 2×2 km 60.7% · Offshore 97.8%',
+    'ESP32-P4: 0,89 ms · 10,9 KB arena': 'ESP32-P4: 0.89 ms · 10.9 KB arena',
+    'int8 · SIMD w=0.375 · %84,6 @ 0,3 FA': 'int8 · SIMD w=0.375 · 84.6% @ 0.3 FA',
+    'SeaDronesSee 0,185 FA/karo': 'SeaDronesSee 0.185 FA/tile',
+    'int8 · 52 bin parametre · Terra/Deniz/Su altı': 'int8 · 52k params · Terra/Offshore/Subsea',
+    'ESP32-P4: 1,65 ms · 12,0 KB arena': 'ESP32-P4: 1.65 ms · 12.0 KB arena',
+    'int8 · %83,3 @ 0,3 FA · 0,193 FA/karo': 'int8 · 83.3% @ 0.3 FA · 0.193 FA/tile',
+    'ESP32-P4: 155,1 ms / karo · 211,9 KB arena': 'ESP32-P4: 155.1 ms / tile · 211.9 KB arena',
+    'int8 · 100 KB altı açık sözcüklü Türkçe ASR': 'int8 · sub-100 KB open-vocab Turkish ASR',
+    'FLEURS %40,52 · CV %45,13 CER': 'FLEURS 40.52% · CV 45.13% CER',
+    'int8 · Türkçe CTC ASR · FLEURS %31,03 CER': 'int8 · Turkish CTC ASR · FLEURS 31.03% CER',
+    'ESP32-P4: 630,5 ms / 4 sn (6,34× RT)': 'ESP32-P4: 630.5 ms / 4 s (6.34× RT)',
+    'int8 · HERIDAL %84,1 @ 0,3 FA · WiSARD %67,7': 'int8 · HERIDAL 84.1% @ 0.3 FA · WiSARD 67.7%',
+    'ESP32-P4: 335,7 ms / karo': 'ESP32-P4: 335.7 ms / tile',
+    'Doğrulama modu': 'Verification mode',
+    'Model sıcaklığı': 'Model temperature',
+    'Model sıcaklığına göre değişen çekirdek görseli': 'Core visual reacting to model temperature',
+    'Denklemin sol ve sağ tarafını 100 noktada karşılaştıran grafik': '100-value plot comparing LHS and RHS of the equation',
     'int8 dosya boyutları': 'int8 file sizes',
     '0 model': '0 models',
     'Soldan en az bir model seç.': 'Pick at least one model on the left.',

@@ -156,6 +156,7 @@
   /* ---------- footer ormanı (turuncu ışık) ---------- */
   function drawForest(cv) {
     const W = cv.parentElement.clientWidth;
+    if (!W) return;
     const S = W < 700 ? 3 : 4;
     const bw = Math.ceil(W / S);
     const bh = Math.ceil((cv.clientHeight || 420) / S);

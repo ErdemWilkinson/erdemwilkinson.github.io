@@ -329,8 +329,8 @@
 
       tiles = Array.from({ length: TOTAL }, (_, idx) => {
         const hasPerson = personIndices.has(idx);
-        const detectedPerson = hasPerson && Math.random() < 0.88;
-        const falseAlarm = !hasPerson && Math.random() < 0.24;
+        const detectedPerson = hasPerson && Math.random() < 0.84;
+        const falseAlarm = !hasPerson && Math.random() < 0.35;
         const trees = Array.from({ length: 7 }, () => ({
           x: 10 + Math.random() * (TW - 20),
           y: 10 + Math.random() * (TH - 20),
@@ -898,13 +898,17 @@
         floppiesEl.appendChild(d);
       }
 
-      if (sum === 0) {
-        verdictEl.textContent = 'Soldan en az bir model seç.';
-      } else if (sum <= FLOPPY_KB) {
-        const left = (FLOPPY_KB - sum).toFixed(1).replace('.', ',');
-        verdictEl.textContent = `Seçtiğin ${active.length} modelin tamamı tek bir 1,44 MB diskete sığıyor; geriye ${left} KB boş yer kalıyor.`;
-      } else {
-        verdictEl.textContent = `Yer istasyonu modeli (VoxScout, 5,2 MB) eklendiğinde toplam ${diskCount} disket gerekiyor; mikrodenetleyici modellerinin tamamı ise tek diskete sığıyor.`;
+      if (verdictEl) {
+        if (sum === 0) {
+          verdictEl.textContent = 'Soldan en az bir model seç.';
+        } else if (sum <= FLOPPY_KB) {
+          const left = (FLOPPY_KB - sum).toFixed(1).replace('.', ',');
+          verdictEl.textContent = `Seçtiğin ${active.length} modelin tamamı tek bir 1,44 MB diskete sığıyor; geriye ${left} KB boş yer kalıyor.`;
+        } else if (sel.has('vox-scout')) {
+          verdictEl.textContent = `Yer istasyonu modeli (VoxScout, 5,2 MB) eklendiğinde toplam ${diskCount} disket gerekiyor; ana TinyML paketi tek diskete sığıyor.`;
+        } else {
+          verdictEl.textContent = `Seçtiğin ${active.length} model toplam ${diskCount} disket gerektiriyor (1,44 MB sınırı aşıldı).`;
+        }
       }
 
       if (latEl) {

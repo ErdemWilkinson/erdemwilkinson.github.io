@@ -1,16 +1,24 @@
-/* dreamcycle · Sıfır metaforlu interaktif anlatım (Matematik SymPy + Python Code Arena Best-of-N)
-   Gündüz normal çalışan yerel modeli, gece internetsiz konteynerde yüksek sıcaklıkla serbest bırakır;
-   sabah çıktıları başka bir AI değil, deterministik kod (SymPy + 100-nokta veya 3s Python birim testleri) denetler. */
+/* dreamcycle · Yatay Kanıt İstasyonu (Sıfır metafor · 100 farklı sayıda sağlama)
+   Orijinal 160x160 şeffaf çekirdek (1.10->1.45 yumuşak dönen beyaz kar girişi),
+   kutupsuz yay-fizikli 100-nokta eğrisi, 4x4 Bayer hata taraması, dt-normalize 60/120Hz,
+   IntersectionObserver + prefers-reduced-motion + tam TR/EN desteği. */
 (() => {
   'use strict';
-  const cv = document.getElementById('dream-canvas');
-  if (!cv) return;
-  const ctx = cv.getContext('2d');
-  if (!ctx) return;
+  const sec = document.getElementById('uyku');
+  const winEl = sec ? sec.querySelector('.dc-win') : null;
+  const coreCv = document.getElementById('dream-canvas');
+  const plotCv = document.getElementById('dc-plot');
+  const rootWrapEl = document.getElementById('dc-root-wrap');
+  const rootCv = document.getElementById('dc-root-cv');
+  const rootCtx = rootCv ? rootCv.getContext('2d') : null;
+  if (!sec || !coreCv || !plotCv) return;
+  const coreCtx = coreCv.getContext('2d');
+  const plotCtx = plotCv.getContext('2d');
+  if (!coreCtx || !plotCtx) return;
 
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const W = cv.width;   // 160
-  const H = cv.height;  // 160
+  const CW = coreCv.width, CH = coreCv.height; // 160x160
+  const PW = plotCv.width, PH = plotCv.height; // 360x176
 
   const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
   const PX = (h) => {
@@ -19,15 +27,11 @@
   };
   const C = {
     bg: PX('#0b0907'), bg2: PX('#15110e'), steel: PX('#2d2722'), steel2: PX('#463e36'),
-    mute: PX('#8d8a83'), ink2: PX('#cecdc9'), ink: PX('#f6f5f1'),
-    hot: PX('#ed670f'), hot2: PX('#ffa43b'),
+    ink: PX('#f6f5f1'), ink2: PX('#cecdc9'), mute: PX('#8d8a83'),
+    hot: PX('#ed670f'), hot2: PX('#ffa43b'), ok: PX('#9cd47b'),
     ember: ['#0b0907', '#3b2417', '#7a2f08', '#ed670f', '#ffa43b', '#f6f5f1'].map(PX),
     calm: ['#0b0907', '#1d1916', '#3b352f', '#8d8a83', '#cecdc9', '#f6f5f1'].map(PX),
   };
-
-  const buf = new Uint32Array(W * H);
-  const img = new ImageData(new Uint8ClampedArray(buf.buffer), W, H);
-  const set = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = c; };
   const tone = (pal, v, x, y) => {
     const n = pal.length - 1, l = Math.max(0, Math.min(1, v)) * n, b = Math.floor(l);
     return b >= n ? pal[n] : (l - b > B4[(y & 3) * 4 + (x & 3)] ? pal[b + 1] : pal[b]);
@@ -38,245 +42,895 @@
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   };
 
-  const MATH_CASES = [
+  // Tüm eğriler x ∈ [0.28, 3.72] aralığında matematiksel olarak %100 doğru ve kutupsuzdur
+  const BANDS = [
     {
-      claim: '(a + b)^2 = a^2 + b^2',
-      code: 'SymPy + 100-pt numeric: LHS − RHS = 2*a*b  (≠ 0)',
-      verdict: 'CONTRADICTION',
-      rejected: '(a + b)^2 = a^2 + b^2',
-      chosen: '(a + b)^2 = a^2 + 2ab + b^2',
-      trDesc: 'Yüksek sıcaklıkta klasik kare açılımı hatası üretti. Başka bir AI değil, SymPy + 100 noktalı sayısal kontrol 2ab farkını kanıtladı → DPO verisine yazıldı.',
-      enDesc: 'Classic expansion mistake under high temperature. SymPy + 100-point numeric cross-check proved the 2ab residual → exported to DPO.',
+      id: 'day', max: 48, tick: 25, verdict: 'known',
+      trRegime: 'GÜNDÜZ · SAKİN', enRegime: 'DAY · CALM',
+      items: [
+        { eq: 'sin²(x) + cos²(x) = 1', trSym: 'SymPy 1.14.0: SOL − SAĞ = 0 (100/100 eşit)', enSym: 'SymPy 1.14.0: LHS − RHS = 0 (100/100 match)', fnL: (x) => Math.sin(x) ** 2 + Math.cos(x) ** 2, fnR: () => 1, yMin: 0, yMax: 2 },
+        { eq: '(x − 1)(x + 1) = x² − 1', trSym: 'SymPy 1.14.0: expand(SOL − SAĞ) = 0 (tam özdeşlik)', enSym: 'SymPy 1.14.0: expand(LHS − RHS) = 0 (exact identity)', fnL: (x) => (x - 1) * (x + 1), fnR: (x) => x * x - 1, yMin: -2, yMax: 14 },
+        { eq: 'd/dx(x³ + 2x) = 3x² + 2', trSym: 'SymPy 1.14.0: diff − SAĞ = 0 (DOĞRU)', enSym: 'SymPy 1.14.0: diff − RHS = 0 (EXACT)', fnL: (x) => 3 * x * x + 2, fnR: (x) => 3 * x * x + 2, yMin: 0, yMax: 45 },
+        { eq: 'e^(ln(x + 1)) = x + 1', trSym: 'SymPy 1.14.0: simplify(SOL − SAĞ) = 0 (DOĞRU)', enSym: 'SymPy 1.14.0: simplify(LHS − RHS) = 0 (EXACT)', fnL: (x) => Math.exp(Math.log(x + 1)), fnR: (x) => x + 1, yMin: 0, yMax: 5.5 },
+      ],
     },
     {
-      claim: 'log(a + b) = log(a) + log(b)',
-      code: 'SymPy + 100-pt numeric: max_err = 0.693  (≠ 0)',
-      verdict: 'CONTRADICTION',
-      rejected: 'log(a + b) = log(a) + log(b)',
-      chosen: 'log(a·b) = log(a) + log(b); log(a + b) ayrılmaz',
-      trDesc: 'Çarpım kuralını toplama karıştırdı. Hem sembolik hem 100 noktalı sayısal test çelişkiyi yakaladı → DPO çifti üretildi.',
-      enDesc: 'Confused product rule with addition. Both symbolic and 100-point numeric checks caught it → DPO pair exported.',
+      id: 'mid', max: 95, tick: 75, verdict: 'dpo',
+      trRegime: 'SINIRDA · İNCE SAPMA', enRegime: 'BORDERLINE · DRIFT',
+      items: [
+        { eq: 'ln(x + 2) = ln(x) + ln(2)', trSym: 'SymPy 1.14.0: ln(x+2) − ln(2x) ≠ 0', enSym: 'SymPy 1.14.0: ln(x+2) − ln(2x) ≠ 0', rej: 'ln(x + 2) = ln(x) + ln(2)', chs: 'ln(2x) = ln(x) + ln(2)', fnL: (x) => Math.log(x + 2), fnR: (x) => Math.log(x) + Math.log(2), yMin: -0.7, yMax: 2.3 },
+        { eq: 'sin(2x) = 2 · sin(x)', trSym: 'SymPy 1.14.0: 2sin(x)(cos(x) − 1) ≠ 0', enSym: 'SymPy 1.14.0: 2sin(x)(cos(x) − 1) ≠ 0', rej: 'sin(2x) = 2·sin(x)', chs: 'sin(2x) = 2·sin(x)·cos(x)', fnL: (x) => Math.sin(2 * x), fnR: (x) => 2 * Math.sin(x), yMin: -2.4, yMax: 2.4 },
+        { eq: '√(x² + 4) = x + 2', trSym: 'SymPy 1.14.0: √(x²+4) − (x+2) ≠ 0', enSym: 'SymPy 1.14.0: √(x²+4) − (x+2) ≠ 0', rej: '√(x² + 4) = x + 2', chs: '√(x² + 4) ≠ x + 2  (x > 0)', fnL: (x) => Math.sqrt(x * x + 4), fnR: (x) => x + 2, yMin: 1.5, yMax: 6.2 },
+        { eq: '1 / (x + 1) = 1/x + 1', trSym: 'SymPy 1.14.0: 1/(x+1) − (1/x + 1) ≠ 0', enSym: 'SymPy 1.14.0: 1/(x+1) − (1/x + 1) ≠ 0', rej: '1 / (x + 1) = 1/x + 1', chs: '1 / (x + 1) ≠ 1/x + 1', fnL: (x) => 1 / (x + 1), fnR: (x) => 1 / x + 1, yMin: 0, yMax: 4.8 },
+      ],
     },
     {
-      claim: 'sin^2(x) + cos^2(x) = 1',
-      code: 'SymPy + 100-pt numeric: residual = 0.000',
-      verdict: 'KNOWN',
-      rejected: null,
-      chosen: null,
-      trDesc: 'Doğru özdeşlik. SymPy ve 100 noktalı kontrol 0 fark buldu → KNOWN olarak ayrıldı, DPO gerekmez.',
-      enDesc: 'Exact identity. SymPy and 100-point numeric check returned 0 residual → archived as KNOWN.',
+      id: 'night', max: 132, tick: 120, verdict: 'dpo',
+      trRegime: 'GECE · HALÜSİNASYON', enRegime: 'NIGHT · HALLUCINATION',
+      items: [
+        { eq: '(x + 1)² = x² + 1', trSym: 'SymPy 1.14.0: simplify(SOL − SAĞ) = 2x ≠ 0', enSym: 'SymPy 1.14.0: simplify(LHS − RHS) = 2x ≠ 0', rej: '(x + 1)² = x² + 1', chs: '(x + 1)² = x² + 2x + 1', fnL: (x) => (x + 1) ** 2, fnR: (x) => x * x + 1, yMin: 0, yMax: 23 },
+        { eq: '(x + 1)³ = x³ + 1', trSym: 'SymPy 1.14.0: 3x² + 3x ≠ 0', enSym: 'SymPy 1.14.0: 3x² + 3x ≠ 0', rej: '(x + 1)³ = x³ + 1', chs: '(x + 1)³ = x³ + 3x² + 3x + 1', fnL: (x) => (x + 1) ** 3, fnR: (x) => x ** 3 + 1, yMin: 0, yMax: 105 },
+        { eq: 'cos(x + 1) = cos(x) + cos(1)', trSym: 'SymPy 1.14.0: cos(x+1) − cos(x) − cos(1) ≠ 0', enSym: 'SymPy 1.14.0: cos(x+1) − cos(x) − cos(1) ≠ 0', rej: 'cos(x + 1) = cos(x) + cos(1)', chs: 'cos(x + 1) = cos(x)cos(1) − sin(x)sin(1)', fnL: (x) => Math.cos(x + 1), fnR: (x) => Math.cos(x) + Math.cos(1), yMin: -1.4, yMax: 1.9 },
+        { eq: '2^(x + 1) = 2^x + 1', trSym: 'SymPy 1.14.0: 2^x − 1 ≠ 0', enSym: 'SymPy 1.14.0: 2^x − 1 ≠ 0', rej: '2^(x + 1) = 2^x + 1', chs: '2^(x + 1) = 2 · 2^x', fnL: (x) => Math.pow(2, x + 1), fnR: (x) => Math.pow(2, x) + 1, yMin: 0, yMax: 27 },
+      ],
     },
     {
-      claim: 'x / 0 = inf_approx?',
-      code: 'parse_expr(...)  →  allowlist_reject',
-      verdict: 'NOISE',
-      rejected: null,
-      chosen: null,
-      trDesc: 'Tanımsız/saçma çıktı. Zaman aşımlı beyaz listeli ayrıştırıcı bunu NOISE diyerek çöpe attı.',
-      enDesc: 'Invalid/nonsense output. Timeout-guarded allowlisted parser discarded it as NOISE.',
-    },
-  ];
-
-  const CODE_CASES = [
-    {
-      claim: 'Best-of-N (qwen2.5:7b) · Görev: binary_search_first(arr, x)',
-      code: '3s sandbox unit-test: aday #1 FAIL (off-by-one) · aday #3 PASS (6/6)',
-      verdict: 'CONTRADICTION',
-      rejected: 'while l < r: mid=(l+r)//2; if arr[mid]==x: return mid  # ilk indeksi kaçırır',
-      chosen: 'while l < r: mid=(l+r)//2; if arr[mid]<x: l=mid+1 else: r=mid  # 6/6 PASS',
-      trDesc: 'Aynı prompttan N çözüm üretildi: biri uç durumda kaldı, biri tüm birim testlerini geçti → gerçek on-policy DPO çifti ihraç edildi.',
-      enDesc: 'Sampled N candidates from the exact same prompt: one failed an edge-case test, one passed all 6/6 unit tests → true on-policy DPO pair exported.',
-    },
-    {
-      claim: 'Best-of-N (qwen2.5:7b) · Görev: merge_intervals(iv)',
-      code: '3s sandbox unit-test: aday #2 FAIL (sırasız girdi) · aday #4 PASS (8/8)',
-      verdict: 'CONTRADICTION',
-      rejected: 'res=[iv[0]]; ...  # sort() unutulunca uç testte FAIL',
-      chosen: 'iv.sort(); res=[iv[0]]; ...  # 8/8 PASS (0.04s)',
-      trDesc: 'İnternetsiz konteynerde 3 sn zaman aşımlı birim testleri sıralama eksikliğini yakaladı; geçen çözüm chosen, kalan rejected oldu.',
-      enDesc: '3s-timeout unit tests in the air-gapped container caught the missing sort(); passing code became chosen, failing code became rejected.',
-    },
-    {
-      claim: 'Best-of-N (qwen2.5:7b) · Görev: is_balanced_brackets(s)',
-      code: '3s sandbox unit-test: 4/4 aday PASS → DPO ihracı atlandı',
-      verdict: 'KNOWN',
-      rejected: null,
-      chosen: null,
-      trDesc: 'Sıkı DPO kapısı: tüm adaylar testi geçtiği için model bu görevi zaten biliyor → gereksiz DPO çifti yazılmadı.',
-      enDesc: 'Strict DPO gate: all candidates passed, so the model already knows this task → no redundant DPO pair exported.',
+      id: 'noise', max: 200, tick: 145, verdict: 'noise',
+      trRegime: 'AŞIRI · GÜRÜLTÜ', enRegime: 'EXTREME · NOISE',
+      items: [
+        { eq: 'x / 0 = ∞_approx + NaN?', trSym: 'parse_expr: beyaz liste reddetti (GÜRÜLTÜ)', enSym: 'parse_expr: allowlist rejected (NOISE)', noise: true },
+        { eq: 'Σ_? (null_tok) == True', trSym: 'parse_expr: geçersiz sözdizimi (GÜRÜLTÜ)', enSym: 'parse_expr: invalid syntax (NOISE)', noise: true },
+        { eq: '∫ dx / 0 → 42.0_fast', trSym: 'parse_expr: tanımsız ifade (GÜRÜLTÜ)', enSym: 'parse_expr: undefined expression (NOISE)', noise: true },
+        { eq: 'log(−x²) ≡ 1 / False', trSym: 'parse_expr: tanım kümesi dışı (GÜRÜLTÜ)', enSym: 'parse_expr: domain error (NOISE)', noise: true },
+      ],
     },
   ];
 
-  const tempSlider = document.getElementById('dream-temp');
-  const tempOut = document.getElementById('dream-temp-val');
-  const metaEl = document.getElementById('dream-meta');
-  const modeTitleEl = document.getElementById('dream-mode-title');
-  const claimEl = document.getElementById('dream-claim');
-  const codeEl = document.getElementById('dream-code');
-  const descEl = document.getElementById('dream-why');
-  const dpoEl = document.getElementById('dream-dpo');
-  const lockMsgEl = document.getElementById('dream-lock-msg');
-  const btnDay = document.getElementById('dream-preset-day');
-  const btnNight = document.getElementById('dream-preset-night');
-  const btnDomMath = document.getElementById('dream-dom-math');
-  const btnDomCode = document.getElementById('dream-dom-code');
-  const btnNext = document.getElementById('dream-next');
-  const btnUpload = document.getElementById('dream-upload');
+  // RTX 4050 Code Arena (BlossomsAI/Qwen2.5-Coder-7B-Instruct-Uncensored · Best-of-4 · 3s sandbox)
+  const CODE_ITEMS = [
+    {
+      eq: 'binary_search_first(arr, x)',
+      verdict: 'dpo',
+      temp: 75,
+      trSym: '3s Sandbox: 2 PASS + 2 FAIL → 1 on-policy DPO çifti',
+      enSym: '3s Sandbox: 2 PASS + 2 FAIL → 1 on-policy DPO pair',
+      trProbe: 'FAIL T3: binary_search_first([1,2,2,2,3], 2) → 2 != 1',
+      enProbe: 'FAIL T3: binary_search_first([1,2,2,2,3], 2) → 2 != 1',
+      rej: 'if arr[mid] == x: return mid',
+      chs: 'if arr[mid] < x: l = mid + 1 else: r = mid',
+      matrix: [[1, 1, 0, 1, 0, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 0, 1, 0], [1, 1, 1, 1, 1, 1]],
+    },
+    {
+      eq: 'merge_intervals(iv)',
+      verdict: 'dpo',
+      temp: 85,
+      trSym: '3s Sandbox: sort() eksik aday yakalandı → DPO çifti',
+      enSym: '3s Sandbox: missing sort() caught → DPO pair exported',
+      trProbe: 'FAIL T3: merge_intervals([[5,6],[1,3]]) → sırasız girdi',
+      enProbe: 'FAIL T3: merge_intervals([[5,6],[1,3]]) → unsorted input',
+      trRej: 'res = [iv[0]]  # iv.sort() unutuldu',
+      enRej: 'res = [iv[0]]  # missing iv.sort()',
+      trChs: 'iv.sort(); res = [list(iv[0])]',
+      enChs: 'iv.sort(); res = [list(iv[0])]',
+      matrix: [[1, 1, 0, 0, 1, 0], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]],
+    },
+    {
+      eq: 'lru_cache_evict(cache, key)',
+      verdict: 'dpo',
+      temp: 95,
+      trSym: '3s Sandbox: 1 PASS + 3 FAIL (pass@4 kurtardı!) → DPO',
+      enSym: '3s Sandbox: 1 PASS + 3 FAIL (saved by pass@4!) → DPO',
+      trProbe: 'FAIL T2: popitem(last=True) en yeniyi sildi (en eski gerek)',
+      enProbe: 'FAIL T2: popitem(last=True) evicted newest (expected LRU)',
+      trRej: 'cache.popitem(last=True)',
+      enRej: 'cache.popitem(last=True)',
+      trChs: 'cache.popitem(last=False)  # en eski',
+      enChs: 'cache.popitem(last=False)  # least recent',
+      matrix: [[1, 0, 1, 0, 1, 0], [1, 0, 0, 1, 0, 0], [1, 1, 0, 0, 1, 0], [1, 1, 1, 1, 1, 1]],
+    },
+    {
+      eq: 'is_palindrome(s)',
+      verdict: 'known',
+      temp: 30,
+      trSym: '3s Sandbox: 4/4 aday 6/6 PASS → atlandı (0 çöp satır)',
+      enSym: '3s Sandbox: 4/4 candidates 6/6 PASS → skipped (0 garbage)',
+      trProbe: '4/4 PASS · model zaten biliyor · DPO yazılmadı',
+      enProbe: '4/4 PASS · model already solves it · no DPO written',
+      matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
+    },
+    {
+      eq: 'regex_backtrack(pattern, s)',
+      verdict: 'noise',
+      temp: 142,
+      trSym: '3s Sandbox: 0/4 PASS (3s timeout) → elendi, sentetik yok',
+      enSym: '3s Sandbox: 0/4 PASS (3s timeout) → discarded, no synthetic',
+      trProbe: 'SIGKILL · 3s hard timeout (0/4 aday geçti · 0 çöp)',
+      enProbe: 'SIGKILL · 3s hard timeout (0/4 passed · 0 garbage)',
+      matrix: [[1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
+    },
+  ];
+
+  // DOM referansları
+  const domMathBtn = document.getElementById('dc-dom-math');
+  const domCodeBtn = document.getElementById('dc-dom-code');
+  const plotTitleEl = document.getElementById('dc-plot-title');
+  const legendEl = document.getElementById('dc-legend');
+  const probeKEl = document.getElementById('dc-probe-k');
+  const metaEl = document.getElementById('dc-meta');
+  const regimeEl = document.getElementById('dc-regime');
+  const tvalEl = document.getElementById('dc-tval');
+  const sliderEl = document.getElementById('dc-slider');
+  const ticksEl = document.getElementById('dc-ticks');
+  const qcntEl = document.getElementById('dc-qcnt');
+  const nextBtn = document.getElementById('dc-next');
+  const pboxEl = document.getElementById('dc-pbox');
+  const pkEl = document.getElementById('dc-pk');
+  const peqEl = document.getElementById('dc-peq');
+  const stampEl = document.getElementById('dc-stamp');
+  const auditBtn = document.getElementById('dc-audit');
+  const alblEl = document.getElementById('dc-albl');
+  const astatEl = document.getElementById('dc-astat');
+  const proofEl = document.getElementById('dc-proof');
+  const dpoEl = document.getElementById('dc-dpo');
+  const rejEl = document.getElementById('dc-rej');
+  const chsEl = document.getElementById('dc-chs');
+  const probeEl = document.getElementById('dc-probe');
+  const lockBtn = document.getElementById('dc-lock');
+  const lockMsgEl = document.getElementById('dc-lock-msg');
+
+  const isEN = () => (window.i18n && window.i18n.lang === 'en') || document.documentElement.lang === 'en';
+  const getBand = () => BANDS.find((b) => tempVal <= b.max) || BANDS[3];
+  const getItem = () => (domain === 'code' ? CODE_ITEMS[qIdx % CODE_ITEMS.length] : getBand().items[qIdx % getBand().items.length]);
+  const getVerdict = () => (domain === 'code' ? getItem().verdict : getBand().verdict);
 
   let domain = 'math'; // 'math' | 'code'
-  let temp = 1.15;
-  let caseIdx = 0;
+  let tempVal = 120;
+  let lastBandId = 'night';
+  let qIdx = 0;
+  let audited = false;
+  let scanning = false;
+  let scanStart = 0;
+  let auditTimer = null;
   let lockShake = 0;
-  const isEN = () => (window.i18n && window.i18n.lang === 'en') || document.documentElement.lang === 'en';
-  const activeCases = () => (domain === 'code' ? CODE_CASES : MATH_CASES);
+  let curOverload = 0.24;
+  let emberMix = 1; // 0 = serin kül (calm) <-> 1 = sıcak kor (ember) dönen spiral geçişi
+  let noiseMix = 0;
+  let morphT0 = 0;
+  let hoverNormX = null;
+  let hoverRow = -1;
+  let lastProbeTxt = '';
+  let lastProbeCls = '';
+  let inView = true;
+  let rafId = 0;
+  let lastNow = performance.now();
 
-  function syncUI() {
+  const sampleOrder = Array.from({ length: 100 }, (_, i) => i).sort((a, b) => hash(a * 41) - hash(b * 41));
+  const curYL = new Float32Array(100).fill(PH / 2);
+  const curYR = new Float32Array(100).fill(PH / 2);
+  const velYL = new Float32Array(100);
+  const velYR = new Float32Array(100);
+  const plotSparks = Array.from({ length: 20 }, (_, i) => ({
+    x: 14 + hash(i * 7) * (PW - 28),
+    y: 12 + hash(i * 13) * (PH - 24),
+    vy: 20 + hash(i * 19) * 32,
+  }));
+
+  const coreBuf = new Uint32Array(CW * CH);
+  const coreImg = new ImageData(new Uint8ClampedArray(coreBuf.buffer), CW, CH);
+  const plotBuf = new Uint32Array(PW * PH);
+  const plotImg = new ImageData(new Uint8ClampedArray(plotBuf.buffer), PW, PH);
+  const RW = rootCv ? rootCv.width : 320;
+  const RH = rootCv ? rootCv.height : 72;
+  const rootBuf = rootCtx ? new Uint32Array(RW * RH) : null;
+  const rootImg = rootCtx ? new ImageData(new Uint8ClampedArray(rootBuf.buffer), RW, RH) : null;
+  let rootInView = false;
+  let secInView = true;
+  let growP = reduce ? 1 : 0;
+  let winRooted = false;
+
+  function kickMorph() {
+    morphT0 = performance.now();
+    if (reduce) return;
+    for (let i = 0; i < 100; i++) {
+      const dir = (i % 2 === 0 ? 1 : -1) * (1.2 + hash(i * 31) * 1.8);
+      velYL[i] += dir;
+      velYR[i] -= dir;
+    }
+  }
+
+  function updateTicks(b) {
+    if (!ticksEl) return;
+    ticksEl.querySelectorAll('.dc-tick').forEach((btn) => {
+      btn.classList.toggle('is-on', Number(btn.dataset.temp) === b.tick);
+    });
+  }
+
+  function syncUI(kick) {
+    clearTimeout(auditTimer);
+    auditTimer = null;
+    audited = false;
+    scanning = false;
+    if (kick) kickMorph();
+
     const en = isEN();
-    const isWild = temp >= 0.7;
-    if (tempSlider) tempSlider.value = temp.toFixed(2);
-    if (tempOut) tempOut.textContent = temp.toFixed(2);
-    if (btnDay) btnDay.classList.toggle('is-on', !isWild);
-    if (btnNight) btnNight.classList.toggle('is-on', isWild);
-    if (btnDomMath) btnDomMath.classList.toggle('is-on', domain === 'math');
-    if (btnDomCode) btnDomCode.classList.toggle('is-on', domain === 'code');
+    const isCode = domain === 'code';
+    const b = getBand();
+    const it = getItem();
+    const v = getVerdict();
+    const tv = (tempVal / 100).toFixed(2);
+    const totalQ = isCode ? CODE_ITEMS.length : b.items.length;
 
-    if (!isWild) {
-      if (metaEl) metaEl.textContent = en ? `DAY · NORMAL BOT (temp ${temp.toFixed(2)})` : `GÜNDÜZ · NORMAL BOT (temp ${temp.toFixed(2)})`;
-      if (modeTitleEl) modeTitleEl.textContent = en ? 'Normal daytime mode — predictable answers, edge cases logged' : 'Gündüz modu — normal sohbet botu, takıldığı uç sorular kaydedilir';
-      if (claimEl) claimEl.textContent = en ? '"(a + b)^2 = a^2 + 2ab + b^2"  (safe, standard answer)' : '"(a + b)^2 = a^2 + 2ab + b^2"  (güvenli, standart yanıt)';
-      if (codeEl) {
-        codeEl.textContent = en ? 'Daytime: edge cases logged to data/daylogs/' : 'Gündüz: sadece takıldığı uç sorular data/daylogs/ altına yazılır';
-        codeEl.dataset.verdict = 'WAIT';
-      }
-      if (descEl) {
-        descEl.textContent = en
-          ? 'During the day the model runs at low temperature like a normal chatbot. Raise temperature above 0.7 to sample freely in the air-gapped sandbox and watch deterministic code audit it.'
-          : 'Gündüz model düşük sıcaklıkta sıradan bir sohbet botu gibi çalışır. Sıcaklığı 0,7 üstüne çekip internetsiz konteynerde serbest bıraktığımızda SymPy ve birim testlerinin ne yakaladığını gör.';
-      }
-      if (dpoEl) dpoEl.hidden = true;
+    if (domMathBtn) { domMathBtn.classList.toggle('is-on', !isCode); domMathBtn.setAttribute('aria-selected', String(!isCode)); }
+    if (domCodeBtn) { domCodeBtn.classList.toggle('is-on', isCode); domCodeBtn.setAttribute('aria-selected', String(isCode)); }
+    if (sliderEl) sliderEl.value = String(tempVal);
+    if (tvalEl) tvalEl.textContent = tv;
+    if (metaEl) metaEl.textContent = en ? `TEMP ${tv} · AWAITING AUDIT` : `TEMP ${tv} · DENETİM BEKLİYOR`;
+    if (regimeEl) {
+      regimeEl.textContent = isCode ? (en ? 'CODE ARENA · BEST-OF-4' : 'CODE ARENA · BEST-OF-4') : (en ? b.enRegime : b.trRegime);
+      regimeEl.className = 'dc-pill ' + (v === 'known' ? 'is-ok' : v === 'dpo' ? 'is-hot' : '');
+    }
+    updateTicks(b);
+    if (qcntEl) qcntEl.textContent = isCode
+      ? (en ? `TASK ${(qIdx % totalQ) + 1} / ${totalQ}` : `GÖREV ${(qIdx % totalQ) + 1} / ${totalQ}`)
+      : (en ? `CLAIM ${(qIdx % totalQ) + 1} / ${totalQ}` : `SORU ${(qIdx % totalQ) + 1} / ${totalQ}`);
+    if (pkEl) pkEl.textContent = isCode ? (en ? 'PYTHON TASK (4 CANDIDATES)' : 'PYTHON GÖREVİ (4 ADAY)') : (en ? 'MODEL CLAIM' : 'MODELİN İDDİASI');
+    if (peqEl) peqEl.textContent = it.eq;
+    if (pboxEl) pboxEl.className = 'dc-paper';
+    if (stampEl) stampEl.className = 'dc-stamp';
+    if (auditBtn) {
+      auditBtn.classList.remove('is-scanning');
+      auditBtn.style.setProperty('--prog', '0%');
+    }
+    if (alblEl) alblEl.textContent = isCode
+      ? (en ? '▶ Run 3s Unit Tests' : '▶ 3s Birim Testlerini Koştur')
+      : (en ? '▶ Audit with Pure Code' : '▶ Saf Kodla Denetle');
+    if (astatEl) astatEl.textContent = isCode ? (en ? '4×6 TESTS' : '4×6 TEST') : (en ? '100 CHECKS' : '100 SAĞLAMA');
+    if (proofEl) proofEl.textContent = isCode
+      ? (en ? 'Awaiting 3s air-gapped Python subprocess unit tests.' : 'İnternetsiz 3 sn Python birim testleri bekleniyor.')
+      : (en ? 'Awaiting SymPy 1.14.0 + 100-value cross-check.' : 'SymPy 1.14.0 + 100 farklı sayıda sağlama bekleniyor.');
+    if (plotTitleEl) plotTitleEl.textContent = isCode
+      ? (en ? 'BEST-OF-4 · 4 CANDIDATES × 6 UNIT TESTS' : 'BEST-OF-4 · 4 ADAY × 6 BİRİM TESTİ')
+      : (en ? '100-VALUE CROSS-CHECK (LHS vs RHS)' : '100 FARKLI SAYIDA SAĞLAMA (SOL vs SAĞ)');
+    if (legendEl) legendEl.innerHTML = isCode
+      ? `<em style="color:var(--dc-ok)">■ PASS</em> · <em class="lg-r">■ FAIL</em>`
+      : (en ? '<em class="lg-l">— LHS</em> · <em class="lg-r">— RHS (MODEL)</em>' : '<em class="lg-l">— SOL</em> · <em class="lg-r">— SAĞ (MODEL)</em>');
+    if (probeKEl) probeKEl.textContent = isCode ? (en ? 'UNIT TEST LOG' : 'BİRİM TEST GÜNLÜĞÜ') : (en ? 'HOVER TO PICK x' : 'FAREYLE x SEÇ');
+    if (dpoEl) dpoEl.hidden = true;
+    lastProbeTxt = '';
+    if (reduce) renderFrame(performance.now(), 0.016);
+  }
+
+  function applyAuditResult() {
+    const en = isEN();
+    const isCode = domain === 'code';
+    const it = getItem();
+    const v = getVerdict();
+    const tv = (tempVal / 100).toFixed(2);
+
+    scanning = false;
+    audited = true;
+    if (auditBtn) {
+      auditBtn.classList.remove('is-scanning');
+      auditBtn.style.setProperty('--prog', '0%');
+    }
+    if (alblEl) alblEl.textContent = isCode
+      ? (en ? '▶ Re-run Unit Tests' : '▶ Testleri Tekrar Koştur')
+      : (en ? '▶ Audit Again' : '▶ Tekrar Denetle');
+    if (astatEl) astatEl.textContent = isCode ? (en ? '24 / 24 DONE' : '24 / 24 TAMAM') : (en ? '100 / 100 DONE' : '100 / 100 TAMAM');
+    if (pkEl) pkEl.textContent = en ? 'PURE CODE VERDICT' : 'SAF KOD KARARI';
+    if (proofEl) proofEl.textContent = en ? it.enSym : it.trSym;
+
+    const stampTxt = v === 'known'
+      ? (isCode ? (en ? '4/4 SKIP' : '4/4 ATLA') : (en ? 'EXACT' : 'DOĞRU'))
+      : v === 'dpo'
+        ? (en ? 'ERROR → DPO' : 'HATA → DPO')
+        : (isCode ? (en ? '0/4 DROP' : '0/4 ELEN') : (en ? 'NOISE' : 'GÜRÜLTÜ'));
+
+    if (metaEl) metaEl.textContent = `TEMP ${tv} · ${stampTxt}`;
+    if (pboxEl) pboxEl.className = 'dc-paper ' + (v === 'known' ? 'is-ok' : v === 'dpo' ? 'is-dpo' : 'is-noise');
+    if (stampEl) {
+      stampEl.textContent = stampTxt;
+      stampEl.className = 'dc-stamp is-show ' + (v === 'known' ? 'is-ok' : v === 'noise' ? 'is-noise' : '');
+    }
+    if (v === 'dpo' && dpoEl && rejEl && chsEl) {
+      dpoEl.hidden = false;
+      rejEl.textContent = 'rejected: ' + (en ? (it.enRej || it.rej) : (it.trRej || it.rej));
+      chsEl.textContent = 'chosen:   ' + (en ? (it.enChs || it.chs) : (it.trChs || it.chs));
+    } else if (dpoEl) {
+      dpoEl.hidden = true;
+    }
+    if (reduce) renderFrame(performance.now(), 0.016);
+  }
+
+  function runAudit() {
+    if (scanning) return;
+    clearTimeout(auditTimer);
+    if (reduce) {
+      applyAuditResult();
       return;
     }
+    const en = isEN();
+    const isCode = domain === 'code';
+    const tv = (tempVal / 100).toFixed(2);
+    audited = false;
+    scanning = true;
+    scanStart = performance.now();
+    if (auditBtn) auditBtn.classList.add('is-scanning');
+    if (alblEl) alblEl.textContent = isCode
+      ? (en ? '⋯ RUNNING 24 UNIT TESTS' : '⋯ 24 BİRİM TESTİ KOŞUYOR')
+      : (en ? '⋯ TESTING 100 VALUES' : '⋯ 100 SAYI TEST EDİLİYOR');
+    if (metaEl) metaEl.textContent = isCode
+      ? (en ? `TEMP ${tv} · 3s SANDBOX` : `TEMP ${tv} · 3s SANDBOX`)
+      : (en ? `TEMP ${tv} · AUDITING` : `TEMP ${tv} · 100 SAYIDA SAĞLAMA`);
+    auditTimer = setTimeout(applyAuditResult, 540);
+  }
 
-    const list = activeCases();
-    const cur = list[caseIdx % list.length];
-    if (metaEl) {
-      metaEl.textContent = domain === 'code'
-        ? (en ? `CODE ARENA · BEST-OF-N (temp ${temp.toFixed(2)}) → 3s UNIT TESTS` : `CODE ARENA · BEST-OF-N (temp ${temp.toFixed(2)}) → 3s BİRİM TEST`)
-        : (en ? `MATH AUDIT (temp ${temp.toFixed(2)}) → SYMPY + 100-PT NUMERIC` : `MATEMATİK (temp ${temp.toFixed(2)}) → SYMPY + 100-NOKTA KOD`);
-    }
-    if (modeTitleEl) {
-      modeTitleEl.textContent = domain === 'code'
-        ? (en ? 'Air-gapped Python Code Arena — same prompt, N candidates, deterministic unit tests' : 'İnternetsiz Python Code Arena — aynı görev, N çözüm, deterministik birim testleri')
-        : (en ? 'High-temp sampling in air-gapped Docker → audited by SymPy + 100-pt numeric code' : 'İnternetsiz konteynerde yüksek sıcaklık → yapay zekâ değil SymPy + 100 noktalı kod denetler');
-    }
-    if (claimEl) claimEl.textContent = cur.claim;
-    if (codeEl) {
-      codeEl.textContent = `${cur.code}  [${cur.verdict}]`;
-      codeEl.dataset.verdict = cur.verdict;
-    }
-    if (descEl) descEl.textContent = en ? cur.enDesc : cur.trDesc;
-    if (dpoEl) {
-      if (cur.verdict === 'CONTRADICTION') {
-        dpoEl.hidden = false;
-        dpoEl.innerHTML = `<span class="rej">rejected: ${cur.rejected}</span><span class="chs">chosen: ${cur.chosen}</span>`;
+  // Olaylar
+  if (sliderEl) {
+    sliderEl.addEventListener('input', (e) => {
+      tempVal = Number(e.target.value);
+      const b = getBand();
+      if (domain === 'math' && b.id !== lastBandId) {
+        lastBandId = b.id;
+        qIdx = 0;
+        syncUI(true);
       } else {
-        dpoEl.hidden = true;
+        lastBandId = b.id;
+        clearTimeout(auditTimer);
+        auditTimer = null;
+        const wasScanning = scanning;
+        scanning = false;
+        if (auditBtn) { auditBtn.classList.remove('is-scanning'); auditBtn.style.setProperty('--prog', '0%'); }
+        if (wasScanning) {
+          const en = isEN();
+          const isCode = domain === 'code';
+          if (alblEl) alblEl.textContent = isCode
+            ? (en ? '▶ Run 3s Unit Tests' : '▶ 3s Birim Testlerini Koştur')
+            : (en ? '▶ Audit with Pure Code' : '▶ Saf Kodla Denetle');
+          if (astatEl) astatEl.textContent = isCode ? (en ? '4×6 TESTS' : '4×6 TEST') : (en ? '100 CHECKS' : '100 SAĞLAMA');
+        }
+        const tv = (tempVal / 100).toFixed(2);
+        if (tvalEl) tvalEl.textContent = tv;
+        if (metaEl) metaEl.textContent = `TEMP ${tv} · ${audited ? (isEN() ? 'AUDITED' : 'DENETLENDİ') : (isEN() ? 'AWAITING AUDIT' : 'DENETİM BEKLİYOR')}`;
+        updateTicks(b);
+        if (reduce) renderFrame(performance.now(), 0.016);
       }
-    }
+    });
   }
 
-  if (tempSlider) {
-    tempSlider.addEventListener('input', (e) => {
-      temp = parseFloat(e.target.value);
-      if (lockMsgEl) lockMsgEl.hidden = true;
-      syncUI();
-      if (reduce) draw(performance.now());
+  if (ticksEl) {
+    ticksEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.dc-tick');
+      if (!btn) return;
+      tempVal = Number(btn.dataset.temp);
+      lastBandId = getBand().id;
+      if (domain === 'math') {
+        qIdx = 0;
+        syncUI(true);
+      } else {
+        const tv = (tempVal / 100).toFixed(2);
+        if (sliderEl) sliderEl.value = String(tempVal);
+        if (tvalEl) tvalEl.textContent = tv;
+        updateTicks(getBand());
+        if (reduce) renderFrame(performance.now(), 0.016);
+      }
     });
   }
-  if (btnDay) btnDay.addEventListener('click', () => { temp = 0.2; if (lockMsgEl) lockMsgEl.hidden = true; syncUI(); if (reduce) draw(performance.now()); });
-  if (btnNight) btnNight.addEventListener('click', () => { temp = domain === 'code' ? 0.85 : 1.35; if (lockMsgEl) lockMsgEl.hidden = true; syncUI(); if (reduce) draw(performance.now()); });
-  if (btnDomMath) btnDomMath.addEventListener('click', () => { domain = 'math'; caseIdx = 0; if (temp < 0.7) temp = 1.35; if (lockMsgEl) lockMsgEl.hidden = true; syncUI(); });
-  if (btnDomCode) btnDomCode.addEventListener('click', () => { domain = 'code'; caseIdx = 0; if (temp < 0.7) temp = 0.85; if (lockMsgEl) lockMsgEl.hidden = true; syncUI(); });
-  if (btnNext) {
-    btnNext.addEventListener('click', () => {
-      if (temp < 0.7) temp = domain === 'code' ? 0.85 : 1.35;
-      caseIdx = (caseIdx + 1) % activeCases().length;
-      if (lockMsgEl) lockMsgEl.hidden = true;
-      syncUI();
-      if (reduce) draw(performance.now());
+
+  if (domMathBtn) {
+    domMathBtn.addEventListener('click', () => {
+      if (domain === 'math') return;
+      domain = 'math';
+      qIdx = 0;
+      syncUI(true);
     });
   }
-  if (btnUpload) {
-    btnUpload.addEventListener('click', () => {
+  if (domCodeBtn) {
+    domCodeBtn.addEventListener('click', () => {
+      if (domain === 'code') return;
+      domain = 'code';
+      qIdx = 0;
+      tempVal = CODE_ITEMS[0].temp;
+      lastBandId = getBand().id;
+      syncUI(true);
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      qIdx++;
+      if (domain === 'code') {
+        tempVal = CODE_ITEMS[qIdx % CODE_ITEMS.length].temp;
+        lastBandId = getBand().id;
+      }
+      syncUI(true);
+    });
+  }
+
+  if (auditBtn) auditBtn.addEventListener('click', runAudit);
+
+  if (lockBtn) {
+    lockBtn.addEventListener('click', () => {
       lockShake = 1;
-      if (lockMsgEl) {
-        lockMsgEl.hidden = false;
-        lockMsgEl.textContent = isEN()
-          ? 'LOCKED [EVAL GATE]: Live weights are NEVER auto-edited. Exported DPO pairs train offline (Colab T4 Unsloth) and must pass benchmark.py before promotion.'
-          : 'KİLİTLİ [EVAL GATE]: Canlı ağırlıklar asla otomatik değişmez. İhraç edilen DPO çiftleri çevrimdışı eğitilir (Colab T4 Unsloth) ve benchmark.py kapısını geçmeden onaylanmaz.';
-      }
+      if (lockMsgEl) lockMsgEl.hidden = !lockMsgEl.hidden;
+      if (reduce) renderFrame(performance.now(), 0.016);
     });
   }
-  window.addEventListener('langchange', syncUI);
 
-  function draw(now) {
-    const t = now / 1000;
-    lockShake = Math.max(0, lockShake - 0.06);
+  const setPointer = (e) => {
+    const r = plotCv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    hoverNormX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const ny = Math.max(0, Math.min(0.999, (e.clientY - r.top) / r.height));
+    hoverRow = Math.floor(ny * 4);
+    if (reduce) renderFrame(performance.now(), 0.016);
+  };
+  const clearPointer = () => {
+    hoverNormX = null;
+    hoverRow = -1;
+    if (reduce) renderFrame(performance.now(), 0.016);
+  };
+  plotCv.addEventListener('pointermove', setPointer);
+  plotCv.addEventListener('pointerdown', setPointer);
+  plotCv.addEventListener('pointerleave', clearPointer);
+  plotCv.addEventListener('pointercancel', clearPointer);
+
+  window.addEventListener('langchange', () => {
+    const wasAudited = audited;
+    syncUI(false);
+    if (wasAudited) applyAuditResult();
+  });
+
+  // Çekirdek (orijinal 160x160 şeffaf + yumuşak kor tutuşma geçişi + 1.10->1.45 dönen iç kar)
+  function drawCore(t, dt) {
+    coreBuf.fill(0);
+    const step60 = dt * 60;
+    lockShake = Math.max(0, lockShake - 0.06 * step60);
+    const temp = tempVal / 100;
     const heat = Math.max(0, Math.min(1, (temp - 0.2) / 1.25));
-    const list = activeCases();
-    const cur = list[caseIdx % list.length];
+    const targetOv = Math.max(0, Math.min(1, (temp - 1.10) / 0.35));
+    curOverload = reduce ? targetOv : curOverload + (targetOv - curOverload) * Math.min(1, 1 - Math.pow(0.945, step60));
+    const ov = curOverload;
     const isCalm = temp < 0.7;
-    const isKnown = !isCalm && cur.verdict === 'KNOWN';
-    const isNoise = !isCalm && cur.verdict === 'NOISE';
+    const isKnown = audited && getVerdict() === 'known';
+    const targetEmber = (isCalm || isKnown) ? 0 : 1;
+    emberMix = reduce ? targetEmber : emberMix + (targetEmber - emberMix) * Math.min(1, 1 - Math.pow(0.92, step60));
+    const em = emberMix;
 
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        buf[y * W + x] = (x % 16 === 0 || y % 16 === 0) ? C.bg2 : C.bg;
-      }
-    }
-
-    const cx = Math.floor(W / 2) + Math.round(Math.sin(lockShake * 28) * lockShake * 3);
-    const cy = Math.floor(H / 2);
+    const tickId = reduce ? 0 : ((t * 26) | 0);
+    const cx = 80 + (reduce ? 0 : Math.round(Math.sin(lockShake * 28) * lockShake * 3) + (ov > 0.06 ? Math.round((hash(tickId * 13) - 0.5) * 5 * ov) : 0));
+    const cy = 80 + (reduce ? 0 : (ov > 0.06 ? Math.round((hash(tickId * 29) - 0.5) * 3.5 * ov) : 0));
     const R = 52;
+    const set = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < CW && y < CH) coreBuf[y * CW + x] = col; };
+    const snowReach = R * Math.min(1, ov * 1.25);
 
-    for (let a = -R; a <= R; a++) {
-      for (let b = -R; b <= R; b++) {
-        const d = Math.hypot(a, b);
+    for (let bY = -R - 4; bY <= R + 4; bY++) {
+      const bandKey = ((bY + 80) >> 2) + tickId * 7;
+      const rowShift = (!reduce && ov > 0.10 && hash(bandKey) < ov * 0.38) ? Math.round((hash(bandKey + 99) - 0.5) * 18 * ov) : 0;
+      for (let a = -R - 4; a <= R + 4; a++) {
+        const ang = Math.atan2(bY, a);
+        const rWarp = (!reduce && ov > 0.05) ? Math.sin(ang * 9 + t * 17) * 3.0 * ov : 0;
+        const d = Math.hypot(a, bY) + rWarp;
         if (d > R) continue;
+        const px = cx + a + rowShift, py = cy + bY;
+
+        if (ov > 0.03 && d < snowReach) {
+          const localFade = Math.max(0, Math.min(1, (snowReach - d) / 14)) * ov;
+          const rotA = ang + (reduce ? 0 : t * (1.2 + ov * 2.2));
+          const rx = Math.round(Math.cos(rotA) * d), ry = Math.round(Math.sin(rotA) * d);
+          const corrupt = hash((rx * 37 + ry * 101 + (tickId >> 1) * 17) | 0);
+          if (corrupt < localFade * 0.22) continue;
+          if (corrupt > 1 - localFade * 0.11) {
+            set(px, py, corrupt > 1 - localFade * 0.065 ? C.ink : C.hot2);
+            continue;
+          }
+        }
+
+        // B · Dönen Spiral geçişi (serin kül <-> sıcak kor)
+        const bayer = B4[((py & 3) * 4) + (px & 3)];
+        const spiral = (((ang + Math.PI) / (Math.PI * 2)) + (d / R) * 0.6 + (reduce ? 0 : t * 0.45)) % 1;
+        const localHot = Math.max(0, Math.min(1, em * 1.4 - spiral * 0.4));
+        const useEmber = em >= 0.99 || (em > 0.01 && bayer < localHot);
+
         if (d > R - 4) {
-          set(cx + a, cy + b, ((a + b) & 3) === 0 ? (!isCalm ? C.hot : C.steel2) : C.steel);
+          const ringHot = bayer < em;
+          set(px, py, ((a + bY) & 3) === 0 ? (ringHot ? (ov > 0.55 && ((tickId + a) & 1) ? C.hot2 : C.hot) : C.steel2) : C.steel);
         } else if (d > R - 9) {
-          set(cx + a, cy + b, C.bg);
+          set(px, py, C.bg);
         } else {
-          const ang = Math.atan2(b, a);
-          const speed = 1.6 + heat * 6.5;
-          const turb = Math.sin(ang * (3 + Math.round(heat * 4)) + t * speed) * (0.1 + heat * 0.35);
-          const wave = 0.52 + 0.38 * Math.sin(d * (0.22 + heat * 0.14) - t * speed + turb * 4);
-          const v = Math.max(0, Math.min(1, (1 - d / (R - 8)) * (0.45 + 0.65 * heat) * wave + 0.1));
-          const pal = (isCalm || isKnown || isNoise) ? C.calm : C.ember;
-          set(cx + a, cy + b, tone(pal, isNoise ? v * 0.45 : v, cx + a, cy + b));
+          const speed = 1.6 + heat * 6.5 + ov * 5.5 + (scanning ? 3.5 : 0);
+          const turb = Math.sin(ang * (3 + Math.round(heat * 4) + Math.round(ov * 4)) + t * speed) * (0.1 + heat * 0.35 + ov * 0.42);
+          const wave = 0.52 + 0.38 * Math.sin(d * (0.22 + heat * 0.14 + ov * 0.16) - t * speed + turb * 4);
+          const v = Math.max(0, Math.min(1, (1 - d / (R - 8)) * (0.45 + 0.65 * heat + ov * 0.22) * wave + 0.1));
+          set(px, py, tone(useEmber ? C.ember : C.calm, v, px, py));
         }
       }
     }
 
-    const sparkCount = Math.round(heat * 28);
+    const sparkCount = reduce ? 0 : Math.round(heat * 28 + ov * 24) + (scanning ? 8 : 0);
     for (let i = 0; i < sparkCount; i++) {
-      const a = t * (0.8 + hash(i) * (1.2 + heat * 2)) + i * 2.1;
-      const rad = R + 4 + hash(i + 11) * 18;
-      const sx = cx + Math.cos(a) * rad;
-      const sy = cy + Math.sin(a) * rad;
-      set(sx, sy, i % 3 === 0 ? C.ink : C.hot2);
+      const a = t * (0.8 + hash(i) * (1.2 + heat * 2 + ov * 3.8)) + i * 2.1;
+      const rad = R + 4 + hash(i + 11) * (18 + ov * 9);
+      set(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, i % 3 === 0 ? C.ink : C.hot2);
+    }
+    coreCtx.putImageData(coreImg, 0, 0);
+  }
+
+  // 100 Farklı Sayıda Sağlama Grafiği (Bayer gölgeli + dt-normalize yay fiziği)
+  function drawPlot(now, t, dt) {
+    const step60 = dt * 60;
+    const b = getBand();
+    const it = getItem();
+    const scrollX = reduce ? 0 : ((t * 14) | 0);
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        plotBuf[y * PW + x] = (((x + scrollX) % 36 === 0) || (y % 28 === 0)) ? C.bg2 : C.bg;
+      }
+    }
+    const setP = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < PW && y < PH) plotBuf[y * PW + x] = col; };
+    const seg = (x0, y0, x1, y1, col) => {
+      const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let s = 0; s <= steps; s++) {
+        const k = s / steps;
+        setP(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, col);
+      }
+    };
+
+    const targetNoise = it.noise ? 1 : 0;
+    noiseMix = reduce ? targetNoise : noiseMix + (targetNoise - noiseMix) * Math.min(1, 1 - Math.pow(0.915, step60));
+    if (noiseMix > 0.02) {
+      const thr = 1 - noiseMix * 0.24;
+      const nTick = reduce ? 0 : ((t * 30) | 0);
+      for (let y = 8; y < PH - 8; y++) for (let x = 8; x < PW - 8; x++) {
+        const r = hash(((x * 23 + y * 97 + nTick) | 0));
+        if (r > thr) setP(x, y, r > 0.93 ? C.hot : C.mute);
+      }
     }
 
-    ctx.putImageData(img, 0, 0);
+    const scanP = scanning ? Math.min(1, (now - scanStart) / 540) : (audited ? 1 : 0);
+    const sampledCount = Math.floor(scanP * 100);
+    if (scanning && auditBtn && astatEl) {
+      auditBtn.style.setProperty('--prog', `${sampledCount}%`);
+      astatEl.textContent = `${sampledCount} / 100`;
+    }
+    const sampledMask = new Uint8Array(100);
+    const recentMask = new Uint8Array(100);
+    for (let k = 0; k < sampledCount; k++) sampledMask[sampleOrder[k]] = 1;
+    if (scanning) for (let k = Math.max(0, sampledCount - 8); k < sampledCount; k++) recentMask[sampleOrder[k]] = 1;
+
+    const drift = reduce ? 0 : Math.sin(t * 0.55) * 0.22;
+    const xMin = 0.5 + drift, xSpan = 3.0;
+    const probeNorm = hoverNormX !== null ? hoverNormX : (reduce ? 0.5 : ((t * 0.20) % 1));
+    const probeIdx = Math.floor(probeNorm * 99);
+    const morphEl = (now - morphT0) / 1000;
+    let pXVal = 0, pLVal = 0, pRVal = 0, pPx = 0, pYL = 0, pYR = 0;
+    let prevPx = 0, prevYL = 0, prevYR = 0;
+
+    const mapY = (val, yMin, yMax) => {
+      const n = (val - yMin) / Math.max(0.001, yMax - yMin);
+      return Math.max(12, Math.min(PH - 12, PH - 14 - n * (PH - 28)));
+    };
+
+    for (let i = 0; i < 100; i++) {
+      const px = 12 + Math.floor((i / 99) * (PW - 24));
+      const xv = xMin + (i / 99) * xSpan;
+      let tgtYL, tgtYR, vL = 0, vR = 0;
+      if (it.noise) {
+        const nTick = reduce ? 0 : ((t * 12) | 0);
+        tgtYL = 14 + hash(((i * 17 + nTick) | 0)) * (PH - 28);
+        tgtYR = 14 + hash(((i * 31 + nTick) | 0)) * (PH - 28);
+      } else {
+        vL = it.fnL(xv);
+        vR = it.fnR(xv);
+        tgtYL = Number.isFinite(vL) ? mapY(vL, it.yMin, it.yMax) : PH / 2;
+        tgtYR = Number.isFinite(vR) ? mapY(vR, it.yMin, it.yMax) : PH / 2;
+      }
+
+      if (reduce) {
+        curYL[i] = tgtYL;
+        curYR[i] = tgtYR;
+      } else {
+        const stiff = (morphEl >= i * 0.0022) ? (it.noise ? 0.10 : 0.14) : 0.025;
+        const damp = Math.pow(it.noise ? 0.72 : 0.76, step60);
+        velYL[i] = (velYL[i] + (tgtYL - curYL[i]) * stiff * step60) * damp;
+        velYR[i] = (velYR[i] + (tgtYR - curYR[i]) * stiff * step60) * damp;
+        curYL[i] = Math.max(8, Math.min(PH - 8, curYL[i] + velYL[i] * step60));
+        curYR[i] = Math.max(8, Math.min(PH - 8, curYR[i] + velYR[i] * step60));
+      }
+
+      const yL = curYL[i] | 0, yR = curYR[i] | 0;
+      const top = Math.min(yL, yR), bot = Math.max(yL, yR);
+      const isS = sampledMask[i] === 1, isR = recentMask[i] === 1;
+
+      if (noiseMix < 0.85) {
+        // 4x4 Bayer dokulu fark dolgusu (denetim öncesi loş, denetim sonrası canlı kor!)
+        if (bot - top > 2) {
+          const density = isR ? 0.85 : (isS ? 0.55 : 0.22);
+          const col = isR ? C.hot2 : (isS ? C.hot : C.steel2);
+          for (let y = top; y <= bot; y++) {
+            if (B4[(y & 3) * 4 + (px & 3)] < density) setP(px, y, col);
+          }
+        }
+        const rCol = bot - top <= 2 ? C.ok : (isS ? C.hot2 : C.hot);
+        if (i > 0) {
+          seg(prevPx, prevYL, px, yL, C.ink);
+          seg(prevPx, prevYR, px, yR, rCol);
+        }
+        setP(px, yL, C.ink);
+        setP(px, yR, rCol);
+        if (isR) {
+          for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) {
+            setP(px + dx, yL + dy, C.ink);
+            setP(px + dx, yR + dy, bot - top <= 2 ? C.ok : C.hot2);
+          }
+        }
+      }
+      prevPx = px; prevYL = yL; prevYR = yR;
+      if (i === probeIdx) { pXVal = xv; pLVal = vL; pRVal = vR; pPx = px; pYL = yL; pYR = yR; }
+    }
+
+    if (!reduce && b.verdict === 'dpo' && audited && noiseMix < 0.5) {
+      for (const s of plotSparks) {
+        s.y -= s.vy * dt;
+        if (s.y < 6) { s.y = PH - 10; s.x = 14 + Math.random() * (PW - 28); }
+        setP(s.x, s.y, (s.x | 0) % 2 ? C.hot : C.hot2);
+      }
+    }
+
+    // Sadece metin değiştiğinde DOM'u güncelle (sıfır 60fps reflow)
+    const en = isEN();
+    let nextTxt = '', nextCls = 'dc-probe-val';
+    if (it.noise) {
+      nextTxt = en ? 'parse_expr: UNDEFINED (NOISE)' : 'parse_expr: TANIMSIZ (GÜRÜLTÜ)';
+      nextCls = 'dc-probe-val is-hot';
+    } else {
+      for (let y = 4; y < PH - 4; y += 3) setP(pPx, y, C.steel2);
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        setP(pPx + dx, pYL + dy, C.ink);
+        setP(pPx + dx, pYR + dy, Math.abs(pLVal - pRVal) < 0.02 ? C.ok : C.hot2);
+      }
+      const diff = Math.abs(pLVal - pRVal);
+      const isEq = diff < 0.02;
+      nextTxt = en
+        ? `x=${pXVal.toFixed(2)} · LHS=${pLVal.toFixed(2)} · RHS=${pRVal.toFixed(2)} · Δ=${isEq ? '0.00' : diff.toFixed(2)}`
+        : `x=${pXVal.toFixed(2)} · SOL=${pLVal.toFixed(2)} · SAĞ=${pRVal.toFixed(2)} · FARK=${isEq ? '0.00' : diff.toFixed(2)}`;
+      nextCls = 'dc-probe-val ' + (isEq ? 'is-ok' : (audited ? 'is-hot' : ''));
+    }
+    if (probeEl && (nextTxt !== lastProbeTxt || nextCls !== lastProbeCls)) {
+      probeEl.textContent = nextTxt;
+      probeEl.className = nextCls;
+      lastProbeTxt = nextTxt;
+      lastProbeCls = nextCls;
+    }
+
+    plotCtx.putImageData(plotImg, 0, 0);
+  }
+
+  // Kod Testi (Python Best-of-4 · 4 Aday x 6 Birim Test Matrisi)
+  function drawCodeMatrix(now, t) {
+    const it = getItem();
+    const en = isEN();
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) plotBuf[y * PW + x] = (x % 36 === 0 || y % 44 === 0) ? C.bg2 : C.bg;
+    const setP = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < PW && y < PH) plotBuf[y * PW + x] = col; };
+    const rectP = (x0, y0, w, h, col) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) setP(x, y, col); };
+    const seg = (x0, y0, x1, y1, col) => {
+      const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let s = 0; s <= steps; s++) { const k = s / steps; setP(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, col); }
+    };
+
+    const scanP = scanning ? Math.min(1, (now - scanStart) / 540) : (audited ? 1 : 0);
+    const totalDone = Math.floor(scanP * 24);
+    if (scanning && auditBtn && astatEl) {
+      auditBtn.style.setProperty('--prog', `${Math.floor(scanP * 100)}%`);
+      astatEl.textContent = `${totalDone} / 24`;
+    }
+
+    const cellW = 46, cellH = 26, gx = 32, gy = 18, gapX = 6, gapY = 12;
+    const activePulse = reduce ? 0 : ((Math.sin(t * 8) + 1) * 0.5);
+    for (let r = 0; r < 4; r++) {
+      const y = gy + r * (cellH + gapY);
+      const isRowHov = hoverRow === r;
+      // Sol aday göstergesi (4 kare çubuk)
+      rectP(10, y + 6, 12, 14, isRowHov ? C.ink : C.steel2);
+      rectP(12, y + 8, 8, 10, it.matrix[r].every(Boolean) && audited ? C.ok : (audited ? C.hot : C.bg));
+      for (let c = 0; c < 6; c++) {
+        const idx = r * 6 + c;
+        const x = gx + c * (cellW + gapX);
+        const done = idx < totalDone;
+        const running = scanning && idx === totalDone;
+        const ok = it.matrix[r][c] === 1;
+        const borderCol = running ? C.hot2 : (done ? (ok ? C.ok : C.hot) : (isRowHov ? C.steel2 : C.steel));
+        rectP(x, y, cellW, cellH, borderCol);
+        rectP(x + 2, y + 2, cellW - 4, cellH - 4, C.bg);
+        if (done) {
+          for (let py = y + 3; py < y + cellH - 3; py++) for (let px = x + 3; px < x + cellW - 3; px++) {
+            if (B4[(py & 3) * 4 + (px & 3)] < (ok ? 0.42 : 0.52)) setP(px, py, ok ? C.ok : C.hot);
+          }
+          if (ok) {
+            seg(x + 17, y + 13, x + 21, y + 17, C.ink);
+            seg(x + 21, y + 17, x + 29, y + 9, C.ink);
+          } else {
+            seg(x + 17, y + 8, x + 29, y + 18, C.ink);
+            seg(x + 29, y + 8, x + 17, y + 18, C.ink);
+          }
+        } else if (running) {
+          rectP(x + 4, y + 4, Math.floor((cellW - 8) * (0.35 + 0.65 * activePulse)), cellH - 8, C.hot2);
+        }
+      }
+    }
+
+    let nextTxt = en ? '3s isolated sandbox · 4 candidates × 6 tests ready' : '3s izole sandbox · 4 aday × 6 birim testi hazır';
+    let nextCls = 'dc-probe-val';
+    if (audited) {
+      if (hoverRow >= 0 && hoverRow < 4) {
+        const row = it.matrix[hoverRow], passN = row.filter(Boolean).length;
+        nextTxt = en
+          ? `CANDIDATE #${hoverRow + 1}: ${passN}/6 ${passN === 6 ? 'PASS (chosen)' : 'FAIL (rejected)'}`
+          : `ADAY #${hoverRow + 1}: ${passN}/6 ${passN === 6 ? 'PASS (chosen)' : 'FAIL (rejected)'}`;
+        nextCls = 'dc-probe-val ' + (passN === 6 ? 'is-ok' : 'is-hot');
+      } else {
+        nextTxt = en ? it.enProbe : it.trProbe;
+        nextCls = 'dc-probe-val ' + (it.verdict === 'known' ? 'is-ok' : 'is-hot');
+      }
+    }
+    if (probeEl && (nextTxt !== lastProbeTxt || nextCls !== lastProbeCls)) {
+      probeEl.textContent = nextTxt;
+      probeEl.className = nextCls;
+      lastProbeTxt = nextTxt;
+      lastProbeCls = nextCls;
+    }
+    plotCtx.putImageData(plotImg, 0, 0);
+  }
+
+  // pixelart.js (drawVineBand) ile birebir aynı palet ve 3px piksel zanaatıyla
+  // dreamcycle kartından #uyku penceresine scroll ile uzayan örülü 3'lü sarmaşık geçişi
+  const V_STEM = PX('#6e2f08');
+  const V_LEAF = [PX('#b24d0a'), PX('#ed670f'), PX('#ffb98a')];
+  const V_SPARK = PX('#f6f5f1');
+
+  function drawGrowingRoots(t, dt) {
+    if (!rootCtx || !rootBuf || !rootWrapEl) return;
+    const rect = rootWrapEl.getBoundingClientRect();
+    const vh = window.innerHeight || 800;
+    const targetP = reduce ? 1 : Math.max(0.14, Math.min(1, (vh * 0.86 - rect.top) / (vh * 0.48)));
+    growP = reduce ? 1 : growP + (targetP - growP) * Math.min(1, 1 - Math.pow(0.86, dt * 60));
+
+    const nextRooted = growP > 0.84;
+    if (winEl && nextRooted !== winRooted) {
+      winRooted = nextRooted;
+      winEl.classList.toggle('is-rooted', winRooted);
+    }
+
+    rootBuf.fill(0);
+    const setR = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < RW && y < RH) rootBuf[y * RW + x] = col; };
+
+    const cx = (RW / 2) | 0;
+    const maxY = Math.floor(growP * (RH - 1));
+
+    // 1. Üst kenar (#dc-card alt sınırı) sarmaşık tutunması
+    const topSpan = Math.floor(Math.min(1, growP * 1.8) * 115);
+    for (let dx = -topSpan; dx <= topSpan; dx++) {
+      const x = cx + dx;
+      const dist = Math.abs(dx) / Math.max(1, topSpan);
+      const y = Math.round(2 + Math.sin(x * 0.19) * 1.4 + (1 - dist) * 2.5);
+      setR(x, y, V_STEM);
+      if (Math.abs(dx) % 5 === 0) {
+        const len = 2 + Math.floor(hash(x * 13) * 3);
+        for (let k = 1; k <= len; k++) {
+          const w = k < len ? 1 : 0;
+          for (let o = -w; o <= w; o++) setR(x + o, y + k, o === 0 ? V_LEAF[1] : V_LEAF[hash(x * 7 + k) < 0.25 ? 2 : 0]);
+        }
+      }
+    }
+
+    // 2. 3 adet örülü dikey sarmaşık kolu (pixelart.js drawVineBand'in dikey ikizi)
+    for (let pass = 0; pass < 3; pass++) {
+      const ph = pass * 2.1;
+      const freq = 0.16 + pass * 0.045;
+      const swayT = reduce ? 0 : t * (0.9 + pass * 0.2);
+      for (let y = 2; y <= maxY; y++) {
+        const yn = y / (RH - 1);
+        const env = 8 + Math.pow(Math.abs(yn - 0.52) * 2, 1.5) * 26;
+        const x = Math.round(
+          cx + Math.sin(y * freq + ph + swayT * 0.6) * env * 0.55
+             + Math.sin(y * 0.06 + ph * 2.7) * env * 0.45
+        );
+        setR(x, y, V_STEM);
+        if (y % 4 === pass) {
+          const dir = (Math.floor(y / 4) % 2 === 0) ? -1 : 1;
+          const len = 3 + Math.floor(hash(y * 19 + pass * 7) * 4);
+          for (let k = 1; k <= len; k++) {
+            const wid = k < 2 ? 0 : k < len ? 1 : 0;
+            for (let o = -wid; o <= wid; o++) {
+              setR(x + dir * k, y + o, o === 0 ? V_LEAF[1] : V_LEAF[hash(y * 31 + k + pass) < 0.25 ? 2 : 0]);
+            }
+          }
+          if (hash(y * 41 + pass * 11) < 0.22) {
+            const blink = !reduce && Math.sin(t * 3.5 + y * 0.4 + pass) > 0.35;
+            setR(x + dir * (len + 1), y, blink ? V_SPARK : V_LEAF[2]);
+          }
+        }
+      }
+      if (growP < 0.98 && maxY > 4) {
+        const yn = maxY / (RH - 1);
+        const env = 8 + Math.pow(Math.abs(yn - 0.52) * 2, 1.5) * 26;
+        const tx = Math.round(cx + Math.sin(maxY * freq + ph + swayT * 0.6) * env * 0.55 + Math.sin(maxY * 0.06 + ph * 2.7) * env * 0.45);
+        setR(tx, maxY, V_SPARK);
+        setR(tx, maxY - 1, V_LEAF[2]);
+      }
+    }
+
+    // 3. Alt kenar (#uyku penceresine tutunma)
+    if (growP > 0.78) {
+      const botP = (growP - 0.78) / 0.22;
+      const botSpan = Math.floor(botP * 110);
+      for (let dx = -botSpan; dx <= botSpan; dx++) {
+        const x = cx + dx;
+        const y = RH - 3 - Math.round(Math.sin(x * 0.21) * 1.2);
+        setR(x, y, V_STEM);
+        if (Math.abs(dx) % 5 === 0) {
+          const len = 2 + Math.floor(hash(x * 23) * 3);
+          for (let k = 1; k <= len; k++) setR(x, y - k, k === 1 ? V_LEAF[1] : V_LEAF[2]);
+        }
+      }
+    }
+
+    // 4. Örülü damardan aşağı süzülen tek piksel kıvılcımlar
+    if (!reduce && maxY > 12) {
+      for (let i = 0; i < 6; i++) {
+        const sy = ((t * (22 + i * 5) + i * 13) % maxY) | 0;
+        const yn = sy / (RH - 1);
+        const env = 8 + Math.pow(Math.abs(yn - 0.52) * 2, 1.5) * 26;
+        const sx = Math.round(cx + Math.sin(sy * 0.18 + i * 2.1) * env * 0.5);
+        setR(sx, sy, i % 2 === 0 ? V_SPARK : V_LEAF[2]);
+      }
+    }
+
+    rootCtx.putImageData(rootImg, 0, 0);
+  }
+
+  function renderFrame(now, dt) {
+    const t = now / 1000;
+    if (rootInView) drawGrowingRoots(t, dt);
+    if (secInView) {
+      drawCore(t, dt);
+      if (domain === 'code') drawCodeMatrix(now, t);
+      else drawPlot(now, t, dt);
+    }
   }
 
   function loop(now) {
-    draw(now);
-    if (!reduce) requestAnimationFrame(loop);
+    rafId = 0;
+    if (!inView || document.hidden) return;
+    const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+    lastNow = now;
+    renderFrame(now, dt);
+    if (!reduce) rafId = requestAnimationFrame(loop);
   }
 
-  syncUI();
-  if (reduce) draw(performance.now());
-  else requestAnimationFrame(loop);
+  function ensureLoop() {
+    if (reduce || !inView || document.hidden || rafId) return;
+    lastNow = performance.now();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const ent of entries) {
+        if (ent.target === rootWrapEl) rootInView = ent.isIntersecting;
+        if (ent.target === sec) secInView = ent.isIntersecting;
+      }
+      inView = rootInView || secInView;
+      if (inView) ensureLoop();
+    }, { rootMargin: '160px 0px' });
+    if (rootWrapEl) io.observe(rootWrapEl);
+    io.observe(sec);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) ensureLoop();
+  });
+
+  syncUI(false);
+  if (reduce) renderFrame(performance.now(), 0.016);
+  else ensureLoop();
 })();

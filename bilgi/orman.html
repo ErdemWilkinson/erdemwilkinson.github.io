@@ -527,7 +527,7 @@ boot(); fit(); loop();
   if (!q.has('embed') && !h.has('embed') && !inFrame) return;
   document.documentElement.classList.add('embed');
   const m = q.get('m') || h.get('m');
-  if (m) {
+  if (m && Object.prototype.hasOwnProperty.call(DR, m)) {
     const b = document.querySelector(`.switch .chip[data-m="${m}"]`);
     if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
   }
