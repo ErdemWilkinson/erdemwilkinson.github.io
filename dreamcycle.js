@@ -159,6 +159,8 @@
   const metaEl = document.getElementById('dc-meta');
   const regimeEl = document.getElementById('dc-regime');
   const tvalEl = document.getElementById('dc-tval');
+  const sliderWrapEl = document.getElementById('dc-slider-wrap');
+  const dragHintEl = document.getElementById('dc-drag-hint');
   const sliderEl = document.getElementById('dc-slider');
   const ticksEl = document.getElementById('dc-ticks');
   const qcntEl = document.getElementById('dc-qcnt');
@@ -242,6 +244,19 @@
     }
   }
 
+  function syncSliderPos() {
+    if (!sliderWrapEl) return;
+    const min = sliderEl ? Number(sliderEl.min) || 20 : 20;
+    const max = sliderEl ? Number(sliderEl.max) || 145 : 145;
+    const r = Math.max(0, Math.min(1, (tempVal - min) / (max - min)));
+    sliderWrapEl.style.setProperty('--p', `${(r * 100).toFixed(2)}%`);
+    sliderWrapEl.style.setProperty('--p-num', r.toFixed(4));
+  }
+
+  function markSliderPlayed() {
+    if (sliderWrapEl) sliderWrapEl.classList.remove('is-unplayed');
+  }
+
   function updateTicks(b) {
     if (!ticksEl) return;
     ticksEl.querySelectorAll('.dc-tick').forEach((btn) => {
@@ -267,6 +282,8 @@
     if (domMathBtn) { domMathBtn.classList.toggle('is-on', !isCode); domMathBtn.setAttribute('aria-selected', String(!isCode)); }
     if (domCodeBtn) { domCodeBtn.classList.toggle('is-on', isCode); domCodeBtn.setAttribute('aria-selected', String(isCode)); }
     if (sliderEl) sliderEl.value = String(tempVal);
+    syncSliderPos();
+    if (dragHintEl) dragHintEl.textContent = en ? 'DRAG' : 'SÜRÜKLE';
     if (tvalEl) tvalEl.textContent = tv;
     if (metaEl) metaEl.textContent = en ? `TEMP ${tv} · AWAITING AUDIT` : `TEMP ${tv} · DENETİM BEKLİYOR`;
     if (regimeEl) {
@@ -371,8 +388,12 @@
 
   // Olaylar
   if (sliderEl) {
+    sliderEl.addEventListener('pointerdown', markSliderPlayed, { once: true });
+    sliderEl.addEventListener('keydown', markSliderPlayed, { once: true });
     sliderEl.addEventListener('input', (e) => {
+      markSliderPlayed();
       tempVal = Number(e.target.value);
+      syncSliderPos();
       const b = getBand();
       if (domain === 'math' && b.id !== lastBandId) {
         lastBandId = b.id;
@@ -406,7 +427,9 @@
     ticksEl.addEventListener('click', (e) => {
       const btn = e.target.closest('.dc-tick');
       if (!btn) return;
+      markSliderPlayed();
       tempVal = Number(btn.dataset.temp);
+      syncSliderPos();
       lastBandId = getBand().id;
       if (domain === 'math') {
         qIdx = 0;

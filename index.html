@@ -484,7 +484,18 @@
                 <span id="dc-regime" class="dc-pill is-hot">GECE · HALÜSİNASYON</span>
                 <output id="dc-tval" class="dc-tval" for="dc-slider">1.20</output>
               </div>
-              <input type="range" id="dc-slider" class="dc-slider" min="20" max="145" step="1" value="120" aria-label="Model sıcaklığı">
+              <div id="dc-slider-wrap" class="dc-slider-wrap is-unplayed" style="--p:80%;--p-num:0.8">
+                <div class="dc-slider-rail" aria-hidden="true">
+                  <span class="dc-slider-fill"></span>
+                  <span class="dc-slider-sweep"></span>
+                </div>
+                <input type="range" id="dc-slider" class="dc-slider" min="20" max="145" step="1" value="120" aria-label="Model sıcaklığı">
+                <div class="dc-slider-cue" aria-hidden="true">
+                  <span class="dc-cue-arr is-l">◄</span>
+                  <span class="dc-cue-arr is-r">►</span>
+                  <span id="dc-drag-hint" class="dc-cue-tag">SÜRÜKLE</span>
+                </div>
+              </div>
               <div class="dc-ticks" id="dc-ticks">
                 <button type="button" class="dc-tick" data-temp="25">0.25 · Gündüz</button>
                 <button type="button" class="dc-tick dc-tick-mid" data-temp="75">0.75 · Sınırda</button>

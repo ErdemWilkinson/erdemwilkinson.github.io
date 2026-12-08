@@ -96,11 +96,30 @@ h1 { font-family: var(--display); font-weight: 400; font-size: clamp(1.9rem, 4.6
 .log p { margin: 0; font-size: 12px; line-height: 1.36; color: var(--ink); }
 .ctrl { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; font-family: var(--pix); font-size: 11px; color: var(--mute); }
 .ctrl output { color: var(--hot); min-width: 4.5ch; text-align: right; }
-input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; background: transparent; cursor: var(--c-hov); }
-input[type=range]::-webkit-slider-runnable-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
-input[type=range]::-moz-range-track { height: 4px; background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; background: var(--hot); margin-top: -5px; border: 0; }
-input[type=range]::-moz-range-thumb { width: 12px; height: 14px; background: var(--hot); border: 0; border-radius: 0; }
+.alt-wrap { --p: 50%; --p-num: 0.5; position: relative; display: flex; align-items: center; height: 18px; width: 100%; }
+.alt-rail { position: absolute; left: 0; right: 0; top: 50%; height: 4px; transform: translateY(-50%); background: repeating-linear-gradient(90deg, var(--line-2) 0 2px, transparent 2px 6px); pointer-events: none; overflow: hidden; }
+.alt-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p); background: repeating-linear-gradient(90deg, var(--hot) 0 2px, transparent 2px 6px); }
+.alt-sweep { display: none; position: absolute; top: 0; bottom: 0; left: -30%; width: 30%; background: repeating-linear-gradient(90deg, #ffa43b 0 2px, transparent 2px 6px); opacity: .9; }
+.alt-wrap.is-unplayed .alt-sweep { display: block; animation: alt-sweep 3.2s steps(20) infinite; }
+input[type=range] { position: relative; z-index: 2; -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; background: transparent; cursor: var(--c-hov); }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+input[type=range]::-moz-range-track { height: 4px; background: transparent; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 14px; background: linear-gradient(90deg, var(--hot) 0 5px, var(--bg) 5px 7px, var(--hot) 7px 12px); margin-top: -5px; border: 0; }
+input[type=range]::-moz-range-thumb { width: 12px; height: 14px; background: linear-gradient(90deg, var(--hot) 0 5px, var(--bg) 5px 7px, var(--hot) 7px 12px); border: 0; border-radius: 0; }
+input[type=range]:hover::-webkit-slider-thumb, input[type=range]:active::-webkit-slider-thumb { background: linear-gradient(90deg, #ffa43b 0 5px, var(--bg) 5px 7px, #ffa43b 7px 12px); box-shadow: 0 0 0 1px var(--ink); }
+input[type=range]:hover::-moz-range-thumb, input[type=range]:active::-moz-range-thumb { background: linear-gradient(90deg, #ffa43b 0 5px, var(--bg) 5px 7px, #ffa43b 7px 12px); box-shadow: 0 0 0 1px var(--ink); }
+.alt-wrap.is-unplayed input[type=range]::-webkit-slider-thumb { animation: alt-nudge 3.2s steps(4) infinite; }
+.alt-wrap.is-unplayed input[type=range]::-moz-range-thumb { animation: alt-nudge 3.2s steps(4) infinite; }
+.alt-cue { display: none; position: absolute; top: 50%; left: calc(6px + (100% - 12px) * var(--p-num)); width: 0; height: 0; z-index: 3; pointer-events: none; }
+.alt-wrap.is-unplayed .alt-cue { display: block; }
+.alt-cue i { position: absolute; top: -5px; font-style: normal; font-size: 8px; line-height: 1; color: #ffa43b; text-shadow: 0 1px 0 #000; }
+.alt-cue .al { right: 9px; animation: alt-al 1.6s steps(3) infinite; }
+.alt-cue .ar { left: 9px; animation: alt-ar 1.6s steps(3) infinite; }
+@keyframes alt-sweep { 0%, 42% { left: -30%; opacity: 0; } 48% { opacity: .9; } 92% { left: 100%; opacity: .9; } 100% { left: 100%; opacity: 0; } }
+@keyframes alt-nudge { 0%, 60%, 100% { transform: translateX(0); } 70% { transform: translateX(-2px); } 80% { transform: translateX(2px); } 90% { transform: translateX(-1px); } }
+@keyframes alt-al { 0%, 100% { transform: translateX(0); opacity: .55; } 50% { transform: translateX(-2px); opacity: 1; } }
+@keyframes alt-ar { 0%, 100% { transform: translateX(0); opacity: .55; } 50% { transform: translateX(2px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .alt-wrap.is-unplayed .alt-sweep { display: none; } .alt-wrap.is-unplayed input[type=range]::-webkit-slider-thumb, .alt-wrap.is-unplayed input[type=range]::-moz-range-thumb, .alt-cue .al, .alt-cue .ar { animation: none !important; } }
 footer { color: var(--mute); font-size: .7rem; max-width: 80ch; }
 .embed body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
 .embed .wrap { max-width: none; display: block; }
@@ -127,7 +146,7 @@ footer { color: var(--mute); font-size: .7rem; max-width: 80ch; }
       <div class="view" id="vside"><canvas id="cs" width="278" height="76" aria-label="Yandan görünüm"></canvas><span class="olab" id="l-fs">tilki</span><span class="olab" id="l-ps">kişi</span><span class="tag">YANDAN</span><span class="scale"><i id="sc1"></i><span id="sc1t"></span></span></div>
       <div class="view" id="vtop"><canvas id="ct" width="278" height="64" aria-label="Üstten görünüm"></canvas><span class="olab" id="l-ft">tilki</span><span class="olab" id="l-pt">kişi</span><span class="tag">ÜSTTEN</span><span class="scale"><i id="sc2"></i><span id="sc2t"></span></span></div>
       <div class="log" aria-live="polite"><div class="wb"><i></i><i></i><i></i><span id="logname">olay.log</span><em id="logn"></em></div><div class="lb"><div class="st" id="cst"></div><p id="ctx"></p></div></div>
-      <label class="ctrl" for="alt"><span>İRTİFA (YERDEN)</span><input type="range" id="alt"><output id="altv"></output><span>örnek senaryo</span></label>
+      <label class="ctrl" for="alt"><span>İRTİFA (YERDEN)</span><span class="alt-wrap is-unplayed" id="alt-wrap"><span class="alt-rail" aria-hidden="true"><span class="alt-fill"></span><span class="alt-sweep"></span></span><input type="range" id="alt"><span class="alt-cue" aria-hidden="true"><i class="al">◄</i><i class="ar">►</i></span></span><output id="altv"></output><span>örnek senaryo</span></label>
     </section>
   </div></div>
   <div class="below"><span>⊞ Patlatılmış görünüm</span><span>◎ Arama konisi: açık</span><span class="on">▤ Dron bilgisi: açık</span><span>↻ Kamerayı sıfırla</span></div>
@@ -468,7 +487,7 @@ function renderSide() {
   document.getElementById('dots').innerHTML = d.ev.map((e, i) => `<button data-i="${i}" aria-label="Olay ${i + 1}: ${e[0].toLowerCase()}">${i + 1}</button>`).join('');
   document.querySelectorAll('#side li').forEach((li) => { const on = () => (HL = li.dataset.hl), off = () => (HL = null); li.addEventListener('mouseenter', on); li.addEventListener('focus', on); li.addEventListener('mouseleave', off); li.addEventListener('blur', off); });
   document.querySelectorAll('#dots button').forEach((b) => b.addEventListener('click', () => { T0 = performance.now() - (+b.dataset.i * EV + 0.35) * 1000; frozen = null; holdUntil = 0; lastEv = -1; if (reduce) { frozen = +b.dataset.i * EV + 2.6; loop(); } }));
-  const r = document.getElementById('alt'); r.min = d.alt[0]; r.max = d.alt[1]; r.step = cur === 'scout' ? 1 : 0.5; r.value = AGL; document.getElementById('altv').textContent = fmt(AGL) + ' m';
+  const r = document.getElementById('alt'); r.min = d.alt[0]; r.max = d.alt[1]; r.step = cur === 'scout' ? 1 : 0.5; r.value = AGL; document.getElementById('altv').textContent = fmt(AGL) + ' m'; syncAltRail();
 }
 let lastEv = -1, lastTxt = 0;
 function hud(t, R) {
@@ -510,8 +529,19 @@ function loop() {
   const R = frame(t); hud(t, R); scales(R); labels(R.LBL);
   if (!reduce) requestAnimationFrame(loop);
 }
+function syncAltRail() {
+  const r = document.getElementById('alt'), w = document.getElementById('alt-wrap');
+  if (!r || !w) return;
+  const mn = +r.min, mx = +r.max, p = mx > mn ? Math.max(0, Math.min(1, (+r.value - mn) / (mx - mn))) : 0.5;
+  w.style.setProperty('--p', (p * 100).toFixed(2) + '%');
+  w.style.setProperty('--p-num', p.toFixed(4));
+}
+function markAltPlayed() { const w = document.getElementById('alt-wrap'); if (w) w.classList.remove('is-unplayed'); }
 function boot() { prepare(); renderSide(); lastEv = -1; }
-document.getElementById('alt').addEventListener('input', (e) => { AGL = +e.target.value; document.getElementById('altv').textContent = fmt(AGL) + ' m'; lastEv = -1; if (reduce) loop(); });
+const altEl = document.getElementById('alt');
+altEl.addEventListener('pointerdown', markAltPlayed, { once: true });
+altEl.addEventListener('keydown', markAltPlayed, { once: true });
+altEl.addEventListener('input', (e) => { markAltPlayed(); AGL = +e.target.value; syncAltRail(); document.getElementById('altv').textContent = fmt(AGL) + ' m'; lastEv = -1; if (reduce) loop(); });
 document.querySelectorAll('.switch .chip').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.m; AGL = BASE = DR[cur].alt[2]; T0 = performance.now(); frozen = null; document.querySelectorAll('.switch .chip').forEach((x) => x.setAttribute('aria-pressed', x === b)); boot(); if (reduce) loop(); }));
 // Üstten ve yandan görünüm fare üstüne gelince donmasın (sürekli akıcı kalsın)
 window.addEventListener('blur', () => { hoverPause = false; holdUntil = 0; });
