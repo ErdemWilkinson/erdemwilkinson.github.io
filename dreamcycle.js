@@ -192,8 +192,12 @@
   let scanStart = 0;
   let auditTimer = null;
   let lockShake = 0;
+  let curHeat = 0.8;
   let curOverload = 0.24;
   let emberMix = 1; // 0 = serin kül (calm) <-> 1 = sıcak kor (ember) dönen spiral geçişi
+  let corePhase = 0;
+  let snowPhase = 0;
+  let sparkPhase = 0;
   let noiseMix = 0;
   let morphT0 = 0;
   let hoverNormX = null;
@@ -487,7 +491,9 @@
     const step60 = dt * 60;
     lockShake = Math.max(0, lockShake - 0.06 * step60);
     const temp = tempVal / 100;
-    const heat = Math.max(0, Math.min(1, (temp - 0.2) / 1.25));
+    const targetHeat = Math.max(0, Math.min(1, (temp - 0.2) / 1.25));
+    curHeat = reduce ? targetHeat : curHeat + (targetHeat - curHeat) * Math.min(1, 1 - Math.pow(0.91, step60));
+    const heat = curHeat;
     const targetOv = Math.max(0, Math.min(1, (temp - 1.10) / 0.35));
     curOverload = reduce ? targetOv : curOverload + (targetOv - curOverload) * Math.min(1, 1 - Math.pow(0.945, step60));
     const ov = curOverload;
@@ -496,6 +502,14 @@
     const targetEmber = (isCalm || isKnown) ? 0 : 1;
     emberMix = reduce ? targetEmber : emberMix + (targetEmber - emberMix) * Math.min(1, 1 - Math.pow(0.92, step60));
     const em = emberMix;
+
+    // Fazı t*hız yerine kare kare entegre et: hız düşerken geri/deli dönüş asla olmaz!
+    const speed = 1.6 + heat * 6.5 + ov * 5.5 + (scanning ? 3.5 : 0);
+    if (!reduce) {
+      corePhase += dt * speed;
+      snowPhase += dt * (1.2 + ov * 2.2);
+      sparkPhase += dt * (1.0 + heat * 1.8 + ov * 3.0);
+    }
 
     const tickId = reduce ? 0 : ((t * 26) | 0);
     const cx = 80 + (reduce ? 0 : Math.round(Math.sin(lockShake * 28) * lockShake * 3) + (ov > 0.06 ? Math.round((hash(tickId * 13) - 0.5) * 5 * ov) : 0));
@@ -516,7 +530,7 @@
 
         if (ov > 0.03 && d < snowReach) {
           const localFade = Math.max(0, Math.min(1, (snowReach - d) / 14)) * ov;
-          const rotA = ang + (reduce ? 0 : t * (1.2 + ov * 2.2));
+          const rotA = ang + (reduce ? 0 : snowPhase);
           const rx = Math.round(Math.cos(rotA) * d), ry = Math.round(Math.sin(rotA) * d);
           const corrupt = hash((rx * 37 + ry * 101 + (tickId >> 1) * 17) | 0);
           if (corrupt < localFade * 0.22) continue;
@@ -538,9 +552,8 @@
         } else if (d > R - 9) {
           set(px, py, C.bg);
         } else {
-          const speed = 1.6 + heat * 6.5 + ov * 5.5 + (scanning ? 3.5 : 0);
-          const turb = Math.sin(ang * (3 + Math.round(heat * 4) + Math.round(ov * 4)) + t * speed) * (0.1 + heat * 0.35 + ov * 0.42);
-          const wave = 0.52 + 0.38 * Math.sin(d * (0.22 + heat * 0.14 + ov * 0.16) - t * speed + turb * 4);
+          const turb = Math.sin(ang * (3 + Math.round(heat * 4) + Math.round(ov * 4)) + corePhase) * (0.1 + heat * 0.35 + ov * 0.42);
+          const wave = 0.52 + 0.38 * Math.sin(d * (0.22 + heat * 0.14 + ov * 0.16) - corePhase + turb * 4);
           const v = Math.max(0, Math.min(1, (1 - d / (R - 8)) * (0.45 + 0.65 * heat + ov * 0.22) * wave + 0.1));
           set(px, py, tone(useEmber ? C.ember : C.calm, v, px, py));
         }
@@ -549,7 +562,7 @@
 
     const sparkCount = reduce ? 0 : Math.round(heat * 28 + ov * 24) + (scanning ? 8 : 0);
     for (let i = 0; i < sparkCount; i++) {
-      const a = t * (0.8 + hash(i) * (1.2 + heat * 2 + ov * 3.8)) + i * 2.1;
+      const a = sparkPhase * (0.55 + hash(i) * 1.15) + i * 2.1;
       const rad = R + 4 + hash(i + 11) * (18 + ov * 9);
       set(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, i % 3 === 0 ? C.ink : C.hot2);
     }
