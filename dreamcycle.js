@@ -1,5 +1,5 @@
 /* dreamcycle · Yatay Kanıt İstasyonu (Sıfır metafor · 100 farklı sayıda sağlama)
-   Orijinal 160x160 şeffaf çekirdek (1.10->1.45 yumuşak dönen beyaz kar girişi),
+   160x160 şeffaf İzohips çekirdeği (sıcaklıkla sıklaşan, tepede kayan eş-yükselti haritası),
    kutupsuz yay-fizikli 100-nokta eğrisi, 4x4 Bayer hata taraması, dt-normalize 60/120Hz,
    IntersectionObserver + prefers-reduced-motion + tam TR/EN desteği. */
 (() => {
@@ -321,9 +321,6 @@
   let curHeat = 0.8;
   let curOverload = 0.24;
   let emberMix = 1; // 0 = serin kül (calm) <-> 1 = sıcak kor (ember) dönen spiral geçişi
-  let corePhase = 0;
-  let snowPhase = 0;
-  let sparkPhase = 0;
   let noiseMix = 0;
   let morphT0 = 0;
   let hoverNormX = null;
@@ -625,7 +622,11 @@
     if (wasAudited) applyAuditResult();
   });
 
-  // Çekirdek (orijinal 160x160 şeffaf + yumuşak kor tutuşma geçişi + 1.10->1.45 dönen iç kar)
+  // Çekirdek · İzohips (80×80 mantıksal piksel, 2x büyütülür): kendi kendine nefes alan bir yükselti haritası.
+  // Düşükte birkaç sakin eş-yükselti eğrisi; ısındıkça arazi kabarır, eğriler sıklaşır;
+  // tepede harita şerit şerit kayar, bazı katlar noktalı dolguyla taşar. Denetim sırasında tarama çizgisi geçer.
+  const LW = 80;
+  let isoPhase = 0;
   function drawCore(t, dt) {
     coreBuf.fill(0);
     const step60 = dt * 60;
@@ -637,74 +638,55 @@
     const targetOv = Math.max(0, Math.min(1, (temp - 1.10) / 0.35));
     curOverload = reduce ? targetOv : curOverload + (targetOv - curOverload) * Math.min(1, 1 - Math.pow(0.945, step60));
     const ov = curOverload;
-    const isCalm = temp < 0.7;
     const isKnown = audited && getVerdict() === 'known';
-    const targetEmber = (isCalm || isKnown) ? 0 : 1;
+    const targetEmber = (temp < 0.7 || isKnown) ? 0 : 1;
     emberMix = reduce ? targetEmber : emberMix + (targetEmber - emberMix) * Math.min(1, 1 - Math.pow(0.92, step60));
-    const em = emberMix;
 
-    // Fazı t*hız yerine kare kare entegre et: hız düşerken geri/deli dönüş asla olmaz!
-    const speed = 1.6 + heat * 6.5 + ov * 5.5 + (scanning ? 3.5 : 0);
-    if (!reduce) {
-      corePhase += dt * speed;
-      snowPhase += dt * (1.2 + ov * 2.2);
-      sparkPhase += dt * (1.0 + heat * 1.8 + ov * 3.0);
-    }
+    const c01 = (v) => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, k) => a + (b - a) * k;
+    const frac = (v) => v - Math.floor(v);
+    // k: deliriklik (0 sakin → 1 tam), q: arızanın şiddeti
+    const k = c01(Math.pow(heat, 1.7) * 0.78 + ov * 0.45);
+    const q = c01((k - 0.12) / 0.88);
+    if (!reduce) isoPhase += Math.min(dt, 0.05) * lerp(0.15, 1.8, k);
+    const ph = isoPhase;
+    const L = lerp(2.5, 5, k);
+    const tick = reduce ? 0 : Math.floor(t * (3 + q * 14));
+    const mixAmt = heat * emberMix;
+    const rad = lerp(33, 60, k);
+    const ox = reduce ? 0 : Math.round(Math.sin(lockShake * 28) * lockShake * 3);
+    const set2 = (x, y, col) => {
+      const px = x * 2 + ox, py = y * 2;
+      if (px < 0 || py < 0 || px + 1 >= CW || py + 1 >= CH) return;
+      const i = py * CW + px;
+      coreBuf[i] = col; coreBuf[i + 1] = col; coreBuf[i + CW] = col; coreBuf[i + CW + 1] = col;
+    };
 
-    const tickId = reduce ? 0 : ((t * 26) | 0);
-    const cx = 80 + (reduce ? 0 : Math.round(Math.sin(lockShake * 28) * lockShake * 3) + (ov > 0.06 ? Math.round((hash(tickId * 13) - 0.5) * 5 * ov) : 0));
-    const cy = 80 + (reduce ? 0 : (ov > 0.06 ? Math.round((hash(tickId * 29) - 0.5) * 3.5 * ov) : 0));
-    const R = 52;
-    const set = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < CW && y < CH) coreBuf[y * CW + x] = col; };
-    const snowReach = R * Math.min(1, ov * 1.25);
-
-    for (let bY = -R - 4; bY <= R + 4; bY++) {
-      const bandKey = ((bY + 80) >> 2) + tickId * 7;
-      const rowShift = (!reduce && ov > 0.10 && hash(bandKey) < ov * 0.38) ? Math.round((hash(bandKey + 99) - 0.5) * 18 * ov) : 0;
-      for (let a = -R - 4; a <= R + 4; a++) {
-        const ang = Math.atan2(bY, a);
-        const rWarp = (!reduce && ov > 0.05) ? Math.sin(ang * 9 + t * 17) * 3.0 * ov : 0;
-        const d = Math.hypot(a, bY) + rWarp;
-        if (d > R) continue;
-        const px = cx + a + rowShift, py = cy + bY;
-
-        if (ov > 0.03 && d < snowReach) {
-          const localFade = Math.max(0, Math.min(1, (snowReach - d) / 14)) * ov;
-          const rotA = ang + (reduce ? 0 : snowPhase);
-          const rx = Math.round(Math.cos(rotA) * d), ry = Math.round(Math.sin(rotA) * d);
-          const corrupt = hash((rx * 37 + ry * 101 + (tickId >> 1) * 17) | 0);
-          if (corrupt < localFade * 0.22) continue;
-          if (corrupt > 1 - localFade * 0.11) {
-            set(px, py, corrupt > 1 - localFade * 0.065 ? C.ink : C.hot2);
-            continue;
-          }
-        }
-
-        // B · Dönen Spiral geçişi (serin kül <-> sıcak kor)
-        const bayer = B4[((py & 3) * 4) + (px & 3)];
-        const spiral = (((ang + Math.PI) / (Math.PI * 2)) + (d / R) * 0.6 + (reduce ? 0 : t * 0.45)) % 1;
-        const localHot = Math.max(0, Math.min(1, em * 1.4 - spiral * 0.4));
-        const useEmber = em >= 0.99 || (em > 0.01 && bayer < localHot);
-
-        if (d > R - 4) {
-          const ringHot = bayer < em;
-          set(px, py, ((a + bY) & 3) === 0 ? (ringHot ? (ov > 0.55 && ((tickId + a) & 1) ? C.hot2 : C.hot) : C.steel2) : C.steel);
-        } else if (d > R - 9) {
-          set(px, py, C.bg);
-        } else {
-          const turb = Math.sin(ang * (3 + Math.round(heat * 4) + Math.round(ov * 4)) + corePhase) * (0.1 + heat * 0.35 + ov * 0.42);
-          const wave = 0.52 + 0.38 * Math.sin(d * (0.22 + heat * 0.14 + ov * 0.16) - corePhase + turb * 4);
-          const v = Math.max(0, Math.min(1, (1 - d / (R - 8)) * (0.45 + 0.65 * heat + ov * 0.22) * wave + 0.1));
-          set(px, py, tone(useEmber ? C.ember : C.calm, v, px, py));
-        }
+    for (let y = 0; y < LW; y++) {
+      const band = Math.floor(y / 6);
+      const slipOn = !reduce && q > 0.1 && hash(band * 23 + tick * 11) < q * 0.4;
+      const slip = slipOn ? hash(band + tick * 3) * 0.8 : 0;
+      const sh = slipOn ? Math.round((hash(band * 3 + tick) - 0.5) * q * 12) : 0;
+      for (let x = 0; x < LW; x++) {
+        const vg = c01((rad - Math.hypot(x - 40, y - 40)) / 7);
+        if (vg <= 0) continue;
+        const xs = x + sh;
+        const hg = Math.sin(xs * 0.06 + ph) * 0.9 + Math.sin(y * 0.075 - ph * 0.8) * 0.8 + Math.sin(xs * 0.04 - y * 0.05 + ph * 0.6) * 0.7
+          + k * k * 0.35 * Math.sin(xs * 0.13 + y * 0.11 + ph * 3) - Math.hypot(xs - 40, y - 40) * 0.025;
+        const u = hg * L + slip, fl = Math.floor(u), line = frac(u) < 0.17;
+        const flood = !line && q > 0.5 && (fl & 1) && hash(fl * 7 + tick) < (q - 0.5) * 1.2 && B4[(y & 3) * 4 + (x & 3)] < 0.5;
+        if (!line && !flood) continue;
+        const hb = c01(0.5 + hg * 0.2);
+        const v = (line ? 0.35 + 0.6 * hb : 0.2 + 0.3 * hb) * vg;
+        const pal = B4[((y + 2) & 3) * 4 + ((x + 1) & 3)] < mixAmt ? C.ember : C.calm;
+        set2(x, y, tone(pal, v, x, y));
       }
     }
 
-    const sparkCount = reduce ? 0 : Math.round(heat * 28 + ov * 24) + (scanning ? 8 : 0);
-    for (let i = 0; i < sparkCount; i++) {
-      const a = sparkPhase * (0.55 + hash(i) * 1.15) + i * 2.1;
-      const rad = R + 4 + hash(i + 11) * (18 + ov * 9);
-      set(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, i % 3 === 0 ? C.ink : C.hot2);
+    // denetim taraması: haritanın üstünden geçen kesik çizgi
+    if (scanning) {
+      const sx = Math.round(Math.min(1, (performance.now() - scanStart) / 540) * (LW - 1));
+      for (let y = 0; y < LW; y += 2) { set2(sx, y, C.hot2); set2(sx - 1, y, C.hot); }
     }
     coreCtx.putImageData(coreImg, 0, 0);
   }

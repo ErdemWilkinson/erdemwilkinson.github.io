@@ -1142,22 +1142,34 @@ html.wk .lab3d-viewport canvas {
 .dc-pill.is-hot { border-color: var(--hot); color: var(--hot); }
 .dc-pill.is-ok { border-color: var(--dc-ok); color: var(--dc-ok); }
 
+/* "Başka Soru": turuncu çerçeve + hafif kor dolgu; üzerine gelince tamamen dolar */
 .dc-mini-btn {
   font-family: var(--pix);
   font-weight: 400;
-  font-size: 10.5px;
-  padding: 4px 8px;
-  border: 1px solid var(--line-2);
-  background: var(--bg);
-  color: var(--ink-2);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  padding: 7px 13px;
+  border: 1px solid var(--hot);
+  background: rgba(237, 103, 15, 0.14);
+  color: var(--dc-hot-2, #ffa43b);
   text-transform: uppercase;
   cursor: var(--c-hov, pointer);
-  transition: border-color 0.14s, color 0.14s;
+  box-shadow: 3px 3px 0 rgba(237, 103, 15, 0.35);
+  transition: background-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.14s;
 }
 
-.dc-mini-btn:hover {
-  border-color: var(--hot);
-  color: var(--hot);
+.dc-mini-btn:hover,
+.dc-mini-btn:focus-visible {
+  background: var(--hot);
+  color: var(--hot-ink);
+  box-shadow: 1px 1px 0 rgba(237, 103, 15, 0.5);
+  transform: translate(2px, 2px);
+  outline: none;
+}
+
+.dc-mini-btn:active {
+  box-shadow: none;
+  transform: translate(3px, 3px);
 }
 
 .dc-paper {
