@@ -396,6 +396,8 @@
     'Canlı ağırlıklara asla otomatik dokunmaz; DPO çiftleri çevrimdışı eğitim + benchmark kapısı sonrası onaylanır.':
       'Never edits live weights automatically; DPO pairs require offline training + benchmark gate approval.',
     'Canlı Mekanik ↓': 'Live Mechanics ↓',
+    'ÇEK': 'PULL',
+    'KAPAT': 'CLOSE',
     'Matematik (SymPy)': 'Math (SymPy)',
     'Kod Testi (Python)': 'Code Test (Python)',
     'dreamcycle · deterministik kanıt istasyonu': 'dreamcycle · deterministic verification station',

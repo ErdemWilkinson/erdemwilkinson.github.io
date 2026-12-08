@@ -8,9 +8,13 @@
   const winEl = sec ? sec.querySelector('.dc-win') : null;
   const coreCv = document.getElementById('dream-canvas');
   const plotCv = document.getElementById('dc-plot');
-  const rootWrapEl = document.getElementById('dc-root-wrap');
-  const rootCv = document.getElementById('dc-root-cv');
-  const rootCtx = rootCv ? rootCv.getContext('2d') : null;
+  // Çekmece: istasyon dreamcycle kartının altından çekilir
+  const cardEl = document.getElementById('dc-card');
+  const slotEl = document.getElementById('dc-slot');
+  const drawerEl = document.getElementById('dc-drawer');
+  const maskCv = document.getElementById('dc-dmask');
+  const handleEl = document.getElementById('dc-handle');
+  const maskCtx = maskCv ? maskCv.getContext('2d') : null;
   if (!sec || !coreCv || !plotCv) return;
   const coreCtx = coreCv.getContext('2d');
   const plotCtx = plotCv.getContext('2d');
@@ -347,14 +351,14 @@
   const coreImg = new ImageData(new Uint8ClampedArray(coreBuf.buffer), CW, CH);
   const plotBuf = new Uint32Array(PW * PH);
   const plotImg = new ImageData(new Uint8ClampedArray(plotBuf.buffer), PW, PH);
-  const RW = rootCv ? rootCv.width : 320;
-  const RH = rootCv ? rootCv.height : 72;
-  const rootBuf = rootCtx ? new Uint32Array(RW * RH) : null;
-  const rootImg = rootCtx ? new ImageData(new Uint8ClampedArray(rootBuf.buffer), RW, RH) : null;
-  let rootInView = false;
   let secInView = true;
-  let growP = reduce ? 1 : 0;
   let winRooted = false;
+  // çekmece durumu: p = açıklık (0 kapalı, 1 açık), v = yay hızı, manual = tutamakla zorlanan hedef
+  let drawP = reduce ? 1 : 0;
+  let drawV = 0;
+  let drawManual = null;
+  let drawFull = false;
+  let maskW = 0, maskH = 0, maskBuf = null, maskImg = null;
 
   function kickMorph() {
     morphT0 = performance.now();
@@ -1092,116 +1096,97 @@
     plotCtx.putImageData(plotImg, 0, 0);
   }
 
-  // pixelart.js (drawVineBand) ile birebir aynı palet ve 3px piksel zanaatıyla
-  // dreamcycle kartından #uyku penceresine scroll ile uzayan örülü 3'lü sarmaşık geçişi
-  const V_STEM = PX('#6e2f08');
-  const V_LEAF = [PX('#b24d0a'), PX('#ed670f'), PX('#ffb98a')];
-  const V_SPARK = PX('#f6f5f1');
-
-  function drawGrowingRoots(t, dt) {
-    if (!rootCtx || !rootBuf || !rootWrapEl) return;
-    const rect = rootWrapEl.getBoundingClientRect();
-    const vh = window.innerHeight || 800;
-    const targetP = reduce ? 1 : Math.max(0.14, Math.min(1, (vh * 0.86 - rect.top) / (vh * 0.48)));
-    growP = reduce ? 1 : growP + (targetP - growP) * Math.min(1, 1 - Math.pow(0.86, dt * 60));
-
-    const nextRooted = growP > 0.84;
-    if (winEl && nextRooted !== winRooted) {
-      winRooted = nextRooted;
-      winEl.classList.toggle('is-rooted', winRooted);
-    }
-
-    rootBuf.fill(0);
-    const setR = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < RW && y < RH) rootBuf[y * RW + x] = col; };
-
-    const cx = (RW / 2) | 0;
-    const maxY = Math.floor(growP * (RH - 1));
-
-    // 1. Üst kenar (#dc-card alt sınırı) sarmaşık tutunması
-    const topSpan = Math.floor(Math.min(1, growP * 1.8) * 115);
-    for (let dx = -topSpan; dx <= topSpan; dx++) {
-      const x = cx + dx;
-      const dist = Math.abs(dx) / Math.max(1, topSpan);
-      const y = Math.round(2 + Math.sin(x * 0.19) * 1.4 + (1 - dist) * 2.5);
-      setR(x, y, V_STEM);
-      if (Math.abs(dx) % 5 === 0) {
-        const len = 2 + Math.floor(hash(x * 13) * 3);
-        for (let k = 1; k <= len; k++) {
-          const w = k < len ? 1 : 0;
-          for (let o = -w; o <= w; o++) setR(x + o, y + k, o === 0 ? V_LEAF[1] : V_LEAF[hash(x * 7 + k) < 0.25 ? 2 : 0]);
-        }
+  // Çekmece: kartın alt kenarı ekrana girdikçe yuva açılır, çekmece yaylı hareketle kayar.
+  // Kartın gölgesinde kalan üst bant 4x4 Bayer ile karanlıktan çıkar; tam açılınca birleşimde tarama geçer.
+  const MASK_S = 4;
+  function applyDrawer(p) {
+    if (!slotEl || !drawerEl || !winEl) return;
+    const H = winEl.offsetHeight;
+    const q = Math.min(1.05, Math.max(0, p));
+    slotEl.style.height = `${(H * q).toFixed(1)}px`;
+    drawerEl.style.transform = `translateY(${(-(1 - q) * H).toFixed(1)}px)`;
+    const e = Math.max(0, Math.min(1, p));
+    if (handleEl) {
+      handleEl.style.setProperty('--g', e.toFixed(3));
+      const open = e > 0.5;
+      if (handleEl.classList.contains('is-open') !== open || !handleEl.dataset.lang || handleEl.dataset.lang !== (isEN() ? 'en' : 'tr')) {
+        handleEl.classList.toggle('is-open', open);
+        handleEl.setAttribute('aria-expanded', open ? 'true' : 'false');
+        handleEl.dataset.lang = isEN() ? 'en' : 'tr';
+        const ar = handleEl.querySelector('.dc-h-ar');
+        const k = handleEl.querySelector('.dc-h-k');
+        if (ar) ar.textContent = open ? '▴' : '▾';
+        if (k) k.textContent = open ? (isEN() ? 'CLOSE' : 'KAPAT') : (isEN() ? 'PULL' : 'ÇEK');
       }
     }
+    const full = e > 0.995;
+    if (full && !drawFull && !reduce) { winEl.classList.remove('is-seam'); void winEl.offsetWidth; winEl.classList.add('is-seam'); }
+    if (!full && e < 0.9) winEl.classList.remove('is-seam');
+    drawFull = full;
+    if (full !== winRooted) { winRooted = full; winEl.classList.toggle('is-rooted', full); }
+    return { e, H };
+  }
 
-    // 2. 3 adet örülü dikey sarmaşık kolu (pixelart.js drawVineBand'in dikey ikizi)
-    for (let pass = 0; pass < 3; pass++) {
-      const ph = pass * 2.1;
-      const freq = 0.16 + pass * 0.045;
-      const swayT = reduce ? 0 : t * (0.9 + pass * 0.2);
-      for (let y = 2; y <= maxY; y++) {
-        const yn = y / (RH - 1);
-        const env = 8 + Math.pow(Math.abs(yn - 0.52) * 2, 1.5) * 26;
-        const x = Math.round(
-          cx + Math.sin(y * freq + ph + swayT * 0.6) * env * 0.55
-             + Math.sin(y * 0.06 + ph * 2.7) * env * 0.45
-        );
-        setR(x, y, V_STEM);
-        if (y % 4 === pass) {
-          const dir = (Math.floor(y / 4) % 2 === 0) ? -1 : 1;
-          const len = 3 + Math.floor(hash(y * 19 + pass * 7) * 4);
-          for (let k = 1; k <= len; k++) {
-            const wid = k < 2 ? 0 : k < len ? 1 : 0;
-            for (let o = -wid; o <= wid; o++) {
-              setR(x + dir * k, y + o, o === 0 ? V_LEAF[1] : V_LEAF[hash(y * 31 + k + pass) < 0.25 ? 2 : 0]);
-            }
-          }
-          if (hash(y * 41 + pass * 11) < 0.22) {
-            const blink = !reduce && Math.sin(t * 3.5 + y * 0.4 + pass) > 0.35;
-            setR(x + dir * (len + 1), y, blink ? V_SPARK : V_LEAF[2]);
-          }
-        }
-      }
-      if (growP < 0.98 && maxY > 4) {
-        const yn = maxY / (RH - 1);
-        const env = 8 + Math.pow(Math.abs(yn - 0.52) * 2, 1.5) * 26;
-        const tx = Math.round(cx + Math.sin(maxY * freq + ph + swayT * 0.6) * env * 0.55 + Math.sin(maxY * 0.06 + ph * 2.7) * env * 0.45);
-        setR(tx, maxY, V_SPARK);
-        setR(tx, maxY - 1, V_LEAF[2]);
+  function drawMask(e, H) {
+    if (!maskCtx) return;
+    const r = maskCv.getBoundingClientRect();
+    const w = Math.max(8, Math.round(r.width / MASK_S)), h = Math.max(8, Math.round(r.height / MASK_S));
+    if (w !== maskW || h !== maskH) {
+      maskW = w; maskH = h; maskCv.width = w; maskCv.height = h;
+      maskBuf = new Uint32Array(w * h);
+      maskImg = new ImageData(new Uint8ClampedArray(maskBuf.buffer), w, h);
+    }
+    maskBuf.fill(0);
+    if (e < 0.999) {
+      const top = ((1 - e) * H) / MASK_S;
+      const band = 64 / MASK_S + (1 - e) * (140 / MASK_S);
+      const k = 1 - e;
+      for (let y = Math.max(0, Math.floor(top)); y < Math.min(h, top + band); y++) {
+        const dens = (1 - (y - top) / band) * (0.55 + 0.6 * k);
+        for (let x = 0; x < w; x++) if (B4[(y & 3) * 4 + (x & 3)] < dens) maskBuf[y * w + x] = C.bg;
       }
     }
+    maskCtx.putImageData(maskImg, 0, 0);
+  }
 
-    // 3. Alt kenar (#uyku penceresine tutunma)
-    if (growP > 0.78) {
-      const botP = (growP - 0.78) / 0.22;
-      const botSpan = Math.floor(botP * 110);
-      for (let dx = -botSpan; dx <= botSpan; dx++) {
-        const x = cx + dx;
-        const y = RH - 3 - Math.round(Math.sin(x * 0.21) * 1.2);
-        setR(x, y, V_STEM);
-        if (Math.abs(dx) % 5 === 0) {
-          const len = 2 + Math.floor(hash(x * 23) * 3);
-          for (let k = 1; k <= len; k++) setR(x, y - k, k === 1 ? V_LEAF[1] : V_LEAF[2]);
-        }
-      }
+  function updateDrawer(dt) {
+    if (!slotEl || !cardEl) return;
+    let target;
+    if (drawManual != null) target = drawManual;
+    else {
+      const vh = window.innerHeight || 800;
+      target = Math.max(0, Math.min(1, (vh * 0.96 - cardEl.getBoundingClientRect().bottom) / (vh * 0.38)));
     }
-
-    // 4. Örülü damardan aşağı süzülen tek piksel kıvılcımlar
-    if (!reduce && maxY > 12) {
-      for (let i = 0; i < 6; i++) {
-        const sy = ((t * (22 + i * 5) + i * 13) % maxY) | 0;
-        const yn = sy / (RH - 1);
-        const env = 8 + Math.pow(Math.abs(yn - 0.52) * 2, 1.5) * 26;
-        const sx = Math.round(cx + Math.sin(sy * 0.18 + i * 2.1) * env * 0.5);
-        setR(sx, sy, i % 2 === 0 ? V_SPARK : V_LEAF[2]);
-      }
+    if (reduce) drawP = target;
+    else {
+      drawV += (target - drawP) * 150 * dt - drawV * 15 * dt;
+      drawP = Math.max(-0.02, Math.min(1.05, drawP + drawV * dt));
     }
+    const st = applyDrawer(drawP);
+    if (st) drawMask(st.e, st.H);
+  }
 
-    rootCtx.putImageData(rootImg, 0, 0);
+  if (handleEl) {
+    handleEl.addEventListener('click', () => {
+      drawManual = drawP > 0.5 ? 0 : 1;
+      if (reduce) updateDrawer(0.016);
+      ensureLoop();
+    });
+  }
+  // kart tamamen ekrandan çıkıp geri gelince tutamak kararı sıfırlanır (otomatik moda dön)
+  window.addEventListener('scroll', () => {
+    if (drawManual == null || !cardEl) return;
+    const r = cardEl.getBoundingClientRect();
+    if (r.bottom > (window.innerHeight || 800) * 1.1) drawManual = null;
+  }, { passive: true });
+  if (reduce) {
+    window.addEventListener('scroll', () => updateDrawer(0.016), { passive: true });
+    window.addEventListener('resize', () => updateDrawer(0.016));
   }
 
   function renderFrame(now, dt) {
     const t = now / 1000;
-    if (rootInView) drawGrowingRoots(t, dt);
+    updateDrawer(dt);
     if (secInView) {
       drawCore(t, dt);
       if (domain === 'code') drawCodeMatrix(now, t);
@@ -1227,13 +1212,11 @@
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       for (const ent of entries) {
-        if (ent.target === rootWrapEl) rootInView = ent.isIntersecting;
         if (ent.target === sec) secInView = ent.isIntersecting;
       }
-      inView = rootInView || secInView;
+      inView = secInView;
       if (inView) ensureLoop();
     }, { rootMargin: '160px 0px' });
-    if (rootWrapEl) io.observe(rootWrapEl);
     io.observe(sec);
   }
   document.addEventListener('visibilitychange', () => {

@@ -622,26 +622,124 @@ html.wk .lab3d-viewport canvas {
   }
 }
 
-/* dreamcycle kartından #uyku istasyonuna pixelart.js dilinde dikey sarmaşık/kök geçişi */
-.dc-root-wrap {
+/* dreamcycle · Çekmece: #uyku istasyonu dreamcycle kartının altından çekilir.
+   Yuva (dc-slot) yüksekliği ve çekmece (dc-drawer) kayması dreamcycle.js'de yaylı hareketle sürülür. */
+.dc-slot {
   position: relative;
-  display: grid;
-  place-items: center;
-  margin: -6px auto -6px;
+  z-index: 1;
   max-width: 1000px;
-  padding: 0 var(--gut, 1.25rem);
-  pointer-events: none;
-  z-index: 4;
+  margin: -1px auto 0;
+  height: 0;
+  clip-path: inset(0 -16px 0 -16px);
 }
 
-.dc-root-cv {
-  display: block;
+.dc-drawer {
+  position: relative;
+  will-change: transform;
+}
+
+.dc-dmask {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
   width: 100%;
-  aspect-ratio: 320 / 72;
-  height: auto;
-  max-height: 216px;
-  image-rendering: -webkit-optimize-contrast;
+  height: 100%;
+  pointer-events: none;
   image-rendering: pixelated;
+}
+
+.dc-drail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 6px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 22px, #463e36 22px 26px),
+    linear-gradient(90deg, #2d2722, #463e36 50%, #2d2722);
+  pointer-events: none;
+}
+
+.dc-drail.is-l { left: -9px; }
+.dc-drail.is-r { right: -9px; }
+
+.dc-win.is-seam > .win-bar {
+  position: relative;
+}
+
+.dc-win.is-seam > .win-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -2px;
+  height: 2px;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, #ffa43b, var(--hot));
+  box-shadow: 0 0 12px var(--hot);
+  animation: dc-seam 0.9s steps(18) forwards;
+}
+
+@keyframes dc-seam {
+  from { transform: translateX(-100%); opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translateX(340%); opacity: 0; }
+}
+
+.dc-handle {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: -1px auto 0;
+  padding: 0.75rem 1.1rem 0.7rem;
+  border: 0;
+  background: var(--bg-3);
+  color: var(--ink-2);
+  font-family: var(--pix);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: var(--c-hov, pointer);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px));
+  transition: background 0.15s, color 0.15s;
+}
+
+.dc-handle:hover,
+.dc-handle:focus-visible {
+  background: var(--ink);
+  color: #14100c;
+}
+
+.dc-h-ar { color: var(--hot); }
+
+.dc-h-k {
+  padding: 2px 6px;
+  background: var(--hot);
+  color: var(--hot-ink);
+}
+
+.dc-handle.is-open .dc-h-k {
+  background: var(--bg);
+  color: var(--ink-2);
+}
+
+.dc-gauge {
+  position: relative;
+  width: 44px;
+  height: 6px;
+  background: var(--bg);
+}
+
+.dc-gauge i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--g, 0) * 100%);
+  background: var(--hot);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-win.is-seam > .win-bar::after { animation: none; display: none; }
 }
 
 /* dreamcycle · Yatay Kanıt İstasyonu (#uyku · 100% tema uyumlu, scoped) */

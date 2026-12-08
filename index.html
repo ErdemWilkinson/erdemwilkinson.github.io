@@ -26,7 +26,7 @@
 <link rel="preload" href="fonts/PixelifySans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/PixelifySans-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css?v=20261202">
-<link rel="stylesheet" href="font-compat.css?v=20261207">
+<link rel="stylesheet" href="font-compat.css?v=20261208">
 <noscript><style>#boot{display:none}body.is-loading{overflow:auto}</style></noscript>
 </head>
 <body class="is-loading">
@@ -457,14 +457,15 @@
     </div>
   </section>
 
-  <!-- DREAMCYCLE · pixelart.js dilinde dikey örülü sarmaşık/kök geçişi -->
-  <div id="dc-root-wrap" class="dc-root-wrap" aria-hidden="true">
-    <canvas id="dc-root-cv" class="dc-root-cv" width="320" height="72"></canvas>
-  </div>
-
   <!-- DREAMCYCLE · Yatay Kanıt İstasyonu (Sıfır başlık tekrarı, kartın doğrudan canlı devamı) -->
   <section id="uyku" class="dc-sec">
     <div class="wrap">
+      <!-- Çekmece: istasyon dreamcycle kartının altından çekilir (kaydırınca ya da tutamakla) -->
+      <div id="dc-slot" class="dc-slot">
+      <div id="dc-drawer" class="dc-drawer">
+      <span class="dc-drail is-l" aria-hidden="true"></span>
+      <span class="dc-drail is-r" aria-hidden="true"></span>
+      <canvas id="dc-dmask" class="dc-dmask" aria-hidden="true"></canvas>
       <div class="win dc-win">
         <div class="win-bar">
           <i></i><i></i><i></i>
@@ -549,6 +550,9 @@
         </div>
         <p id="dc-lock-msg" class="dc-lock-msg" hidden>Canlı ağırlıklar kilitli — internetsiz Docker (<code>internal · read_only · UID 1000 · cap_drop: ALL · 3s</code>) içinde üretilen DPO çiftleri çevrimdışı eğitilip <code>benchmark.py</code> kapısını geçmeden asla güncellenmez.</p>
       </div>
+      </div>
+      </div>
+      <button type="button" id="dc-handle" class="dc-handle" aria-controls="dc-slot" aria-expanded="false"><span class="dc-h-ar" aria-hidden="true">▾</span><span class="dc-h-t">verifier_station.py</span><span id="dc-h-k" class="dc-h-k">ÇEK</span><span class="dc-gauge" aria-hidden="true"><i></i></span></button>
     </div>
   </section>
 
@@ -760,7 +764,7 @@
 
 <script src="i18n.js?v=20261207" defer></script>
 <script src="main.js?v=20261207" defer></script>
-<script src="dreamcycle.js?v=20261207" defer></script>
+<script src="dreamcycle.js?v=20261208" defer></script>
 <script src="ambient.js" defer></script>
 <script src="pixelart.js" defer></script>
 <script src="portrait.js" defer></script>
