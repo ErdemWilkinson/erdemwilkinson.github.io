@@ -717,11 +717,14 @@
       }
     }
     const setP = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < PW && y < PH) plotBuf[y * PW + x] = col; };
-    const seg = (x0, y0, x1, y1, col) => {
+    const segFade = (x0, y0, x1, y1, col, vis) => {
+      if (vis <= 0.01) return;
       const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
       for (let s = 0; s <= steps; s++) {
         const k = s / steps;
-        setP(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, col);
+        const px = (x0 + (x1 - x0) * k) | 0;
+        const py = (y0 + (y1 - y0) * k) | 0;
+        if (vis >= 0.99 || B4[(py & 3) * 4 + (px & 3)] < vis) setP(px, py, col);
       }
     };
 
@@ -816,10 +819,11 @@
       const top = Math.min(yL, yR), bot = Math.max(yL, yR);
       const isS = sampledMask[i] === 1, isR = recentMask[i] === 1;
 
-      if (noiseMix < 0.85) {
-        // 4x4 Bayer dokulu fark dolgusu (denetim öncesi loş, denetim sonrası canlı kor!)
+      const waveVis = Math.max(0, Math.min(1, (0.96 - noiseMix) / 0.50));
+      if (waveVis > 0.01) {
+        // 4x4 Bayer dokulu fark dolgusu (dalga çözülürken yumuşakça erir)
         if (bot - top > 2) {
-          const density = isR ? 0.85 : (isS ? 0.55 : 0.22);
+          const density = (isR ? 0.85 : (isS ? 0.55 : 0.22)) * waveVis;
           const col = isR ? C.hot2 : (isS ? C.hot : C.steel2);
           for (let y = top; y <= bot; y++) {
             if (B4[(y & 3) * 4 + (px & 3)] < density) setP(px, y, col);
@@ -827,12 +831,12 @@
         }
         const rCol = bot - top <= 2 ? C.ok : (isS ? C.hot2 : C.hot);
         if (i > 0) {
-          seg(prevPx, prevYL, px, yL, C.ink);
-          seg(prevPx, prevYR, px, yR, rCol);
+          segFade(prevPx, prevYL, px, yL, C.ink, waveVis);
+          segFade(prevPx, prevYR, px, yR, rCol, waveVis);
         }
-        setP(px, yL, C.ink);
-        setP(px, yR, rCol);
-        if (isR) {
+        if (waveVis >= 0.99 || B4[(yL & 3) * 4 + (px & 3)] < waveVis) setP(px, yL, C.ink);
+        if (waveVis >= 0.99 || B4[(yR & 3) * 4 + (px & 3)] < waveVis) setP(px, yR, rCol);
+        if (isR && waveVis > 0.35) {
           for (let dy = -2; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) {
             setP(px + dx, yL + dy, C.ink);
             setP(px + dx, yR + dy, bot - top <= 2 ? C.ok : C.hot2);
