@@ -624,7 +624,7 @@
 
   // Çekirdek · İzohips (80×80 mantıksal piksel, 2x büyütülür): kendi kendine nefes alan bir yükselti haritası.
   // Düşükte birkaç sakin eş-yükselti eğrisi; ısındıkça arazi kabarır, eğriler sıklaşır;
-  // tepede harita şerit şerit kayar, bazı katlar noktalı dolguyla taşar. Denetim sırasında tarama çizgisi geçer.
+  // tepede harita şerit şerit kayar, bazı katlar noktalı dolguyla taşar.
   const LW = 80;
   let isoPhase = 0;
   function drawCore(t, dt) {
@@ -683,11 +683,6 @@
       }
     }
 
-    // denetim taraması: haritanın üstünden geçen kesik çizgi
-    if (scanning) {
-      const sx = Math.round(Math.min(1, (performance.now() - scanStart) / 540) * (LW - 1));
-      for (let y = 0; y < LW; y += 2) { set2(sx, y, C.hot2); set2(sx - 1, y, C.hot); }
-    }
     coreCtx.putImageData(coreImg, 0, 0);
   }
 
