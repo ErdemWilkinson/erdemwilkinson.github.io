@@ -87,66 +87,183 @@
   ];
 
   // RTX 4050 Code Arena (BlossomsAI/Qwen2.5-Coder-7B-Instruct-Uncensored · Best-of-4 · 3s sandbox)
-  const CODE_ITEMS = [
+  // Sıcaklık bandına göre değişen 4×4 = 16 görev ve her birinde özgün 4×6 hata geometrisi
+  const CODE_BANDS = [
     {
-      eq: 'binary_search_first(arr, x)',
-      verdict: 'dpo',
-      temp: 75,
-      trSym: '3s Sandbox: 2 PASS + 2 FAIL → 1 on-policy DPO çifti',
-      enSym: '3s Sandbox: 2 PASS + 2 FAIL → 1 on-policy DPO pair',
-      trProbe: 'FAIL T3: binary_search_first([1,2,2,2,3], 2) → 2 != 1',
-      enProbe: 'FAIL T3: binary_search_first([1,2,2,2,3], 2) → 2 != 1',
-      rej: 'if arr[mid] == x: return mid',
-      chs: 'if arr[mid] < x: l = mid + 1 else: r = mid',
-      matrix: [[1, 1, 0, 1, 0, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 0, 1, 0], [1, 1, 1, 1, 1, 1]],
+      id: 'day', max: 48, tick: 25, verdict: 'known',
+      trRegime: 'GÜNDÜZ · 4/4 PASS', enRegime: 'DAY · 4/4 PASS',
+      items: [
+        {
+          eq: 'is_palindrome(s)',
+          trSym: '3s Sandbox: 4/4 aday 6/6 PASS → atlandı (0 çöp satır)',
+          enSym: '3s Sandbox: 4/4 candidates 6/6 PASS → skipped (0 garbage)',
+          trProbe: '4/4 PASS · model zaten biliyor · DPO yazılmadı',
+          enProbe: '4/4 PASS · model already solves it · no DPO written',
+          matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
+        },
+        {
+          eq: 'reverse_words(sentence)',
+          trSym: '3s Sandbox: tüm adaylar 6/6 geçti → çelişki yok, atlandı',
+          enSym: '3s Sandbox: all 4 passed 6/6 → no contrast, skipped',
+          trProbe: '4/4 PASS · tekdüze düşük sıcaklık · DPO gerekmiyor',
+          enProbe: '4/4 PASS · deterministic low temp · no DPO needed',
+          matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
+        },
+        {
+          eq: 'two_sum_sorted(arr, k)',
+          trSym: '3s Sandbox: 4/4 aday iki işaretçiyle geçti → atlandı',
+          enSym: '3s Sandbox: 4/4 passed with two pointers → skipped',
+          trProbe: '4/4 PASS · bilinen desen · yeni DPO çifti üretilmedi',
+          enProbe: '4/4 PASS · known pattern · no DPO pair exported',
+          matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
+        },
+        {
+          eq: 'flatten_once(nested)',
+          trSym: '3s Sandbox: 4/4 aday boş/tekil listelerde geçti → atlandı',
+          enSym: '3s Sandbox: 4/4 passed empty/single lists → skipped',
+          trProbe: '4/4 PASS · 0 hata · eğitim havuzuna eklenmedi',
+          enProbe: '4/4 PASS · 0 faults · not added to training pool',
+          matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
+        },
+      ],
     },
     {
-      eq: 'merge_intervals(iv)',
-      verdict: 'dpo',
-      temp: 85,
-      trSym: '3s Sandbox: sort() eksik aday yakalandı → DPO çifti',
-      enSym: '3s Sandbox: missing sort() caught → DPO pair exported',
-      trProbe: 'FAIL T3: merge_intervals([[5,6],[1,3]]) → sırasız girdi',
-      enProbe: 'FAIL T3: merge_intervals([[5,6],[1,3]]) → unsorted input',
-      trRej: 'res = [iv[0]]  # iv.sort() unutuldu',
-      enRej: 'res = [iv[0]]  # missing iv.sort()',
-      trChs: 'iv.sort(); res = [list(iv[0])]',
-      enChs: 'iv.sort(); res = [list(iv[0])]',
-      matrix: [[1, 1, 0, 0, 1, 0], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]],
+      id: 'mid', max: 95, tick: 75, verdict: 'dpo',
+      trRegime: 'SINIRDA · İNCE UÇ-DURUM', enRegime: 'BORDERLINE · EDGE CASES',
+      items: [
+        {
+          eq: 'binary_search_first(arr, x)',
+          trSym: '3s Sandbox: 2 PASS + 2 FAIL → 1 on-policy DPO çifti',
+          enSym: '3s Sandbox: 2 PASS + 2 FAIL → 1 on-policy DPO pair',
+          trProbe: 'FAIL T4: binary_search_first([1,2,2,2,3], 2) → 2 != 1',
+          enProbe: 'FAIL T4: binary_search_first([1,2,2,2,3], 2) → 2 != 1',
+          rej: 'if arr[mid] == x: return mid',
+          chs: 'if arr[mid] < x: l = mid + 1 else: r = mid',
+          matrix: [[1, 1, 1, 0, 1, 0], [1, 1, 1, 1, 1, 1], [1, 1, 0, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
+        },
+        {
+          eq: 'merge_intervals(iv)',
+          trSym: '3s Sandbox: sırasız girdi hatası yakalandı → DPO çifti',
+          enSym: '3s Sandbox: unsorted input fault caught → DPO pair',
+          trProbe: 'FAIL T2: merge_intervals([[5,6],[1,3]]) → sort() eksik',
+          enProbe: 'FAIL T2: merge_intervals([[5,6],[1,3]]) → missing sort()',
+          trRej: 'res = [iv[0]]  # iv.sort() unutuldu',
+          enRej: 'res = [iv[0]]  # missing iv.sort()',
+          trChs: 'iv.sort(); res = [list(iv[0])]',
+          enChs: 'iv.sort(); res = [list(iv[0])]',
+          matrix: [[1, 1, 1, 1, 1, 1], [1, 0, 1, 1, 0, 1], [1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]],
+        },
+        {
+          eq: 'longest_unique_sub(s)',
+          trSym: '3s Sandbox: sol işaretçi geri sıçradı → DPO çifti',
+          enSym: '3s Sandbox: left pointer stepped back → DPO pair',
+          trProbe: 'FAIL T5: longest_unique_sub("abba") → 3 != 2',
+          enProbe: 'FAIL T5: longest_unique_sub("abba") → 3 != 2',
+          rej: 'left = seen[ch] + 1',
+          chs: 'left = max(left, seen[ch] + 1)',
+          matrix: [[1, 1, 1, 1, 0, 0], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [0, 1, 1, 1, 0, 1]],
+        },
+        {
+          eq: 'clamp_median(nums)',
+          trSym: '3s Sandbox: çift uzunlukta ortalama kırıldı → DPO çifti',
+          enSym: '3s Sandbox: even-length average broken → DPO pair',
+          trProbe: 'FAIL T6: clamp_median([1,2,3,4]) → 3 != 2.5',
+          enProbe: 'FAIL T6: clamp_median([1,2,3,4]) → 3 != 2.5',
+          trRej: 'return nums[n // 2]  # çift uzunluk yok',
+          enRej: 'return nums[n // 2]  # misses even n',
+          trChs: 'return (nums[m-1] + nums[m]) / 2',
+          enChs: 'return (nums[m-1] + nums[m]) / 2',
+          matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 0], [1, 0, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1]],
+        },
+      ],
     },
     {
-      eq: 'lru_cache_evict(cache, key)',
-      verdict: 'dpo',
-      temp: 95,
-      trSym: '3s Sandbox: 1 PASS + 3 FAIL (pass@4 kurtardı!) → DPO',
-      enSym: '3s Sandbox: 1 PASS + 3 FAIL (saved by pass@4!) → DPO',
-      trProbe: 'FAIL T2: popitem(last=True) en yeniyi sildi (en eski gerek)',
-      enProbe: 'FAIL T2: popitem(last=True) evicted newest (expected LRU)',
-      trRej: 'cache.popitem(last=True)',
-      enRej: 'cache.popitem(last=True)',
-      trChs: 'cache.popitem(last=False)  # en eski',
-      enChs: 'cache.popitem(last=False)  # least recent',
-      matrix: [[1, 0, 1, 0, 1, 0], [1, 0, 0, 1, 0, 0], [1, 1, 0, 0, 1, 0], [1, 1, 1, 1, 1, 1]],
+      id: 'night', max: 132, tick: 120, verdict: 'dpo',
+      trRegime: 'GECE · KARIŞIK ÇIKTI', enRegime: 'NIGHT · MIXED OUTPUT',
+      items: [
+        {
+          eq: 'lru_cache_evict(cache, key)',
+          trSym: '3s Sandbox: 1 PASS + 3 FAIL (pass@4 kurtardı!) → DPO',
+          enSym: '3s Sandbox: 1 PASS + 3 FAIL (saved by pass@4!) → DPO',
+          trProbe: 'FAIL T2: popitem(last=True) en yeniyi sildi (en eski gerek)',
+          enProbe: 'FAIL T2: popitem(last=True) evicted newest (expected LRU)',
+          trRej: 'cache.popitem(last=True)',
+          enRej: 'cache.popitem(last=True)',
+          trChs: 'cache.popitem(last=False)  # en eski',
+          enChs: 'cache.popitem(last=False)  # least recent',
+          matrix: [[1, 0, 1, 0, 1, 0], [1, 0, 0, 1, 0, 0], [1, 1, 0, 0, 1, 0], [1, 1, 1, 1, 1, 1]],
+        },
+        {
+          eq: 'top_k_frequent(nums, k)',
+          trSym: '3s Sandbox: 1/4 aday eşitlik kırılımını geçti → DPO',
+          enSym: '3s Sandbox: 1/4 passed tie-break order → DPO',
+          trProbe: 'FAIL T4: eşit frekansta deterministik sıralama bozuk',
+          enProbe: 'FAIL T4: non-deterministic tie-break on equal counts',
+          rej: 'sorted(cnt, key=cnt.get)[:k]',
+          chs: 'sorted(cnt, key=lambda x: (-cnt[x], x))[:k]',
+          matrix: [[1, 1, 1, 1, 1, 1], [0, 1, 0, 0, 1, 0], [1, 1, 0, 0, 0, 1], [1, 0, 1, 0, 0, 0]],
+        },
+        {
+          eq: 'parse_semver(ver)',
+          trSym: '3s Sandbox: ön-ek & metin karşılaştırması kırıldı → DPO',
+          enSym: '3s Sandbox: string compare failed "1.10" < "1.2" → DPO',
+          trProbe: 'FAIL T3: "1.10.0" > "1.2.0" string sıralamada başarısız',
+          enProbe: 'FAIL T3: "1.10.0" > "1.2.0" failed string comparison',
+          rej: 'return tuple(ver.split("."))',
+          chs: 'return tuple(int(p) for p in ver.split("."))',
+          matrix: [[1, 0, 0, 1, 0, 0], [1, 1, 0, 0, 0, 1], [1, 1, 1, 1, 1, 1], [0, 0, 1, 0, 1, 0]],
+        },
+        {
+          eq: 'spiral_order(matrix)',
+          trSym: '3s Sandbox: 1×N ve N×1 matriste çift gezinti → DPO',
+          enSym: '3s Sandbox: double-visit on 1×N & N×1 matrices → DPO',
+          trProbe: 'FAIL T5: [[1,2,3]] tek satırda sondan geri döndü',
+          enProbe: 'FAIL T5: [[1,2,3]] walked back on single-row input',
+          trRej: 'res += mat[bot][::-1]  # top<=bot yok',
+          enRej: 'res += mat[bot][::-1]  # no top<=bot',
+          trChs: 'if top <= bot: res += mat[bot][::-1]',
+          enChs: 'if top <= bot: res += mat[bot][::-1]',
+          matrix: [[0, 1, 1, 0, 0, 1], [1, 1, 1, 1, 1, 1], [1, 0, 0, 1, 0, 0], [1, 1, 0, 0, 0, 0]],
+        },
+      ],
     },
     {
-      eq: 'is_palindrome(s)',
-      verdict: 'known',
-      temp: 30,
-      trSym: '3s Sandbox: 4/4 aday 6/6 PASS → atlandı (0 çöp satır)',
-      enSym: '3s Sandbox: 4/4 candidates 6/6 PASS → skipped (0 garbage)',
-      trProbe: '4/4 PASS · model zaten biliyor · DPO yazılmadı',
-      enProbe: '4/4 PASS · model already solves it · no DPO written',
-      matrix: [[1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1]],
-    },
-    {
-      eq: 'regex_backtrack(pattern, s)',
-      verdict: 'noise',
-      temp: 142,
-      trSym: '3s Sandbox: 0/4 PASS (3s timeout) → elendi, sentetik yok',
-      enSym: '3s Sandbox: 0/4 PASS (3s timeout) → discarded, no synthetic',
-      trProbe: 'SIGKILL · 3s hard timeout (0/4 aday geçti · 0 çöp)',
-      enProbe: 'SIGKILL · 3s hard timeout (0/4 passed · 0 garbage)',
-      matrix: [[1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
+      id: 'noise', max: 200, tick: 145, verdict: 'noise',
+      trRegime: 'AŞIRI · 0/4 ÇÖP', enRegime: 'EXTREME · 0/4 DROP',
+      items: [
+        {
+          eq: 'regex_backtrack(pattern, s)',
+          trSym: '3s Sandbox: 0/4 PASS (3s timeout) → elendi, sentetik yok',
+          enSym: '3s Sandbox: 0/4 PASS (3s timeout) → discarded, no synthetic',
+          trProbe: 'SIGKILL · 3s hard timeout (0/4 aday geçti · 0 çöp)',
+          enProbe: 'SIGKILL · 3s hard timeout (0/4 passed · 0 garbage)',
+          matrix: [[1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
+        },
+        {
+          eq: 'quickselect_kth(arr, k)',
+          trSym: '3s Sandbox: 0/4 PASS (RecursionError / sonsuz pivot) → elendi',
+          enSym: '3s Sandbox: 0/4 PASS (RecursionError / infinite pivot) → dropped',
+          trProbe: 'RecursionError · pivot bölünmedi (0/4 PASS · elendi)',
+          enProbe: 'RecursionError · pivot stuck (0/4 PASS · discarded)',
+          matrix: [[0, 0, 1, 0, 0, 0], [1, 0, 0, 0, 1, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0]],
+        },
+        {
+          eq: 'dijkstra_shortest(g, src)',
+          trSym: '3s Sandbox: 0/4 PASS (NameError / eksik import) → elendi',
+          enSym: '3s Sandbox: 0/4 PASS (NameError / missing import) → dropped',
+          trProbe: 'NameError: heapq tanımsız · sentetik tamir yasak',
+          enProbe: 'NameError: heapq undefined · no synthetic patching',
+          matrix: [[0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]],
+        },
+        {
+          eq: 'eval_rpn(tokens)',
+          trSym: '3s Sandbox: 0/4 PASS (ZeroDivision / SyntaxError) → elendi',
+          enSym: '3s Sandbox: 0/4 PASS (ZeroDivision / SyntaxError) → dropped',
+          trProbe: 'SyntaxError & ZeroDivisionError · 0/4 aday → atıldı',
+          enProbe: 'SyntaxError & ZeroDivisionError · 0/4 → discarded',
+          matrix: [[1, 0, 0, 1, 0, 0], [0, 0, 0, 0, 0, 0], [0, 1, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0]],
+        },
+      ],
     },
   ];
 
@@ -181,9 +298,12 @@
   const lockMsgEl = document.getElementById('dc-lock-msg');
 
   const isEN = () => (window.i18n && window.i18n.lang === 'en') || document.documentElement.lang === 'en';
-  const getBand = () => BANDS.find((b) => tempVal <= b.max) || BANDS[3];
-  const getItem = () => (domain === 'code' ? CODE_ITEMS[qIdx % CODE_ITEMS.length] : getBand().items[qIdx % getBand().items.length]);
-  const getVerdict = () => (domain === 'code' ? getItem().verdict : getBand().verdict);
+  const getBand = () => {
+    const list = domain === 'code' ? CODE_BANDS : BANDS;
+    return list.find((b) => tempVal <= b.max) || list[3];
+  };
+  const getItem = () => getBand().items[qIdx % getBand().items.length];
+  const getVerdict = () => getBand().verdict;
 
   let domain = 'math'; // 'math' | 'code'
   let tempVal = 120;
@@ -204,6 +324,7 @@
   let morphT0 = 0;
   let hoverNormX = null;
   let hoverRow = -1;
+  let hoverCol = -1;
   let lastProbeTxt = '';
   let lastProbeCls = '';
   let inView = true;
@@ -277,7 +398,7 @@
     const it = getItem();
     const v = getVerdict();
     const tv = (tempVal / 100).toFixed(2);
-    const totalQ = isCode ? CODE_ITEMS.length : b.items.length;
+    const totalQ = b.items.length;
 
     if (domMathBtn) { domMathBtn.classList.toggle('is-on', !isCode); domMathBtn.setAttribute('aria-selected', String(!isCode)); }
     if (domCodeBtn) { domCodeBtn.classList.toggle('is-on', isCode); domCodeBtn.setAttribute('aria-selected', String(isCode)); }
@@ -287,7 +408,7 @@
     if (tvalEl) tvalEl.textContent = tv;
     if (metaEl) metaEl.textContent = en ? `TEMP ${tv} · AWAITING AUDIT` : `TEMP ${tv} · DENETİM BEKLİYOR`;
     if (regimeEl) {
-      regimeEl.textContent = isCode ? (en ? 'CODE ARENA · BEST-OF-4' : 'CODE ARENA · BEST-OF-4') : (en ? b.enRegime : b.trRegime);
+      regimeEl.textContent = en ? b.enRegime : b.trRegime;
       regimeEl.className = 'dc-pill ' + (v === 'known' ? 'is-ok' : v === 'dpo' ? 'is-hot' : '');
     }
     updateTicks(b);
@@ -313,7 +434,7 @@
       ? (en ? 'BEST-OF-4 · 4 CANDIDATES × 6 UNIT TESTS' : 'BEST-OF-4 · 4 ADAY × 6 BİRİM TESTİ')
       : (en ? '100-VALUE CROSS-CHECK (LHS vs RHS)' : '100 FARKLI SAYIDA SAĞLAMA (SOL vs SAĞ)');
     if (legendEl) legendEl.innerHTML = isCode
-      ? `<em style="color:var(--dc-ok)">■ PASS</em> · <em class="lg-r">■ FAIL</em>`
+      ? `<em style="color:var(--dc-ok)">━━ PASS</em> · <em class="lg-r">▞▚ FAIL</em>`
       : (en ? '<em class="lg-l">— LHS</em> · <em class="lg-r">— RHS (MODEL)</em>' : '<em class="lg-l">— SOL</em> · <em class="lg-r">— SAĞ (MODEL)</em>');
     if (probeKEl) probeKEl.textContent = isCode ? (en ? 'UNIT TEST LOG' : 'BİRİM TEST GÜNLÜĞÜ') : (en ? 'HOVER TO PICK x' : 'FAREYLE x SEÇ');
     if (dpoEl) dpoEl.hidden = true;
@@ -395,7 +516,7 @@
       tempVal = Number(e.target.value);
       syncSliderPos();
       const b = getBand();
-      if (domain === 'math' && b.id !== lastBandId) {
+      if (b.id !== lastBandId) {
         lastBandId = b.id;
         qIdx = 0;
         syncUI(true);
@@ -431,16 +552,8 @@
       tempVal = Number(btn.dataset.temp);
       syncSliderPos();
       lastBandId = getBand().id;
-      if (domain === 'math') {
-        qIdx = 0;
-        syncUI(true);
-      } else {
-        const tv = (tempVal / 100).toFixed(2);
-        if (sliderEl) sliderEl.value = String(tempVal);
-        if (tvalEl) tvalEl.textContent = tv;
-        updateTicks(getBand());
-        if (reduce) renderFrame(performance.now(), 0.016);
-      }
+      qIdx = 0;
+      syncUI(true);
     });
   }
 
@@ -449,6 +562,7 @@
       if (domain === 'math') return;
       domain = 'math';
       qIdx = 0;
+      lastBandId = getBand().id;
       syncUI(true);
     });
   }
@@ -457,7 +571,6 @@
       if (domain === 'code') return;
       domain = 'code';
       qIdx = 0;
-      tempVal = CODE_ITEMS[0].temp;
       lastBandId = getBand().id;
       syncUI(true);
     });
@@ -466,10 +579,6 @@
   if (nextBtn) {
     nextBtn.addEventListener('click', () => {
       qIdx++;
-      if (domain === 'code') {
-        tempVal = CODE_ITEMS[qIdx % CODE_ITEMS.length].temp;
-        lastBandId = getBand().id;
-      }
       syncUI(true);
     });
   }
@@ -490,11 +599,14 @@
     hoverNormX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
     const ny = Math.max(0, Math.min(0.999, (e.clientY - r.top) / r.height));
     hoverRow = Math.floor(ny * 4);
+    const px = hoverNormX * PW;
+    hoverCol = px >= 32 ? Math.min(5, Math.floor((px - 32) / 52)) : -1;
     if (reduce) renderFrame(performance.now(), 0.016);
   };
   const clearPointer = () => {
     hoverNormX = null;
     hoverRow = -1;
+    hoverCol = -1;
     if (reduce) renderFrame(performance.now(), 0.016);
   };
   plotCv.addEventListener('pointermove', setPointer);
@@ -742,17 +854,16 @@
     plotCtx.putImageData(plotImg, 0, 0);
   }
 
-  // Kod Testi (Python Best-of-4 · 4 Aday x 6 Birim Test Matrisi)
+  // Kod Testi (Python Best-of-4 · Sezgisel Sinyal Hattı & Kırık Devre Matrisi)
   function drawCodeMatrix(now, t) {
     const it = getItem();
+    const v = getVerdict();
     const en = isEN();
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) plotBuf[y * PW + x] = (x % 36 === 0 || y % 44 === 0) ? C.bg2 : C.bg;
     const setP = (x, y, col) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < PW && y < PH) plotBuf[y * PW + x] = col; };
     const rectP = (x0, y0, w, h, col) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) setP(x, y, col); };
-    const seg = (x0, y0, x1, y1, col) => {
-      const steps = Math.max(1, Math.abs(x1 - x0), Math.abs(y1 - y0));
-      for (let s = 0; s <= steps; s++) { const k = s / steps; setP(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, col); }
-    };
+    const hLine = (x0, x1, y, col) => { for (let x = x0; x <= x1; x++) setP(x, y, col); };
+    const vLine = (x, y0, y1, col) => { for (let y = y0; y <= y1; y++) setP(x, y, col); };
 
     const scanP = scanning ? Math.min(1, (now - scanStart) / 540) : (audited ? 1 : 0);
     const totalDone = Math.floor(scanP * 24);
@@ -762,35 +873,133 @@
     }
 
     const cellW = 46, cellH = 26, gx = 32, gy = 18, gapX = 6, gapY = 12;
-    const activePulse = reduce ? 0 : ((Math.sin(t * 8) + 1) * 0.5);
+    const activePulse = reduce ? 0 : ((Math.sin(t * 9) + 1) * 0.5);
+    const tick = reduce ? 0 : ((t * 14) | 0);
+
     for (let r = 0; r < 4; r++) {
       const y = gy + r * (cellH + gapY);
+      const midY = y + (cellH >> 1);
       const isRowHov = hoverRow === r;
-      // Sol aday göstergesi (4 kare çubuk)
-      rectP(10, y + 6, 12, 14, isRowHov ? C.ink : C.steel2);
-      rectP(12, y + 8, 8, 10, it.matrix[r].every(Boolean) && audited ? C.ok : (audited ? C.hot : C.bg));
+      const rowAllPass = it.matrix[r].every(Boolean);
+      const rowDone = totalDone >= (r + 1) * 6;
+
+      // Sol aday göstergesi: bütün satır temizse kilitli adaçayı çubuğu, kırıksa parçalı kor köşeler
+      if (rowDone && rowAllPass) {
+        rectP(9, y + 5, 13, 16, C.ok);
+        rectP(11, y + 7, 9, 12, C.bg);
+        rectP(13, y + 9, 5, 8, C.ok);
+        rectP(14, y + 12, 3, 2, C.ink);
+        hLine(22, gx - 1, midY, C.ok);
+        hLine(22, gx - 1, midY - 1, C.ok);
+      } else if (rowDone) {
+        // Kırık kor köşeleri
+        hLine(9, 13, y + 5, C.hot); hLine(17, 21, y + 5, C.hot);
+        hLine(9, 13, y + 20, C.hot); hLine(17, 21, y + 20, C.hot);
+        vLine(9, y + 5, y + 9, C.hot); vLine(9, y + 16, y + 20, C.hot);
+        vLine(21, y + 5, y + 9, C.hot); vLine(21, y + 16, y + 20, C.hot);
+        rectP(14, y + 12, 3, 2, (tick + r) % 3 === 0 ? C.hot2 : C.hot);
+        hLine(22, 26, midY, C.steel);
+      } else {
+        rectP(10, y + 6, 12, 14, isRowHov ? C.ink : C.steel2);
+        rectP(12, y + 8, 8, 10, C.bg);
+        rectP(15, y + 12, 2, 2, isRowHov ? C.hot2 : C.steel2);
+        hLine(22, gx - 1, midY, C.steel);
+      }
+
       for (let c = 0; c < 6; c++) {
         const idx = r * 6 + c;
         const x = gx + c * (cellW + gapX);
         const done = idx < totalDone;
         const running = scanning && idx === totalDone;
         const ok = it.matrix[r][c] === 1;
-        const borderCol = running ? C.hot2 : (done ? (ok ? C.ok : C.hot) : (isRowHov ? C.steel2 : C.steel));
-        rectP(x, y, cellW, cellH, borderCol);
-        rectP(x + 2, y + 2, cellW - 4, cellH - 4, C.bg);
-        if (done) {
-          for (let py = y + 3; py < y + cellH - 3; py++) for (let px = x + 3; px < x + cellW - 3; px++) {
-            if (B4[(py & 3) * 4 + (px & 3)] < (ok ? 0.42 : 0.52)) setP(px, py, ok ? C.ok : C.hot);
+        const isCellHov = isRowHov && hoverCol === c;
+
+        // Hücreler arası sinyal köprüsü
+        if (c > 0) {
+          const prevOk = it.matrix[r][c - 1] === 1;
+          const linkCol = done && ok && prevOk ? C.ok : (done ? C.steel : C.bg2);
+          hLine(x - gapX, x - 1, midY, linkCol);
+          if (done && ok && prevOk) hLine(x - gapX, x - 1, midY - 1, C.ok);
+        }
+
+        if (done && ok) {
+          // PASS · Sakin, kapalı, kesintisiz kilitli sinyal hattı (tik işareti yok, saf his!)
+          const frameCol = isCellHov ? C.ink : C.ok;
+          hLine(x, x + cellW - 1, y, frameCol);
+          hLine(x, x + cellW - 1, y + cellH - 1, frameCol);
+          vLine(x, y, y + cellH - 1, frameCol);
+          vLine(x + cellW - 1, y, y + cellH - 1, frameCol);
+          rectP(x + 1, y + 1, cellW - 2, cellH - 2, C.bg);
+
+          // Hafif Bayer adaçayı zemin + ortada kesintisiz parlak sinyal rayı
+          for (let py = y + 3; py < y + cellH - 3; py++) {
+            for (let px = x + 3; px < x + cellW - 3; px++) {
+              if (B4[(py & 3) * 4 + (px & 3)] < (isCellHov ? 0.30 : 0.18)) setP(px, py, C.ok);
+            }
           }
-          if (ok) {
-            seg(x + 17, y + 13, x + 21, y + 17, C.ink);
-            seg(x + 21, y + 17, x + 29, y + 9, C.ink);
+          // Kesintisiz kilitli sinyal hattı (soldan sağa bütün)
+          hLine(x + 2, x + cellW - 3, midY - 2, C.ok);
+          hLine(x + 2, x + cellW - 3, midY - 1, C.ink);
+          hLine(x + 2, x + cellW - 3, midY, C.ink);
+          hLine(x + 2, x + cellW - 3, midY + 1, C.ok);
+          // Merkez kilit düğümü (3x6 dikey kristal çentik)
+          rectP(x + (cellW >> 1) - 1, midY - 4, 3, 8, C.ok);
+          rectP(x + (cellW >> 1), midY - 3, 1, 6, C.ink);
+        } else if (done && !ok) {
+          // FAIL · Parçalı kor köşeleri + çapraz parazit tarama + kopmuş/kıvılcımlı sinyal (X yok, saf arıza hissi!)
+          const brCol = isCellHov ? C.hot2 : C.hot;
+          rectP(x, y, cellW, cellH, C.bg);
+          // Kırık üst/alt köşe kelepçeleri (ortası açık/kopuk)
+          hLine(x, x + 11, y, brCol); hLine(x + cellW - 12, x + cellW - 1, y, brCol);
+          hLine(x, x + 11, y + cellH - 1, brCol); hLine(x + cellW - 12, x + cellW - 1, y + cellH - 1, brCol);
+          vLine(x, y, y + 7, brCol); vLine(x, y + cellH - 8, y + cellH - 1, brCol);
+          vLine(x + cellW - 1, y, y + 7, brCol); vLine(x + cellW - 1, y + cellH - 8, y + cellH - 1, brCol);
+
+          // Çapraz tehlike/parazit Bayer dokusu
+          for (let py = y + 3; py < y + cellH - 3; py++) {
+            for (let px = x + 3; px < x + cellW - 3; px++) {
+              if (((px + py) % 6) < 2 && B4[(py & 3) * 4 + (px & 3)] < 0.56) {
+                setP(px, py, C.hot);
+              }
+            }
+          }
+          // Soldan gelip ortada kopan/sıçrayan sinyal hattı + canlı kıvılcım aralığı
+          const midX = x + (cellW >> 1);
+          const jitter = reduce ? 0 : (hash(idx * 19 + tick) > 0.65 ? (hash(idx * 7 + tick) > 0.5 ? 1 : -1) : 0);
+          hLine(x + 3, midX - 7, midY, C.hot2);
+          hLine(x + 3, midX - 7, midY - 1, C.hot);
+          // Kopuş dikey sıçraması
+          vLine(midX - 7, midY - 5 + jitter, midY + 4 + jitter, C.hot2);
+          setP(midX - 6, midY - 4 + jitter, C.ink);
+          // Sağ tarafta ölü/düşmüş hat parçası
+          hLine(midX + 6, x + cellW - 4, midY + 3, C.steel2);
+          // Kıvılcım parçacıkları (boşlukta)
+          if (reduce || ((tick + idx) & 1) === 0) {
+            setP(midX - 2, midY - 2 + jitter, C.ink);
+            setP(midX + 1, midY + 2 - jitter, C.hot2);
           } else {
-            seg(x + 17, y + 8, x + 29, y + 18, C.ink);
-            seg(x + 29, y + 8, x + 17, y + 18, C.ink);
+            setP(midX, midY - 3, C.hot2);
+            setP(midX - 1, midY + 1, C.ink);
           }
         } else if (running) {
-          rectP(x + 4, y + 4, Math.floor((cellW - 8) * (0.35 + 0.65 * activePulse)), cellH - 8, C.hot2);
+          // Tarama anı: kor ışıklı adımlı dolum + beyaz tarayıcı çubuğu
+          hLine(x, x + cellW - 1, y, C.hot2);
+          hLine(x, x + cellW - 1, y + cellH - 1, C.hot2);
+          vLine(x, y, y + cellH - 1, C.hot2);
+          vLine(x + cellW - 1, y, y + cellH - 1, C.hot2);
+          rectP(x + 2, y + 2, cellW - 4, cellH - 4, C.bg);
+          const fillW = Math.max(4, Math.floor((cellW - 8) * (0.28 + 0.72 * activePulse)));
+          rectP(x + 4, y + 5, fillW, cellH - 10, C.hot);
+          vLine(x + 4 + fillW - 1, y + 4, y + cellH - 5, C.ink);
+        } else {
+          // Bekleme slotu: temiz koyu yuva + merkez bekleme noktası
+          const slotCol = isCellHov ? C.ink2 : (isRowHov ? C.steel2 : C.steel);
+          hLine(x, x + cellW - 1, y, slotCol);
+          hLine(x, x + cellW - 1, y + cellH - 1, slotCol);
+          vLine(x, y, y + cellH - 1, slotCol);
+          vLine(x + cellW - 1, y, y + cellH - 1, slotCol);
+          rectP(x + 1, y + 1, cellW - 2, cellH - 2, C.bg2);
+          rectP(x + (cellW >> 1) - 1, midY - 1, 2, 2, isCellHov ? C.hot2 : C.steel2);
         }
       }
     }
@@ -800,13 +1009,21 @@
     if (audited) {
       if (hoverRow >= 0 && hoverRow < 4) {
         const row = it.matrix[hoverRow], passN = row.filter(Boolean).length;
-        nextTxt = en
-          ? `CANDIDATE #${hoverRow + 1}: ${passN}/6 ${passN === 6 ? 'PASS (chosen)' : 'FAIL (rejected)'}`
-          : `ADAY #${hoverRow + 1}: ${passN}/6 ${passN === 6 ? 'PASS (chosen)' : 'FAIL (rejected)'}`;
-        nextCls = 'dc-probe-val ' + (passN === 6 ? 'is-ok' : 'is-hot');
+        if (hoverCol >= 0 && hoverCol < 6) {
+          const cOk = row[hoverCol] === 1;
+          nextTxt = en
+            ? `CANDIDATE #${hoverRow + 1} · T${hoverCol + 1}: ${cOk ? 'PASS (signal intact)' : 'FAIL (fault / severed)'} · ${passN}/6`
+            : `ADAY #${hoverRow + 1} · T${hoverCol + 1}: ${cOk ? 'PASS (hat bütün)' : 'FAIL (kopuk / hata)'} · ${passN}/6`;
+          nextCls = 'dc-probe-val ' + (cOk ? 'is-ok' : 'is-hot');
+        } else {
+          nextTxt = en
+            ? `CANDIDATE #${hoverRow + 1}: ${passN}/6 ${passN === 6 ? 'PASS (chosen)' : 'FAIL (rejected)'}`
+            : `ADAY #${hoverRow + 1}: ${passN}/6 ${passN === 6 ? 'PASS (chosen)' : 'FAIL (rejected)'}`;
+          nextCls = 'dc-probe-val ' + (passN === 6 ? 'is-ok' : 'is-hot');
+        }
       } else {
         nextTxt = en ? it.enProbe : it.trProbe;
-        nextCls = 'dc-probe-val ' + (it.verdict === 'known' ? 'is-ok' : 'is-hot');
+        nextCls = 'dc-probe-val ' + (v === 'known' ? 'is-ok' : 'is-hot');
       }
     }
     if (probeEl && (nextTxt !== lastProbeTxt || nextCls !== lastProbeCls)) {
