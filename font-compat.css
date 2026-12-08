@@ -1182,6 +1182,11 @@ html.wk .lab3d-viewport canvas {
   line-height: 1.45;
 }
 
+.dc-dpo[hidden],
+.dc-lock-msg[hidden] {
+  display: none;
+}
+
 .dc-dpo {
   border-top: 1px dashed var(--line-2);
   padding-top: 9px;

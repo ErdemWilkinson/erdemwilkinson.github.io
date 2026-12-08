@@ -336,10 +336,11 @@
   const curYR = new Float32Array(100).fill(PH / 2);
   const velYL = new Float32Array(100);
   const velYR = new Float32Array(100);
-  const plotSparks = Array.from({ length: 20 }, (_, i) => ({
-    x: 14 + hash(i * 7) * (PW - 28),
-    y: 12 + hash(i * 13) * (PH - 24),
-    vy: 20 + hash(i * 19) * 32,
+  const plotSparks = Array.from({ length: 36 }, (_, i) => ({
+    x: 10 + hash(i * 7) * (PW - 20),
+    y: 10 + hash(i * 13) * (PH - 20),
+    vx: (hash(i * 23) - 0.5) * 14,
+    vy: 14 + hash(i * 19) * 28,
   }));
 
   const coreBuf = new Uint32Array(CW * CH);
@@ -724,14 +725,39 @@
       }
     };
 
-    const targetNoise = it.noise ? 1 : 0;
+    const temp = tempVal / 100;
+    const preNoise = Math.max(0, Math.min(1, (temp - 1.0) / 0.33));
+    const fullRamp = Math.max(0, Math.min(1, (temp - 1.33) / 0.12));
+    const targetNoise = it.noise ? (0.58 + fullRamp * 0.42) : (Math.pow(preNoise, 1.75) * 0.36);
     noiseMix = reduce ? targetNoise : noiseMix + (targetNoise - noiseMix) * Math.min(1, 1 - Math.pow(0.915, step60));
-    if (noiseMix > 0.02) {
-      const thr = 1 - noiseMix * 0.24;
-      const nTick = reduce ? 0 : ((t * 30) | 0);
-      for (let y = 8; y < PH - 8; y++) for (let x = 8; x < PW - 8; x++) {
-        const r = hash(((x * 23 + y * 97 + nTick) | 0));
-        if (r > thr) setP(x, y, r > 0.93 ? C.hot : C.mute);
+    if (noiseMix > 0.012) {
+      const nTick = reduce ? 0 : ((t * (16 + noiseMix * 16)) | 0);
+      const isFull = it.noise;
+      for (let y = 6; y < PH - 6; y++) {
+        const ey = Math.abs(y / PH - 0.5) * 2;
+        const ey2 = ey * ey;
+        for (let x = 6; x < PW - 6; x++) {
+          const ex = Math.abs(x / PW - 0.5) * 2;
+          const edgeW = isFull ? 1 : (0.24 + 0.76 * Math.max(ex * ex, ey2));
+          const thr = 1 - noiseMix * 0.24 * edgeW;
+          const r = hash(((x * 23 + y * 97 + nTick) | 0));
+          if (r > thr) {
+            const col = r > 0.988 ? C.hot2 : (r > 0.935 ? C.hot : (r > 0.86 ? C.mute : C.steel2));
+            setP(x, y, col);
+          }
+        }
+      }
+      // Gürültü eşiğine yaklaşırken (1.18–1.32) nadir 1px yatay parazit çizgileri
+      if (!isFull && !reduce && preNoise > 0.55) {
+        const lineCount = Math.round((preNoise - 0.55) * 7);
+        for (let k = 0; k < lineCount; k++) {
+          const sy = 10 + Math.floor(hash(nTick * 11 + k * 37) * (PH - 20));
+          const sx = 10 + Math.floor(hash(nTick * 17 + k * 53) * (PW - 48));
+          const slen = 6 + Math.floor(hash(nTick * 29 + k * 13) * 18 * preNoise);
+          for (let dx = 0; dx < slen; dx++) {
+            if (((dx + nTick) & 1) === 0) setP(sx + dx, sy, dx % 4 === 0 ? C.hot2 : C.hot);
+          }
+        }
       }
     }
 
@@ -817,11 +843,21 @@
       if (i === probeIdx) { pXVal = xv; pLVal = vL; pRVal = vR; pPx = px; pYL = yL; pYR = yR; }
     }
 
-    if (!reduce && b.verdict === 'dpo' && audited && noiseMix < 0.5) {
-      for (const s of plotSparks) {
-        s.y -= s.vy * dt;
-        if (s.y < 6) { s.y = PH - 10; s.x = 14 + Math.random() * (PW - 28); }
-        setP(s.x, s.y, (s.x | 0) % 2 ? C.hot : C.hot2);
+    const activeSparks = reduce ? 0
+      : (b.verdict === 'dpo' && audited && !it.noise) ? 20
+      : (!it.noise && preNoise > 0.08) ? Math.round(preNoise * 32)
+      : 0;
+    if (activeSparks > 0) {
+      for (let i = 0; i < activeSparks; i++) {
+        const s = plotSparks[i];
+        s.y -= s.vy * dt * (0.65 + preNoise * 0.6);
+        s.x += s.vx * dt;
+        if (s.y < 6) { s.y = PH - 8; s.x = 10 + hash(((i * 31 + (t * 60)) | 0)) * (PW - 20); }
+        if (s.x < 8) s.x = PW - 10;
+        if (s.x > PW - 8) s.x = 10;
+        const sc = i % 5 === 0 ? C.ink : (i % 3 === 0 ? C.hot2 : (i % 2 === 0 ? C.hot : C.mute));
+        setP(s.x, s.y, sc);
+        if (preNoise > 0.65 && (i & 3) === 0) setP(s.x + 1, s.y, C.hot);
       }
     }
 
@@ -875,6 +911,23 @@
     const cellW = 46, cellH = 26, gx = 32, gy = 18, gapX = 6, gapY = 12;
     const activePulse = reduce ? 0 : ((Math.sin(t * 9) + 1) * 0.5);
     const tick = reduce ? 0 : ((t * 14) | 0);
+
+    // Gürültü eşiğine yaklaşırken arka planda kenarlardan içeri sızan ince statik partiküller
+    const temp = tempVal / 100;
+    const preNoise = Math.max(0, Math.min(1, (temp - 1.0) / 0.35));
+    if (preNoise > 0.08) {
+      const nTick = reduce ? 0 : ((t * (14 + preNoise * 12)) | 0);
+      const baseD = Math.pow(preNoise, 1.55) * 0.14;
+      for (let y = 4; y < PH - 4; y += 2) {
+        const ey = Math.abs(y / PH - 0.5) * 2;
+        for (let x = 4; x < PW - 4; x += 2) {
+          const ex = Math.abs(x / PW - 0.5) * 2;
+          const thr = 1 - baseD * (0.2 + 0.8 * Math.max(ex * ex, ey * ey));
+          const r = hash(((x * 29 + y * 83 + nTick) | 0));
+          if (r > thr) setP(x, y, r > 0.96 ? C.hot2 : (r > 0.91 ? C.hot : C.steel2));
+        }
+      }
+    }
 
     for (let r = 0; r < 4; r++) {
       const y = gy + r * (cellH + gapY);
