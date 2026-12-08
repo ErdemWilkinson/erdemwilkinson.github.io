@@ -2654,13 +2654,18 @@ function initStylizedLab3D(container) {
     };
     fadeRaf = requestAnimationFrame(step);
   }
-  function renderInfo(key, show) {
+  function renderInfo(key, show, onSwap) {
     const pn = DRONE_DESIGN === 'v3' ? PANEL[key] : null;
     const src = show && pn ? `bilgi/${pn[0]}.html?embed=1&m=${pn[1]}&v=20261202d#embed=1&m=${pn[1]}` : null;
     const wasOpen = !panelEl.hidden;
-    if (src ? !wasOpen || panelEl.getAttribute('src') !== src : wasOpen) dissolve(() => applyInfo(key, show, src));
-    else {
+    if (src ? !wasOpen || panelEl.getAttribute('src') !== src : wasOpen) {
+      dissolve(() => {
+        if (onSwap) onSwap();
+        return applyInfo(key, show, src);
+      });
+    } else {
       if (fadeRaf) { cancelAnimationFrame(fadeRaf); fadeRaf = 0; fadeEl.style.display = 'none'; }
+      if (onSwap) onSwap();
       applyInfo(key, show, src);
     }
   }
@@ -2980,18 +2985,23 @@ function initStylizedLab3D(container) {
   // dronlar arası geçiş: yeni model küçükten esneyerek büyür
   let switchT0 = -1e9;
   function switchModel(key) {
+    const prevModel = activeModel;
     activeModel = key;
     switchT0 = performance.now();
     const isDrone = key !== 'flipper';
-    droneRoot.visible = key === 'drone';
-    nanoRoot.visible = key === 'nano';
-    flipperRoot.visible = key === 'flipper';
-    terrainRoot.visible = key === 'drone' || key === 'nano';
-    if (V2 && V2.marine) V2.marine.show(key);
-    v3HoloGroup.visible = key === 'drone' && scanConeVisible;
-    posiHoloGroup.visible = key === 'nano' && posiHoloVisible;
-    floorGrid.visible = !isDrone;
-    shadowPlane.visible = !isDrone;
+    const applyScene = () => {
+      droneRoot.visible = key === 'drone';
+      nanoRoot.visible = key === 'nano';
+      flipperRoot.visible = key === 'flipper';
+      terrainRoot.visible = key === 'drone' || key === 'nano';
+      if (V2 && V2.marine) V2.marine.show(key);
+      v3HoloGroup.visible = key === 'drone' && scanConeVisible;
+      posiHoloGroup.visible = key === 'nano' && posiHoloVisible;
+      floorGrid.visible = !isDrone;
+      shadowPlane.visible = !isDrone;
+    };
+    const deferSceneSwap = Boolean(V2 && prevModel === 'flipper' && isDrone && showDroneInfo);
+    if (!deferSceneSwap) applyScene();
     tabBtns.forEach((b) => {
       const on = b.dataset.model === key;
       b.classList.toggle('active', on);
@@ -3018,7 +3028,7 @@ function initStylizedLab3D(container) {
     rebuildCallouts(key);
     overlayEl.classList.toggle('is-hidden', (V2 && key !== 'flipper') || !showCallouts);
     if (V2) {
-      renderInfo(key, key !== 'flipper' && showDroneInfo);
+      renderInfo(key, isDrone && showDroneInfo, deferSceneSwap ? applyScene : null);
       refreshCalloutButton();
     }
   }
